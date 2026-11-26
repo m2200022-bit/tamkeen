@@ -6177,11 +6177,16 @@ const TAuth = (()=>{
     if(!m.admins.length) throw new Error('يجب أن يبقى مدير واحد على الأقل');
     await saveMembers(m);
   }
+  async function createOwner(email, password){
+    if(email.trim().toLowerCase()!==OWNER_EMAIL) throw new Error('للمدير الأول فقط');
+    await idt('signUp', {email:email.trim(), password, returnSecureToken:true});
+    return signIn(email, password);
+  }
   async function resetPassword(email){ await idt('sendOobCode', {requestType:'PASSWORD_RESET', email:email.trim()}); }
   const me = ()=> (st && members && members.people[st.uid]) || null;
   const isMember = ()=> !!(st && members && members.uids.includes(st.uid));
   const isAdmin = ()=> !!(st && members && members.admins.includes(st.uid));
-  return {signIn, signOut, token, loadMembers, saveMembers, bootstrapOwner, addMember, removeMember, resetPassword,
+  return {signIn, createOwner, signOut, token, loadMembers, saveMembers, bootstrapOwner, addMember, removeMember, resetPassword,
     me, isMember, isAdmin, signedIn:()=>!!st, email:()=>st&&st.email, uid:()=>st&&st.uid, members:()=>members, OWNER_EMAIL};
 })();
 
@@ -6200,7 +6205,14 @@ async function tamkeenGate(box){
       if(!em.value.trim()){ em.focus(); return; } if(!pw.value){ pw.focus(); return; }
       go.disabled = true; go.textContent = 'جارٍ الدخول…';
       try{ await TAuth.signIn(em.value, pw.value); res(); }
-      catch(e){ res(loginForm(e.message, em.value)); }
+      catch(e){
+        // المدير الأول بلا حساب في Firebase بعد: نعرض إنشاءه بنفس البريد وكلمة المرور
+        if(em.value.trim().toLowerCase()===TAuth.OWNER_EMAIL && /INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND/.test(e.code||'') && pw.value.length>=6
+           && confirm('لم يُقبل الدخول بهذا البريد. إن لم يكن لك حساب بعد في Firebase فاضغط «موافق» لإنشائه بكلمة المرور التي كتبتها.\nإن كان لك حساب سابق فاضغط «إلغاء» وتأكد من كلمة المرور أو استخدم «نسيت كلمة المرور».')){
+          try{ await TAuth.createOwner(em.value, pw.value); return res(); }catch(e2){ return res(loginForm(e2.message, em.value)); }
+        }
+        res(loginForm(e.message, em.value));
+      }
     };
     go.onclick = submit; pw.onkeydown = e=>{ if(e.key==='Enter') submit(); }; em.onkeydown = e=>{ if(e.key==='Enter') pw.focus(); };
     document.getElementById('lgForgot').onclick = async ()=>{
