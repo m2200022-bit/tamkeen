@@ -60,6 +60,7 @@
   .ic-confirmed{background:#E8F5EC; color:#2E7D46;}
   .ic-waiting{background:#FFF3D8; color:#A46F0A;}
   .nav-sep{height:1px;background:rgba(255,255,255,.1); margin:10px 4px;}
+  .chip-ver{font-size:11px; opacity:.75; font-weight:600; margin-inline-start:4px; white-space:nowrap}
   .sidebar-foot{margin-top:auto; padding:12px 6px; font-size:11px; color:#8FAFA7; line-height:1.7;}
 
   .main{flex:1; min-width:0; display:flex; flex-direction:column;}
@@ -369,7 +370,6 @@
     <div class="nav-item" data-view="reports"><span class="nav-ico ic-reports" data-ic="chart"></span> التقارير والمسارات</div>
     <div class="nav-item" data-view="notes"><span class="nav-ico ic-notes" data-ic="note"></span> ملاحظات البرامج القادمة</div>
     <div class="nav-item" data-view="settings"><span class="nav-ico ic-settings" data-ic="settings"></span> الإعدادات</div>
-    <div class="sidebar-foot">تمكين لسرد القرآن المبين<br>نظام إدارة برامج التحفيظ</div>
   </aside>
   <div class="side-backdrop" id="sideBackdrop"></div>
 
@@ -377,7 +377,7 @@
     <div class="topbar">
       <div class="top-title"><button class="menu-btn" id="menuBtn" type="button" aria-label="القائمة">☰</button><h1 id="viewTitle">لوحة التحكم</h1></div>
       <div class="topbar-right">
-        <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">حفظ محلي</span></button>
+        <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">حفظ محلي</span><span class="chip-ver" title="رقم إصدار النظام">· الإصدار 8.0</span></button>
         <button class="pill-btn ghost" id="undoBtn" type="button" title="تراجع عن آخر عملية (Ctrl+Z)" disabled>↶ <span class="lbl">تراجع</span></button>
         <button class="pill-btn ghost" id="backupBtn" type="button">⇩ <span class="lbl">نسخة احتياطية</span></button>
         <button class="pill-btn gold" id="openProgramBtn" type="button">+ <span class="lbl">فتح برنامج جديد</span></button>
