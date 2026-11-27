@@ -7308,6 +7308,8 @@ const Sync = (()=>{
   async function tick(){
     if(busy) return;
     if(!booted){ if(!connecting && Date.now()-lastTry>10000 && document.getElementById('bootOverlay')==null && lastTry!==0) retryConnect(false); return; }
+    /* تخفيف: والصفحة مخفية لا تعديلات من المستخدم، فلا داعي لفحص كل السجلات كل ثانية — يكفي فحص مع كل سحب (دقيقة) */
+    if(document.hidden && !localDirty && Date.now()-lastPull < 60000) return;
     const dirty = scan(); if(dirty) localDirty = true;
     const every = document.hidden ? 60000 : pullMs();
     if(store && (dirty || Date.now()-lastPull>=every)) await cycle(false); else flushRender();
