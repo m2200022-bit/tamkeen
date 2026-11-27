@@ -629,7 +629,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.7</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.7.1</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -3324,7 +3324,8 @@ function dowName(date){ const d=new Date(date+'T12:00:00'); return dayOptions[d.
 function fmtGreg(date){ try{ return new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00')); }catch(e){ return date; } }
 function fmtHijri(date){ try{ return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00')); }catch(e){ return ''; } }
 const dayLabel = date=>`${dowName(date)} ${date}`;
-function scheduledOn(t, date){ if(t.role!=='معلم') return true; const okD=!teacherDays(t).length || teacherDays(t).includes(dowName(date)); const okW=!teacherWeeks(t).length || teacherWeeks(t).includes(weekOf(date)); return okD && okW; }
+const subsOf = (t, date)=> circles.reduce((a,c)=>a+(c.subs||[]).filter(x=>x.sub===t.name && (!date || x.date===date)).length, 0);
+function scheduledOn(t, date){ if(t.role!=='معلم') return true; if(subsOf(t, date)) return true; const okD=!teacherDays(t).length || teacherDays(t).includes(dowName(date)); const okW=!teacherWeeks(t).length || teacherWeeks(t).includes(weekOf(date)); return okD && okW; }
 function recordedDays(){ return programDays.filter(d=>Object.keys(attendance).some(k=>k.startsWith('D|'+d+'|'))).sort(); }
 function dayStatus(id, date){
   const vals = attPeriods.map((_,p)=>getAtt(id,date,p)).filter(Boolean);
@@ -3344,7 +3345,7 @@ function staffSummary(t){
     const st = dayStatus(t.id,d);     if(st==='present') present++; else if(st==='absent') absent++; else if(st==='excused') excused++; else none++;
     const amt = Math.round(presentFraction(t.id,d)*rateOf(t)*100)/100; perDay[d] = amt; due += amt;
   });
-  return {present, absent, excused, none, due:Math.round(due*100)/100, perDay, rate:rateOf(t), days};
+  return {present, absent, excused, none, due:Math.round(due*100)/100, perDay, rate:rateOf(t), days, subs:subsOf(t), subbed:circles.reduce((a,c)=>a+(c.subs||[]).filter(x=>x.absent===t.name).length,0)};
 }
 function renderTeacherAttendance(){
   const shownDays = programDays.filter(d=>!attState.week || weekOf(d)===attState.week);
@@ -3403,10 +3404,10 @@ function renderTeacherPay(){
   </div>
   <div class="card" style="padding:0; overflow-x:auto">
     <table>
-      <tr><th>الاسم</th><th>المهمة</th><th>الآيبان</th><th>أجر اليوم</th><th>حضور</th><th>غياب</th><th>بعذر</th><th>لم يُرصد</th>${days.map(d=>`<th>${dayLabel(d)}</th>`).join('')}<th>المستحق</th></tr>
+      <tr><th>الاسم</th><th>المهمة</th><th>الآيبان</th><th>أجر اليوم</th><th>حضور</th><th>غياب</th><th>بعذر</th><th>لم يُرصد</th><th title="أيام عمل فيها بديلاً عن معلم غائب (محسوبة ضمن الحضور والأجر)">بديلاً</th><th title="أيام غاب فيها وسُكّن مكانه بديل">غاب وسُدّ مكانه</th>${days.map(d=>`<th>${dayLabel(d)}</th>`).join('')}<th>المستحق</th></tr>
       ${rows.map(({t,sm})=>`<tr><td style="font-weight:700">${t.name}</td><td><span class="pill ${roleClass[t.role]}">${t.role}</span></td><td style="direction:ltr;text-align:right">${t.iban||'—'}</td>
         <td><input type="number" min="0" class="cellnum" style="width:80px" data-paystaff="${t.id}" value="${(payRates.staff&&payRates.staff[t.id]!==undefined)?payRates.staff[t.id]:''}" placeholder="${(+payRates.roles[t.role]||0)}"></td>
-        <td>${sm.present}</td><td style="color:${sm.absent?'var(--rose)':''}">${sm.absent}</td><td>${sm.excused}</td><td class="muted">${sm.none}</td>
+        <td>${sm.present}</td><td style="color:${sm.absent?'var(--rose)':''}">${sm.absent}</td><td>${sm.excused}</td><td class="muted">${sm.none}</td><td>${sm.subs||'—'}</td><td>${sm.subbed||'—'}</td>
         ${days.map(d=>`<td>${sm.perDay[d]?sm.perDay[d].toLocaleString('en-US'):'—'}</td>`).join('')}
         <td style="font-weight:800">${sm.due.toLocaleString('en-US')}</td></tr>`).join('')}
     </table>
