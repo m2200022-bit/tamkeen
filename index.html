@@ -526,6 +526,7 @@
   .ct-table td{vertical-align:top}
   .ct-table .ct-title{font-weight:600;white-space:nowrap}
   .ct-table td:nth-child(2){min-width:130px}
+  .ct-table td:last-child .ct-acts{flex-wrap:wrap;max-width:190px;justify-content:flex-end}
   .cs-row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
   .cs-row:last-child{border-bottom:none}
   .cs-row .nm{font-weight:500;flex:1;min-width:0}
@@ -628,7 +629,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.5</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.6</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -2111,7 +2112,7 @@ function renderStudents(){
     const teacherCell = c && c.id!==0 ? (hasTeacher(c) ? H(c.teacher) : '<span class="pill st-apology">بلا معلم</span>') : '<span class="muted">—</span>';
     return `<tr class="${sel?'row-sel':''}">
       <td class="td-chk"><input type="checkbox" class="chk" data-sel="${s.id}" aria-label="تحديد ${H(s.name)}" ${sel?'checked':''}></td>
-      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${s.regNo?`<span class="tnum">#${s.regNo}</span> · `:''}${H(s.track)}${s.nat?' · '+H(s.nat):''}${ageOf(s)!==null?' · '+ageTxt(s):''}</div>${pastBadge(s)||pastRuleBadge(s)?`<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</div>`:''}</div></div></td>
+      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${s.regNo?`<span class="tnum">#${s.regNo}</span> · `:''}${H(s.track)}${s.nat?' · '+H(s.nat):''}${ageOf(s)!==null?' · '+ageTxt(s):''}</div>${(b=>b?`<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${b}</div>`:'')(pastBadge(s)+pastRuleBadge(s)+riskBadge(s)+nextTrackBadge(s))}</div></div></td>
       <td class="tnum nowrap" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td>
       <td>${circleCell}</td>
       <td class="c-teacher">${teacherCell}</td>
@@ -2284,6 +2285,7 @@ function studentFileHtml(s){
     ${sec('الحلقة والمعلم', kv([['الحلقة',c?c.name:'غير موزّع'],['المعلم',c&&hasTeacher(c)?c.teacher:'—'],['المشرف',c?c.sup:'—'],['أيام الحلقة',c?c.days:'—']]))}
     ${sec('السرد والنتيجة', (narr.length ? `<table class="sf-tbl"><tr><th>المرحلة</th><th>التاريخ</th><th>التقدير</th><th>الأخطاء</th><th>التلعثم</th></tr>${narr.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>` : '<p class="muted">لم تُدخل نتيجة بعد</p>') + kv([['حالة النتيجة',rs.t],['التقدير النهائي',s.grade?gDisp(s.grade):'—'],['الشهادة',certEligible(s)?'جاهزة للإصدار':(s.status==='done'?'لا تصدر':'لم تصدر بعد')]]))}
     ${s.extra&&Object.keys(s.extra).length?sec('معلومات إضافية من التسجيل', kv(Object.entries(s.extra).map(([k,v])=>[H(k),H(v)]))):''}
+    ${sec('مسيرة المتسابق والمسار المقترح', journeyHtml(s))}
     ${sec('المشاركات السابقة', pastHistoryTable(historyFor(s)))}
     ${s.blocked&&s.blockInfo?sec('البلوك', kv([['السبب',s.blockInfo.reason],['البرنامج',s.blockInfo.program],['التاريخ',s.blockInfo.date]])):''}
     ${s.programEnded?sec('إنهاء البرنامج', kv([['السبب',s.endedReason],['الأسبوع',s.endedWeek]])):''}
@@ -2509,6 +2511,7 @@ function renderDistribution(){
   ${banner}
   <div class="toolbar">
     <button class="pill-btn gold" id="openCircleBtn">+ فتح حلقة جديدة</button>
+    <button class="pill-btn gold" id="distPlanBtn" type="button">${ICON('sparkle')} خطة توزيع ذكية</button>
     <button class="pill-btn ghost" id="migrateStudentsBtn">➜ ترحيل الطلاب حسب المسار</button>
     <button class="pill-btn ghost" id="distSwapTeachersBtn">⇄ نقل / تبديل المعلمين</button>
     <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="distmore">⋮ المزيد</button>
@@ -2528,7 +2531,7 @@ function renderDistribution(){
     <span class="muted" style="margin-right:auto">التحقق من السعة: ${capacityEnforced?'<b style="color:var(--moss)">مفعّل</b>':'<b style="color:var(--rose)">معطّل</b>'} · المعروض ${list.length} حلقة</span>
   </div>
   ${list.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table">
-    <thead><tr><th>الحلقة</th><th>المسار</th><th>الموعد</th><th>المعلم</th><th>الإشغال</th><th style="min-width:260px">الطلاب</th><th style="text-align:left">الإجراءات</th></tr></thead>
+    <thead><tr><th>الحلقة</th><th>المسار</th><th>الموعد</th><th>المعلم</th><th>الإشغال</th><th style="min-width:210px">الطلاب</th><th style="text-align:left">الإجراءات</th></tr></thead>
     <tbody>${list.map(c=>circleRow(c, distWeek)).join('')}</tbody></table></div></div>` : '<div class="empty">لا توجد حلقات مطابقة</div>'}`;
 }
 function circleRow(c, week){
@@ -3557,6 +3560,7 @@ function renderCoordination(){
   <div class="toolbar">
     <button class="pill-btn gold" id="coordAddBtn">+ إضافة طالب</button>
     <button class="pill-btn ghost" id="coordPasteBtn">📋 لصق بيانات (دفعة)</button>
+    ${(n=>`<button class="pill-btn ghost" id="coordRisk" type="button" style="${n?'color:var(--err);border-color:var(--err-bd)':''}">${ICON('alert')} خطر الانسحاب${n?` (${n})`:''}</button>`)(students.filter(x=>{ const r = riskOf(x); return r && r.l==='مرتفع'; }).length)}
     <button class="pill-btn ghost" id="coordWaAll" type="button">${ICON('wa')} رسالة لكل المعروضين (${pickRes.list.length})</button>
     <span class="muted" style="margin-right:auto">${coordTab==='noCircle' ? `يعرض طلاب أسبوع «${workWeek}» المؤكدين الذين لم يُربطوا بحلقة فعلية بعد (بلا حلقة أو داخل حلقة الاحتياط)` : `يعرض هذا القسم طلاب أسبوع «${workWeek}» فقط — لا يظهر أي طالب من أسبوع آخر هنا إطلاقاً`}</span>
   </div>
@@ -3718,7 +3722,7 @@ function compactRow(s, kind, cardFn){
   const sel = kind==='c' ? coordSelected.has(s.id) : selected.has(s.id);
   return `<div class="crow ${open?'open':''}" data-expand="${s.id}">
     <input type="checkbox" class="chk" aria-label="تحديد ${H(s.name)}" ${kind==='c'?'data-cosel':'data-sel'}="${s.id}" ${sel?'checked':''}>
-    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}${ageOf(s)!==null?` · ${ageTxt(s)}`:''}</span>${pastBadge(s)||pastRuleBadge(s)?`<span style="margin-top:2px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</span>`:''}</span></div>
+    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}${ageOf(s)!==null?` · ${ageTxt(s)}`:''}</span>${(b=>b?`<span style="margin-top:2px;display:flex;gap:4px;flex-wrap:wrap">${b}</span>`:'')(pastBadge(s)+pastRuleBadge(s)+riskBadge(s)+nextTrackBadge(s))}</span></div>
     <div class="cc c-track"><span>${s.track}</span>${c&&c.id?`<span class="muted" style="font-size:12px;width:100%">${circleShort(c)}</span>`:''}</div>
     <div class="cc c-week">${wkChip(s.week)}</div>
     <div class="cc c-day">${dayChip(s.day)}${s.dayPinned?'<span class="pill st-new" title="يوم مثبّت">📌</span>':''}</div>
@@ -4367,6 +4371,7 @@ function renderCertificates(){
     <select class="sel" id="certTrack"><option value="">الجميع</option>${tracks.map(t=>`<option ${certFilter.track===t?'selected':''}>${t}</option>`).join('')}</select>
     <button class="pill-btn ghost" id="certDownloadTrack">⇩ تنزيل جميع شهادات ${certFilter.track?'المسار':'الجميع'} (PDF)</button>
     <button class="pill-btn gold" id="certExportSel">⇩ تنزيل المحدد (PDF)</button>
+    <button class="pill-btn ghost" id="certSendAll" type="button">${ICON('wa')} إرسال الشهادات للخريجين (${students.filter(certEligible).length})</button>
   </div>
   <div class="card" style="padding:0">
     <table>
@@ -5566,6 +5571,7 @@ const ICONS = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   wa:'<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
   plug:'<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+  sparkle:'<path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z"/><path d="M19 3v4M17 5h4"/>',
   filter:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
   hash:'<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
   archive:'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
@@ -6103,7 +6109,12 @@ function shellAfterRender(view){
   }
   if(view==='settings') buildSettingsLayout();
   if(view==='archive') bindArchive();
-  if(view==='certificates') bindCertSerial();
+  if(view==='certificates'){ bindCertSerial(); const cs = document.getElementById('certSendAll'); if(cs) cs.onclick = ()=>{
+    const ids = students.filter(certEligible).filter(x=>!certFilter.track || x.track===certFilter.track).map(x=>x.id);
+    if(!ids.length){ toast('لا يوجد خريجون مستحقون للشهادة بعد'); return; }
+    if(!pubUrl()) toast('تنبيه: حدّد «رابط النظام المنشور» من الإعدادات ليظهر رابط التحقق من الشهادة في الرسالة');
+    openWaModal(ids, `إرسال الشهادات — ${ids.length} خريج`); const sel = document.getElementById('waTpl'); if(sel && waTemplates.result){ sel.value = 'result'; sel.onchange(); }
+  }; }
   if(view==='coordination') bindCoordPicks();
 }
 /* الإعدادات: قائمة داخلية للأقسام */
@@ -6869,6 +6880,7 @@ function applyCoordPicks(list){
   else if(ord==='young') out.sort((a,b)=>(ageOf(a)??999)-(ageOf(b)??999));
   else if(ord==='old') out.sort((a,b)=>(ageOf(b)??-1)-(ageOf(a)??-1));
   else if(ord==='past') out.sort((a,b)=> (historyFor(a).length?1:0)-(historyFor(b).length?1:0) || regOrder(a)-regOrder(b));
+  else if(ord==='risk') out.sort((a,b)=> ((riskOf(b)||{sc:0}).sc)-((riskOf(a)||{sc:0}).sc) || regOrder(a)-regOrder(b));
   lastExcluded = ex;
   return {list:out, hidden:ex.length, why};
 }
@@ -6886,7 +6898,7 @@ function coordPickBar(r){
       ${cur && userT[cur]?`<button type="button" class="qbtn" id="cpDelTpl" style="color:var(--err)">حذف القالب</button>`:''}
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px">
-      <select class="sel" id="cpOrder" style="min-width:170px"><option value="">الترتيب الافتراضي</option><option value="first" ${P.order==='first'?'selected':''}>أول من سجّل أولاً</option><option value="last" ${P.order==='last'?'selected':''}>آخر من سجّل أولاً</option><option value="young" ${P.order==='young'?'selected':''}>الأصغر سناً أولاً</option><option value="old" ${P.order==='old'?'selected':''}>الأكبر سناً أولاً</option><option value="past" ${P.order==='past'?'selected':''}>الجدد (بلا مشاركة سابقة) أولاً</option></select>
+      <select class="sel" id="cpOrder" style="min-width:170px"><option value="">الترتيب الافتراضي</option><option value="first" ${P.order==='first'?'selected':''}>أول من سجّل أولاً</option><option value="last" ${P.order==='last'?'selected':''}>آخر من سجّل أولاً</option><option value="young" ${P.order==='young'?'selected':''}>الأصغر سناً أولاً</option><option value="old" ${P.order==='old'?'selected':''}>الأكبر سناً أولاً</option><option value="past" ${P.order==='past'?'selected':''}>الجدد (بلا مشاركة سابقة) أولاً</option><option value="risk" ${P.order==='risk'?'selected':''}>الأعلى خطر انسحاب أولاً</option></select>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk" id="cpGraded" ${P.exGraded?'checked':''}> استبعاد من حصل على تقدير في نسخة سابقة</label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk" id="cpPassed" ${P.exPassed?'checked':''}> استبعاد من اجتاز سابقاً</label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk" id="cpWeak" ${P.exWeak?'checked':''}> استبعاد ضعيفي الالتزام</label>
@@ -6959,6 +6971,133 @@ function ageReport(){
   return {title:AGE_REP_NAME, sheets:[
     {name:'الأعمار حسب المسار', tables:[{title:'توزيع الأعمار في كل مسار', columns:['المسار','المتسابقون','معروف العمر','متوسط العمر','الأصغر','الأكبر',...AGE_BUCKETS.map(b=>b[0]),'غير معروف'], rows:per}]},
     {name:'تفصيل الأعمار', tables:[{columns:['م','الاسم','المسار','الجنسية','تاريخ الميلاد','الرقم الشخصي','العمر','مصدر العمر','الحالة'], rows:detail}]}]};
+}
+
+/* ===== (4) مؤشر خطر الانسحاب ===== */
+const RISK_ACTIVE = ['new','noreply','confirmed','distributed','awaiting-distribution','reserve-c','reserve'];
+let _riskCache = {t:0, m:null};
+function riskMaps(){
+  if(_riskCache.m && Date.now()-_riskCache.t < 1500) return _riskCache.m;
+  const nr = {}, tr = {};
+  (activityLog||[]).forEach(l=>{ if(l && l.student && /لم يرد/.test(l.detail||'')) nr[l.student] = (nr[l.student]||0)+1; });
+  (transferLog||[]).forEach(l=>{ if(l && l.student) tr[l.student] = (tr[l.student]||0)+1; });
+  _riskCache = {t:Date.now(), m:{nr, tr}}; return _riskCache.m;
+}
+function riskOf(s){
+  if(!s || !RISK_ACTIVE.includes(s.status) || s.blocked) return null;
+  const M = riskMaps(), why = []; let sc = 0; const add = (n,t)=>{ sc+=n; why.push(t); };
+  if(s.status==='noreply') add(30, 'لم يرد على التواصل');
+  if((M.nr[s.name]||0)>=2) add(15, `سُجّل «لم يرد» ${M.nr[s.name]} مرات`);
+  const ws = s.waSent ? Math.max(0, ...Object.values(s.waSent)) : 0;
+  if(ws && Date.now()-ws > 3*864e5 && ['new','noreply'].includes(s.status)) add(20, 'أُرسلت له رسالة قبل أكثر من 3 أيام ولم يؤكد');
+  if((M.tr[s.name]||0)>=2) add(15, `غيّر موعده أو مساره ${M.tr[s.name]} مرات`);
+  const h = historyFor(s), cm = commitmentOf(h);
+  if(cm && cm.l==='التزام ضعيف') add(35, 'التزام ضعيف في نسخ سابقة');
+  else if(cm && cm.l==='التزام متوسط') add(15, 'التزام متوسط في نسخ سابقة');
+  if(!waPhone(s.phone) || String(s.phone||'').replace(/\D/g,'').length<8) add(25, 'لا يوجد رقم جوال صالح');
+  if(s.status==='new' && s.regAt && Date.now()-s.regAt > 7*864e5) add(10, 'مسجّل منذ أكثر من أسبوع ولم يُتواصل معه');
+  if(sc<25) return {sc, why, l:'منخفض', c:''};
+  return sc>=50 ? {sc, why, l:'مرتفع', c:'st-apology'} : {sc, why, l:'متوسط', c:'st-new'};
+}
+function riskBadge(s){ const r = riskOf(s); if(!r || !r.c) return ''; return `<span class="pill ${r.c}" title="${H(r.why.join('\n'))}">${ICON('alert')} خطر انسحاب ${r.l}</span>`; }
+function openRiskModal(){
+  const list = students.map(x=>({x, r:riskOf(x)})).filter(o=>o.r && o.r.c).sort((a,b)=>b.r.sc-a.r.sc);
+  const resv = t=> students.filter(y=>y.track===t && ['reserve-c','reserve'].includes(y.status) && !y.blocked).length;
+  openModal(`مؤشر خطر الانسحاب (${list.length})`, `
+    <p class="muted" style="margin-top:0">يُحسب من: عدم الرد، ومرور أيام على الرسالة دون تأكيد، وتكرار تغيير الموعد، والالتزام في النسخ السابقة، وصلاحية رقم الجوال. تواصل مع الأعلى خطراً مبكراً، وتأكد من وجود احتياط في مساره.</p>
+    ${list.length?`<div style="max-height:56vh;overflow:auto"><table class="dq-table"><thead><tr><th>الطالب</th><th>الحالة</th><th>الخطر</th><th>الأسباب</th><th>احتياط مساره</th><th></th></tr></thead><tbody>
+    ${list.map(({x,r})=>{ const href = waQuickHref(x), st = statusMap[x.status]||{l:x.status,c:''}, rv = resv(x.track); return `<tr><td><b>${H(x.name)}</b><div class="muted" style="font-size:12px">${H(x.track)}</div></td><td><span class="pill ${st.c}">${st.l}</span></td>
+      <td><span class="pill ${r.c}">${r.l} · ${r.sc}</span></td><td style="font-size:12px">${r.why.map(H).join('<br>')}</td><td class="tnum" style="${rv?'':'color:var(--err);font-weight:600'}">${rv||'لا يوجد'}</td>
+      <td>${href?`<a class="qa wa" href="${href}" target="_blank" rel="noopener" data-riskwa="${x.id}">${ICON('wa')} واتساب</a>`:''}</td></tr>`; }).join('')}
+    </tbody></table></div>`:'<div class="empty" style="padding:24px">لا يوجد طلاب بخطر انسحاب متوسط أو مرتفع ✓</div>'}`,
+    `<button class="pill-btn ghost" type="button" id="rkClose">إغلاق</button>`, 980);
+  document.getElementById('rkClose').onclick = ()=>{ closeModal(); render(currentView); };
+  document.querySelectorAll('[data-riskwa]').forEach(a=>a.addEventListener('click',()=>{ const x = students.find(y=>y.id===+a.dataset.riskwa); x.waSent = Object.assign({}, x.waSent||{}, {reminder:Date.now()}); logActivity('wa', x, 'واتساب: متابعة خطر انسحاب'); }));
+}
+
+/* ===== (8) مسيرة المتسابق والمسار المقترح القادم ===== */
+function trackIdx(name){ let i = trackDefs.findIndex(t=>normAr(t.name)===normAr(name)); if(i<0 && name){ const rt = resolveTrack(name); if(!/غير معروف|فارغ/.test(rt.note||'')) i = trackDefs.findIndex(t=>t.name===rt.track); } return i; }
+function nextTrackFor(s){
+  const h = historyFor(s);
+  const cur = s.status==='done' ? {program:brandProgramName(), track:s.track, result: certEligible(s)?'اجتاز':'لم يجتز', grade:s.grade} : null;
+  const last = cur || h.find(r=>r.track);
+  if(!last || !last.track) return null;
+  const i = trackIdx(last.track); if(i<0) return null;
+  if(last.result==='اجتاز') return i>0 ? {track:trackDefs[i-1].name, up:true, why:`اجتاز «${trackDefs[i].name}» في ${last.program||'آخر مشاركة'} — يُقترح المسار الأعلى`} : {track:trackDefs[0].name, up:false, why:'أتمّ القرآن الكريم كاملاً — يُقترح الاستمرار فيه أو ترشيحه للإقراء'};
+  if(!last.result) return null;
+  return {track:trackDefs[i].name, up:false, why:`لم يجتز «${trackDefs[i].name}» (${last.result}) — يُقترح إعادة نفس المسار`};
+}
+function nextTrackBadge(s){
+  if(s.status==='done') return '';
+  const n = nextTrackFor(s); if(!n || n.track===s.track) return '';
+  return `<span class="pill st-confirmed" title="${H(n.why)}">${n.up?'↑':'↻'} مقترح: ${H(n.track)}</span>`;
+}
+function journeyHtml(s){
+  const h = historyFor(s).slice().reverse();
+  const steps = h.map(r=>({p:r.program||'نسخة سابقة', t:r.track||'—', res:r.result||'—', g:r.grade||'', bad:['غاب','بلوك','انسحب'].includes(r.result)||(r.flags||[]).some(f=>NEG_FLAGS.includes(f)), cur:false}));
+  steps.push({p:brandProgramName()+' (الحالية)', t:s.track, res:(statusMap[s.status]||{l:s.status}).l, g:s.grade||'', bad:['apology','noshow','excluded'].includes(s.status), cur:true});
+  const n = nextTrackFor(s);
+  return `<div style="display:flex;gap:0;overflow-x:auto;padding:6px 2px 4px">${steps.map((x,i)=>`
+    <div style="min-width:150px;flex:1;position:relative;padding-top:18px">
+      <div style="position:absolute;top:6px;inset-inline:0;height:2px;background:${i<steps.length-1?'var(--border)':'transparent'}"></div>
+      <span style="position:absolute;top:0;inset-inline-start:0;width:14px;height:14px;border-radius:50%;border:2px solid ${x.cur?'var(--gold)':x.bad?'var(--err)':x.res==='اجتاز'?'var(--ok)':'var(--primary)'};background:var(--surface)"></span>
+      <div style="padding-inline-end:10px"><b style="font-weight:600;font-size:13px">${H(x.p)}</b><div class="muted" style="font-size:12px">${H(x.t)}</div><div style="font-size:12px;margin-top:2px">${H(x.res)}${x.g?' · '+H(x.g):''}</div></div>
+    </div>`).join('')}</div>
+    ${n?`<div class="note-box" style="margin-top:8px">${n.up?'↑':'↻'} <b>المسار المقترح القادم:</b> ${H(n.track)} — <span class="muted">${H(n.why)}</span></div>`:''}
+    <div class="muted" style="font-size:12px;margin-top:4px">عدد المشاركات: ${steps.length} · ${(c=>c?c.l:'أول مشاركة')(commitmentOf(historyFor(s)))}</div>`;
+}
+
+/* ===== (5) خطة التوزيع الذكية: معاينة قبل الاعتماد ===== */
+function buildDistPlan(week){
+  const load = {}; circles.forEach(c=>load[c.id] = circleLoad(c, week));
+  const plan = {}, un = [];
+  const cands = students.filter(s=>{ if(s.week!==week || s.blocked || !['confirmed','awaiting-distribution','reserve-c'].includes(s.status)) return false; const c = circleOf(s.id); return !c || c.id===0; })
+    .sort((a,b)=> (a.status==='reserve-c')-(b.status==='reserve-c') || regOrder(a)-regOrder(b));
+  cands.forEach(s=>{
+    const sd = parseDays(s.day);
+    const all = circles.filter(c=>c.id!==0 && !c.conflict && c.track===s.track);
+    const pool = all.filter(c=>load[c.id] < circleCapacity(c));
+    let m = sd.length ? pool.filter(c=>circleDays(c).some(d=>sd.includes(d))) : pool;
+    if(!m.length && !s.dayPinned) m = pool;
+    if(!m.length){ un.push({s, why: !all.length ? 'لا توجد حلقة لهذا المسار' : !pool.length ? 'كل حلقات المسار ممتلئة' : 'لا توجد حلقة شاغرة في يومه المثبّت'}); return; }
+    m.sort((a,b)=> load[a.id]/circleCapacity(a) - load[b.id]/circleCapacity(b));
+    const c = m[0]; load[c.id]++; (plan[c.id] = plan[c.id]||[]).push(s.id);
+  });
+  const need = {}; un.forEach(({s})=>{ const k = s.track+'|'+(parseDays(s.day)[0]||''); need[k] = (need[k]||0)+1; });
+  const newCircles = Object.entries(need).map(([k,n])=>{ const [track,day] = k.split('|'); return {track, day, n, count:Math.ceil(n/Math.max(1,trackCap(track)))}; });
+  const pending = {}, tload = {}; teachers.forEach(t=>tload[t.name] = circlesOfTeacherName(t.name).filter(c=>c.id!==0).length);
+  const involved = circles.filter(c=>c.id!==0 && !hasTeacher(c) && (plan[c.id] || circleLoad(c,week)>0));
+  involved.forEach(c=>{ const t = teachers.filter(t=>teacherFits(t, c, pending)).sort((a,b)=>tload[a.name]-tload[b.name])[0]; if(t){ pending[c.id] = t.name; tload[t.name]++; } });
+  return {plan, un, newCircles, pending, total:cands.length, load};
+}
+function openDistPlanModal(week){
+  week = week || distWeek;
+  const P = buildDistPlan(week), placed = Object.values(P.plan).reduce((a,l)=>a+l.length,0);
+  const nm = id=> (students.find(x=>x.id===id)||{}).name||'';
+  const rows = circlesOrdered(circles.filter(c=>c.id!==0 && (P.plan[c.id] || P.pending[c.id]))).map(c=>{ const add = P.plan[c.id]||[], before = circleLoad(c,week), cap = circleCapacity(c);
+    return `<tr><td><b>${H(circleShort(c))}</b></td><td>${H(circleDayText(c))}</td><td>${hasTeacher(c)?H(c.teacher):P.pending[c.id]?`<span class="pill st-confirmed">مقترح: ${H(P.pending[c.id])}</span>`:'<span class="pill st-apology">بدون معلم</span>'}</td>
+      <td class="tnum">${before} ← <b>${before+add.length}</b> / ${cap}</td><td style="font-size:12px">${add.map(id=>H(nm(id))).join('، ')||'—'}</td></tr>`; }).join('');
+  openModal(`خطة التوزيع الذكية — ${H(week)}`, `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="pill st-confirmed">سيُوزَّع ${placed} من ${P.total}</span>${P.un.length?`<span class="pill st-apology">تعذّر توزيع ${P.un.length}</span>`:''}${Object.keys(P.pending).length?`<span class="pill">معلمون مقترحون: ${Object.keys(P.pending).length}</span>`:''}</div>
+    <p class="muted" style="margin-top:0;font-size:12.5px">الترتيب: المؤكدون قبل الاحتياط المؤكد، ثم الأسبق تسجيلاً. يُوضع كل طالب في حلقة مساره المطابقة ليومه، ويُوزَّع الطلاب بالتساوي على الحلقات المتشابهة. والمعلم المقترح يكون متاحاً في يوم الحلقة وليس عنده حلقة أخرى في نفس اليوم. لا يتغير شيء قبل الضغط على «اعتماد الخطة».</p>
+    ${rows?`<div style="max-height:34vh;overflow:auto"><table class="dq-table"><thead><tr><th>الحلقة</th><th>اليوم</th><th>المعلم</th><th>الإشغال</th><th>الطلاب الجدد</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty" style="padding:16px">لا يوجد طلاب بانتظار التوزيع في هذا الأسبوع</div>'}
+    ${P.un.length?`<h4 style="margin:14px 0 6px">تعذّر توزيعهم (${P.un.length})</h4><div style="max-height:20vh;overflow:auto"><table class="dq-table"><thead><tr><th>الطالب</th><th>المسار</th><th>اليوم</th><th>السبب</th></tr></thead><tbody>${P.un.map(({s:x,why})=>`<tr><td>${H(x.name)}</td><td>${H(x.track)}</td><td>${dayChip(x.day)}</td><td class="muted">${why}</td></tr>`).join('')}</tbody></table></div>
+      <div class="note-box" style="margin-top:8px"><b>اقتراح:</b> ${P.newCircles.map(n=>`فتح ${n.count} حلقة لمسار «${H(n.track)}»${n.day?' يوم '+H(n.day):''} (${n.n} طالب)`).join('، ')}. <button type="button" class="qbtn" id="dpOpenNew">فتح الحلقات المقترحة</button></div>`:''}
+    ${Object.keys(P.pending).length?`<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="dpTeachers" checked> إسناد المعلمين المقترحين للحلقات التي بلا معلم</label>`:''}`,
+    `<button class="pill-btn ghost" type="button" id="dpNo">إلغاء</button><button class="pill-btn gold" type="button" id="dpGo" ${placed||Object.keys(P.pending).length?'':'disabled'}>اعتماد الخطة</button>`, 980);
+  document.getElementById('dpNo').onclick = closeModal;
+  const on = document.getElementById('dpOpenNew'); if(on) on.onclick = ()=>{
+    if(!perm.editCircles){ toast('لا تملك صلاحية تعديل الحلقات'); return; }
+    let k = 0; P.newCircles.forEach(n=>{ for(let i=0;i<n.count;i++){ const nc = {id:genId(circles), no:nextCircleNo(), name:'', track:n.track, teacher:'— بدون معلم', sup:'—', days:n.day||'—', assigned:[], conflict:false}; nc.name = circleBaseName(nc); circles.push(nc); k++; } });
+    logActivity('circle', null, `فتح ${k} حلقة مقترحة من خطة التوزيع`); toast(`تم فتح ${k} حلقة — أُعيد حساب الخطة`); openDistPlanModal(week);
+  };
+  document.getElementById('dpGo').onclick = ()=>{
+    if(!perm.editCircles){ toast('لا تملك صلاحية تعديل الحلقات'); return; }
+    let n = 0, t = 0;
+    Object.entries(P.plan).forEach(([cid, ids])=>{ const c = circles.find(x=>x.id===+cid); ids.forEach(id=>{ const x = students.find(y=>y.id===id); const old = circleOf(id); if(old) old.assigned = old.assigned.filter(i=>i!==id); c.assigned.push(id); const prev = x.status; x.status = 'distributed'; x.distributionAttempts = 0; logActivity('distribute', x, `خطة التوزيع الذكية: ${statusMap[prev]?statusMap[prev].l:prev} → موزّع — ${c.name}`); n++; }); });
+    const dt = document.getElementById('dpTeachers'); if(dt && dt.checked) Object.entries(P.pending).forEach(([cid, name])=>{ const c = circles.find(x=>x.id===+cid); if(c && !hasTeacher(c)){ c.teacher = name; c.conflict = false; t++; } });
+    closeModal(); toast(`تم توزيع ${n} طالب${t?` وإسناد ${t} معلم`:''}`); render(currentView);
+  };
 }
 
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
@@ -7081,6 +7220,7 @@ function bind(view){
   if(view==='distribution'){
     document.getElementById('distWeekSel').onchange = e=>{ distWeek = e.target.value; render('distribution'); };
     document.getElementById('openCircleBtn').onclick = openOpenCircleModal;
+    document.getElementById('distPlanBtn').onclick = ()=>openDistPlanModal(distWeek);
     document.getElementById('migrateStudentsBtn').onclick = ()=>{
       const {moved, waiting, toReserve, reserveMoved} = migrateConfirmedToCircles(distWeek);
       if(!moved && !waiting && !toReserve && !reserveMoved){ toast(`لا يوجد طلاب بانتظار الترحيل في أسبوع «${distWeek}» حالياً`); return; }
@@ -7241,6 +7381,7 @@ function bind(view){
     document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{ coordTab = b.dataset.ctab; coordSelected.clear(); render('coordination'); });
     document.getElementById('coordAddBtn').onclick = openAddStudentModal;
     document.getElementById('coordPasteBtn').onclick = openPasteStudentsModal;
+    document.getElementById('coordRisk').onclick = openRiskModal;
     document.getElementById('coordWaAll').onclick = ()=>openWaModal(lastCoordIds, `رسائل واتساب — ${lastCoordIds.length} طالب معروض`);
     const migBtn = document.getElementById('coordMigrateBtn');
     if(migBtn) migBtn.onclick = ()=>{
