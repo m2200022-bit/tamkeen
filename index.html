@@ -450,6 +450,97 @@
   .boot-logo{width:52px;height:52px;border-radius:12px;background:var(--primary);color:var(--gold);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
   .boot-logo svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
+
+  /* ===== 8.3: بطاقات إحصاء مدمجة وأيقونات صغيرة ===== */
+  .grid-4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  .kpi{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:10px;align-items:center;padding:10px 14px}
+  .kpi .k-top{grid-column:1;grid-row:1 / span 3;align-self:start;margin-top:2px}
+  .kpi .k-label{grid-column:2;grid-row:1;margin:0;font-size:12.5px;line-height:1.4}
+  .kpi .k-num{grid-column:2;grid-row:2;font-size:20px;margin:0;line-height:1.3}
+  .kpi > div:last-child:not(.k-num):not(.k-label):not(.k-top){grid-column:2;grid-row:3;margin:2px 0 0!important}
+  .k-ico, .icon-box{width:28px;height:28px;border-radius:7px}
+  .k-ico .ic, .icon-box .ic{width:15px;height:15px}
+  .k-trend{font-size:11px;padding:1px 7px}
+  .stat-card{padding:10px 14px;gap:10px}
+  .card{padding:16px}
+  .card h3{margin-bottom:10px;font-size:14.5px}
+  .task-item{min-height:44px!important;padding:6px 10px!important}
+  .wf-step{min-height:0;padding:10px;gap:6px}
+  .wf-n{width:22px;height:22px;font-size:11px}
+  .slot-card{padding:10px 12px;margin-bottom:12px}
+  .slot-tab{min-width:96px;min-height:36px;padding:4px 12px}
+  .page-head{padding-top:18px}
+  .page-head h1{font-size:24px}
+  .content{padding-top:14px}
+  .section-title{margin:18px 0 8px}
+  .section-title h2{font-size:15px}
+  .qbtn, .act-btn, .mini-btn{min-height:32px;padding:0 10px;font-size:12.5px}
+  .pill-btn{min-height:38px;padding:0 14px;font-size:13.5px}
+  .ov-dots{width:30px;height:30px;font-size:14px}
+  .icon-btn{min-width:28px;min-height:28px;padding:4px}
+  .icon-btn .ic{width:14px;height:14px}
+
+  /* ===== جداول إدارية موحدة ===== */
+  table{font-size:13.5px}
+  th{padding:9px 12px}
+  .st-table th, .ct-table th{position:sticky;top:64px;z-index:3}
+  td{padding:8px 12px;height:auto}
+  tbody tr:hover td{background:#F9FAFB}
+  .card > table, .card > div > table{border-radius:8px;overflow:visible}
+  .tbl-scroll{overflow:visible}
+  .card.tbl-card{padding:0}
+  .st-table td:nth-child(4){white-space:nowrap}
+  .st-table td:nth-child(7) > div{flex-wrap:nowrap!important}
+  .st-table td{padding:8px 12px}
+  .st-table .c-name{min-width:200px}
+  .st-table .c-teacher{min-width:150px}
+  .nowrap{white-space:nowrap}
+  .bulk-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;background:var(--primary-tint);border-bottom:1px solid #D3E3E0;font-size:13px}
+  .bulk-inline .grow{flex:1}
+  .bulk-inline button{min-height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border-input);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--neu);cursor:pointer}
+  .bulk-inline button:hover{background:var(--bg)}
+
+  /* صفوف التنسيق كجدول (أعمدة ثابتة) */
+  .crow-list.s .crow-head, .crow-list.s .crow{grid-template-columns:24px minmax(160px,2fr) minmax(100px,1.2fr) 92px 92px minmax(100px,1.1fr) 0 44px}
+  .crow-list{border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-bottom:12px}
+  .crow-head, .crow{display:grid;grid-template-columns:24px minmax(160px,2fr) minmax(100px,1.2fr) 92px 92px minmax(100px,1.1fr) 254px 44px;align-items:center;gap:8px;padding:0 12px}
+  .crow-head{position:sticky;top:64px;z-index:3;background:var(--bg);border-bottom:1px solid var(--border);min-height:36px;font-size:12px;font-weight:500;color:var(--muted);border-radius:10px 10px 0 0}
+  .crow{min-height:50px;border:none;border-bottom:1px solid var(--border);border-radius:0;margin:0;white-space:normal;overflow:visible;font-size:13px}
+  .crow:first-of-type{border-radius:0}
+  .crow:last-child{border-bottom:none}
+  .crow .cc{display:flex;gap:4px;flex-wrap:wrap;align-items:center;min-width:0}
+  .crow .cc.who{flex-wrap:nowrap;gap:10px}
+  .crow .cn{min-width:0;font-weight:600}
+  .crow .cx{margin:0;font-size:12px;color:var(--primary);text-align:left}
+  .crow .qa-row{margin:0}
+  .crow-detail{border:none;border-bottom:1px solid var(--border);border-radius:0;margin:0;background:var(--bg)}
+  .av{width:28px;height:28px;font-size:12px}
+  .qa{min-height:28px;padding:0 6px;font-size:11.5px;gap:3px}
+  .qa .ic{width:12px;height:12px}
+
+  /* جدول الحلقات الإداري */
+  .ct-table td{vertical-align:top}
+  .ct-table .ct-title{font-weight:600;white-space:nowrap}
+  .ct-table td:nth-child(2){min-width:130px}
+  .cs-row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
+  .cs-row:last-child{border-bottom:none}
+  .cs-row .nm{font-weight:500;flex:1;min-width:0}
+  .cs-row .icons{display:flex;gap:0;flex:none;opacity:.75}
+  .cs-row:hover .icons{opacity:1}
+  .ct-acts{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:nowrap}
+  tr.flash td{background:#FEF3F2!important;transition:background .3s}
+  tr.ct-reserve td{background:#FFFCF5}
+  @media(max-width:900px){
+    .st-table th, .ct-table th{position:static}
+    .tbl-scroll{overflow-x:auto}
+    .crow-head{display:none}
+    .crow, .crow-list.s .crow{grid-template-columns:24px minmax(0,1fr) auto;padding:10px 12px;row-gap:6px}
+    .crow .cc.c-track,.crow .cc.c-week,.crow .cc.c-day,.crow .cc.c-status,.crow .qa-row{grid-column:2 / span 2}
+    .crow .cx{grid-column:3;grid-row:1}
+    .kpi .k-num{font-size:18px}
+    .card > table, .card > div > table{overflow-x:auto}
+  }
+
   /* ===== الجوال ===== */
   @media(max-width:900px){
     .sidebar{position:fixed; top:0; bottom:0; right:0; height:100vh; z-index:70; transform:translateX(105%); transition:transform .22s ease; box-shadow:var(--shadow-lg)}
@@ -532,7 +623,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 8.2</span>
+        <span class="ver-tag" id="verTag">الإصدار 8.3</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1816,10 +1907,12 @@ function renderStudents(){
     const teacherCell = c && c.id!==0 ? (hasTeacher(c) ? H(c.teacher) : '<span class="pill st-apology">بلا معلم</span>') : '<span class="muted">—</span>';
     return `<tr class="${sel?'row-sel':''}">
       <td class="td-chk"><input type="checkbox" class="chk" data-sel="${s.id}" aria-label="تحديد ${H(s.name)}" ${sel?'checked':''}></td>
-      <td><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted tnum" style="font-size:12px">${H(s.phone||'')}${s.nat?' · '+H(s.nat):''}</div></div></div></td>
+      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${H(s.track)}${s.nat?' · '+H(s.nat):''}</div></div></div></td>
+      <td class="tnum nowrap" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td>
       <td>${circleCell}</td>
-      <td>${teacherCell}</td>
-      <td><div style="display:flex;gap:4px;flex-wrap:wrap">${wkChip(s.week)}${dayChip(s.day)}</div>${movedBadges(s)?`<div style="margin-top:4px">${movedBadges(s)}</div>`:''}</td>
+      <td class="c-teacher">${teacherCell}</td>
+      <td class="nowrap">${wkChip(s.week)}</td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap">${dayChip(s.day)}</div>${movedBadges(s)?`<div style="margin-top:4px">${movedBadges(s)}</div>`:''}</td>
       <td><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="pill ${st.c}">${st.l}</span>${isStage2(s)?'<span class="pill st-reserve">السرد الثاني</span>':''}${trackNoteBadge(s)}</div></td>
       <td class="td-act"><div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="s${s.id}" aria-label="إجراءات ${H(s.name)}">⋮</button>
         <div class="ov-menu" id="ovmenu-s${s.id}">
@@ -1852,26 +1945,20 @@ function renderStudents(){
   <div class="tabs-main" role="tablist" aria-label="حالة الطالب">
     ${statFilters.map(([k,l])=>`<button type="button" role="tab" class="filter-chip ${activeFilter===k?'active':''}" data-f="${k}" aria-selected="${activeFilter===k}">${l}</button>`).join('')}
   </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px">
-    <div class="seg" role="tablist" aria-label="المسار">
-      <button type="button" class="seg-btn ${!sFilters.track?'on':''}" data-strack="">كل المسارات <span class="cnt">${students.length}</span></button>
-      ${tracks.map(t=>`<button type="button" class="seg-btn ${sFilters.track===t?'on':''}" data-strack="${H(t)}">${H(t)} <span class="cnt">${trackCount(t)}</span></button>`).join('')}
-    </div>
-    <div class="seg" aria-label="طريقة العرض">
-      <button type="button" class="seg-btn ${stView==='table'?'on':''}" data-sview="table">${ICON('menu')} جدول</button>
-      <button type="button" class="seg-btn ${stView==='circles'?'on':''}" data-sview="circles">${ICON('grid')} حسب الحلقة</button>
-    </div>
-  </div>
   <div class="toolbar">
-    <select class="sel" id="fTrack" hidden><option value="">كل المسارات</option>${tracks.map(t=>`<option ${sFilters.track===t?'selected':''}>${t}</option>`).join('')}</select>
+    <select class="sel" id="fTrack" aria-label="المسار"><option value="">كل المسارات</option>${tracks.map(t=>`<option ${sFilters.track===t?'selected':''}>${t} (${trackCount(t)})</option>`).join('')}</select>
     <select class="sel" id="fWeek"><option value="">كل الأسابيع</option>${weekOptions.map(w=>`<option value="${w}" ${sFilters.week===w?'selected':''}>الأسبوع ${weekNumber(w)} (${w})${weekDates[w]?` — ${weekDates[w]}`:''}</option>`).join('')}</select>
     <select class="sel" id="fDay"><option value="">كل الأيام</option>${dayVals.map(d=>`<option ${sFilters.day===d?'selected':''}>${d}</option>`).join('')}</select>
     <select class="sel" id="fNat"><option value="">كل الجنسيات</option>${natVals.map(n=>`<option ${sFilters.nat===n?'selected':''}>${n}</option>`).join('')}</select>
     <input class="sel" id="fCircle" placeholder="بحث برقم/اسم الحلقة" value="${sFilters.circleQ}" style="min-width:170px">
     <select class="sel" id="fSort"><option value="">ترتيب حسب</option><option value="name" ${sFilters.sort==='name'?'selected':''}>الاسم</option><option value="track" ${sFilters.sort==='track'?'selected':''}>المسار</option><option value="circle" ${sFilters.sort==='circle'?'selected':''}>الحلقة</option></select>
+    <div class="seg" aria-label="طريقة العرض" style="margin-inline-start:auto">
+      <button type="button" class="seg-btn ${stView==='table'?'on':''}" data-sview="table">جدول</button>
+      <button type="button" class="seg-btn ${stView==='circles'?'on':''}" data-sview="circles">حسب الحلقة</button>
+    </div>
   </div>
 
-  <div class="bulk-bar ${selected.size?'show':''}">
+  <div class="bulk-bar ${selected.size && stView==='circles'?'show':''}">
     <span>${selected.size} طالب محدد</span><div class="grow"></div>
     <button data-bulk="confirmed">✅ تأكيد جماعي</button>
     <button data-bulk="reserve">⭐ احتياط جماعي</button>
@@ -1886,8 +1973,11 @@ function renderStudents(){
       <div style="display:flex;gap:8px;align-items:center"><b style="font-weight:600;font-size:15px">${H(sFilters.track||'كل المسارات')}</b><span class="pill">${list.length} طالب</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill-btn ghost" id="stMoveSel">${ICON('swap')} ترحيل المحدد</button><button type="button" class="pill-btn ghost" id="stExport">${ICON('download')} تصدير</button></div>
     </div>
+    ${selected.size ? `<div class="bulk-inline"><b>${selected.size} طالب محدد</b><span class="grow"></span>
+      <button type="button" data-bulk="confirmed">✅ تأكيد جماعي</button><button type="button" data-bulk="reserve">⭐ احتياط جماعي</button>
+      <button type="button" data-bulk="track-transfer">➜ ترحيل حسب المسار</button><button type="button" data-bulk="wa">📲 واتساب</button><button type="button" data-bulk="clear">إلغاء التحديد</button></div>` : ''}
     ${list.length ? `<div class="tbl-scroll"><table class="st-table">
-      <thead><tr><th class="td-chk"><input type="checkbox" class="chk" id="stAll" aria-label="تحديد كل طلاب الصفحة" ${allSel?'checked':''}></th><th>الطالب</th><th>الحلقة وأيامها</th><th>المعلم</th><th>الأسبوع / اليوم</th><th>الحالة</th><th class="td-act"><span class="sr-only">إجراءات</span></th></tr></thead>
+      <thead><tr><th class="td-chk"><input type="checkbox" class="chk" id="stAll" aria-label="تحديد كل طلاب الصفحة" ${allSel?'checked':''}></th><th>الطالب</th><th>الجوال</th><th>الحلقة</th><th>المعلم</th><th>الأسبوع</th><th>اليوم</th><th>الحالة</th><th class="td-act"><span class="sr-only">إجراءات</span></th></tr></thead>
       <tbody>${pageList.map(row).join('')}</tbody></table></div>
     <div class="pager"><span class="muted tnum">عرض ${from+1}–${from+pageList.length} من ${list.length}</span>
       <div style="display:flex;gap:8px"><button type="button" class="pill-btn ghost" id="stPrev" ${stPage<=1?'disabled':''}>السابق</button><button type="button" class="pill-btn ghost" id="stNext" ${stPage>=pages?'disabled':''}>التالي</button></div></div>`
@@ -1911,13 +2001,13 @@ function studentsByCircleHtml(list){
         const inCircle = trackStudents.filter(s=>{ const sc=circleOf(s.id); return sc && sc.id===c.id; });
         return `<div class="card circle-card">
           <h3><span class="circle-title"><span>${circleTitle(c, [...new Set(inCircle.map(s=>s.week))])}</span> ${hasTeacher(c)?`<span class="teacher-tag">👤 ${c.teacher}</span>`:`<span class="teacher-tag none">بلا معلم</span>`}</span> <span class="pill ${inCircle.length?'st-confirmed':'st-new'}">${inCircle.length}/${circleCapacity(c)} طالب</span></h3>
-          <div>${inCircle.map(s=>studentRow(s)).join('') || '<div class="muted" style="padding:6px 2px">لا يوجد طلاب في هذه الحلقة</div>'}</div>
+          <div>${crowList(inCircle, 's', studentRow) || '<div class="muted" style="padding:6px 2px">لا يوجد طلاب في هذه الحلقة</div>'}</div>
         </div>`;
       }).join('') || (filtering ? '' : '<div class="muted" style="padding:6px 2px">لا توجد حلقات مفتوحة لهذا المسار بعد</div>')}
     </div>
     ${unassigned.length ? `<div class="card" style="border-style:dashed;margin-bottom:20px">
       <h3>بلا حلقة <span class="pill st-reserve">${unassigned.length} طالب</span></h3>
-      <div>${unassigned.map(s=>studentRow(s)).join('')}</div>
+      ${crowList(unassigned, 's', studentRow)}
     </div>` : ''}`;
   }).join('') || '<div class="empty">لا توجد نتائج مطابقة</div>'}
 
@@ -1927,7 +2017,7 @@ function studentsByCircleHtml(list){
     return `<div class="section-title"><h2>حلقة الاحتياط <span class="muted" style="font-weight:400">(جميع المسارات)</span></h2></div>
     <div class="card" style="margin-bottom:16px">
       <h3>احتياط البرنامج <span class="pill st-reserve">${reserveStudents.length} طالب</span></h3>
-      <div>${reserveStudents.map(s=>studentRow(s)).join('')}</div>
+      ${crowList(reserveStudents, 's', studentRow)}
     </div>`;
   })()}`;
 }
@@ -2229,9 +2319,50 @@ function renderDistribution(){
     <button class="pill-btn ghost" id="distResetF">✕ مسح التصفية</button>
     <span class="muted" style="margin-right:auto">التحقق من السعة: ${capacityEnforced?'<b style="color:var(--moss)">مفعّل</b>':'<b style="color:var(--rose)">معطّل</b>'} · المعروض ${list.length} حلقة</span>
   </div>
-  <div class="grid grid-3">
-    ${list.map(c=>circleBox(c, distWeek)).join('') || '<div class="empty">لا توجد حلقات مطابقة</div>'}
-  </div>`;
+  ${list.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table">
+    <thead><tr><th>الحلقة</th><th>المسار</th><th>الموعد</th><th>المعلم</th><th>الإشغال</th><th style="min-width:260px">الطلاب</th><th style="text-align:left">الإجراءات</th></tr></thead>
+    <tbody>${list.map(c=>circleRow(c, distWeek)).join('')}</tbody></table></div></div>` : '<div class="empty">لا توجد حلقات مطابقة</div>'}`;
+}
+function circleRow(c, week){
+  const isReserve = c.id===0;
+  let shownIds = isReserve ? c.assigned : c.assigned.filter(id=>{ const s=students.find(x=>x.id===id); return s && s.week===week; });
+  if(cFilters.q){ const hit = c.name.includes(cFilters.q) || String(circleNo(c))===cFilters.q.trim();
+    if(!hit) shownIds = shownIds.filter(id=>{ const s=students.find(x=>x.id===id); return s && (s.name.includes(cFilters.q)||(s.phone||'').includes(cFilters.q)); }); }
+  const studs = shownIds.map(id=>{
+    const s = students.find(x=>x.id===id); if(!s) return '';
+    return `<div class="cs-row"><span class="nm">${H(s.name)}${trackNoteBadge(s)}${isReserve?` <span class="muted">— ${H(s.originalTrack||s.track)}</span>`:''}</span><span class="muted tnum" dir="ltr">${H(s.phone||'')}</span><span class="icons">
+      <button type="button" class="icon-btn" title="نقل" aria-label="نقل ${H(s.name)}" data-move="${s.id}" data-from="${c.id}">🔄</button>
+      ${isReserve?'':`<button type="button" class="icon-btn" title="ترحيل إلى الأسبوع التالي" aria-label="ترحيل للأسبوع التالي" data-nextwk="${s.id}">⏭</button>`}
+      <button type="button" class="icon-btn" title="استبدال مسار بملاحظة" aria-label="استبدال المسار" data-trsub2="${s.id}">🔁</button>
+      ${s.originalTrack?`<button type="button" class="icon-btn" title="محاولة الإعادة لمساره الأصلي" aria-label="إعادة لمساره الأصلي" data-treturn2="${s.id}">↩</button>`:''}
+      <button type="button" class="icon-btn" title="اعتذار" aria-label="اعتذار" data-apo="${s.id}" data-from="${c.id}">❌</button>
+      <button type="button" class="icon-btn" title="تعديل" aria-label="تعديل" data-edit="${s.id}">✎</button>
+    </span></div>`;
+  }).join('');
+  const cap = circleCapacity(c);
+  const load = isReserve ? c.assigned.length : circleLoad(c, week);
+  const full = isFull(c, week), over = isOverCapacity(c, week);
+  const badClass = c.conflict || over ? 'st-apology' : full ? 'st-confirmed' : load ? 'st-new' : 'st-noreply';
+  const when = isReserve ? '<span class="muted">كل الأيام</span>' : `<div class="nowrap">${wkChip(week)}</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${circleDays(c).length?dayChip(circleDays(c).join('/')):`<span class="muted">${H(circleDayText(c))}</span>`}</div>${weekDates[week]?`<div class="muted" style="font-size:11.5px;margin-top:2px">${H(weekDates[week])}</div>`:''}`;
+  return `<tr id="cbox-${c.id}" class="${isReserve?'ct-reserve':''}">
+    <td><div class="ct-title">${isReserve?'حلقة الاحتياط':`حلقة رقم ${circleNo(c)}`}</div>${c.conflict?'<span class="pill st-apology">غير معتمدة</span>':''}${isReserve?'<div class="muted" style="font-size:12px">احتياط البرنامج</div>':''}</td>
+    <td>${isReserve?'<span class="muted">كل المسارات</span>':H(c.track)}</td>
+    <td>${when}</td>
+    <td class="c-teacher">${isReserve?'<span class="muted">—</span>':(hasTeacher(c)?H(c.teacher):'<span class="pill st-apology">بدون معلم</span>')}</td>
+    <td><span class="pill ${badClass} tnum">${load}/${cap===Infinity?'∞':cap}</span></td>
+    <td>${isReserve?`<div class="muted" style="font-size:12px;margin-bottom:4px">المتوفر في الاحتياط حسب المسار:</div>${reserveAvailHtml(week)}`:''}${studs || `<span class="muted">${isReserve?'لا يوجد طلاب في الاحتياط':'لا يوجد طلاب لهذا الأسبوع'}</span>`}</td>
+    <td><div class="ct-acts">
+      <button type="button" class="qbtn" data-addstud="${c.id}">+ إضافة طالب</button>
+      ${isReserve?'':`<button type="button" class="qbtn" data-linkteacher="${c.id}">ربط معلم</button>
+      <div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ct${c.id}" aria-label="إجراءات أخرى للحلقة">⋮</button>
+        <div class="ov-menu" id="ovmenu-ct${c.id}">
+          <button type="button" data-swapteacher="${c.id}">⇄ تبديل المعلم</button>
+          <button type="button" data-editcircle="${c.id}">✎ تعديل الحلقة</button>
+          <div class="ov-sep"></div>
+          <button type="button" class="danger" data-alert-del="${c.id}">🗑 حذف الحلقة</button>
+        </div></div>`}
+    </div></td>
+  </tr>`;
 }
 function circleBox(c, week){
   const isReserve = c.id===0;
@@ -3227,9 +3358,9 @@ function renderCoordination(){
   </div>
   ${coordTab==='confirmedres' ? `
     <div class="section-title"><h2>الطلاب المؤكدون <span class="muted" style="font-weight:400">(${list.filter(s=>s.status==='confirmed'||s.status==='distributed'||s.status==='awaiting-distribution').length})</span></h2></div>
-    ${list.filter(s=>s.status==='confirmed'||s.status==='distributed'||s.status==='awaiting-distribution').map(s=>coordRow(s, workWeek)).join('') || '<div class="empty">لا يوجد طلاب مؤكدون</div>'}
+    ${crowList(list.filter(s=>s.status==='confirmed'||s.status==='distributed'||s.status==='awaiting-distribution'), 'c', s=>coordRow(s, workWeek)) || '<div class="empty">لا يوجد طلاب مؤكدون</div>'}
     <div class="section-title"><h2>طلاب الاحتياط المؤكدون <span class="muted" style="font-weight:400">(${list.filter(s=>s.status==='reserve-c').length})</span></h2></div>
-    ${list.filter(s=>s.status==='reserve-c').map(s=>coordRow(s, workWeek)).join('') || '<div class="empty">لا يوجد طلاب احتياط مؤكدون</div>'}
+    ${crowList(list.filter(s=>s.status==='reserve-c'), 'c', s=>coordRow(s, workWeek)) || '<div class="empty">لا يوجد طلاب احتياط مؤكدون</div>'}
   ` : `
     ${trackDefs.map(t=>{
       const items = list.filter(s=>s.track===t.name);
@@ -3238,7 +3369,7 @@ function renderCoordination(){
       const groups = {}; items.forEach(x=>{ (groups[dayKey(x)]=groups[dayKey(x)]||[]).push(x); });
       const keys = Object.keys(groups).sort((a,b)=>{ const i=k=>{ const n=dayOptions.indexOf(k.split('/')[0]); return n<0?99:n; }; return i(a)-i(b); });
       return `<div class="section-title" style="border-right:5px solid ${weekColor(workWeek)};padding-right:10px"><h2>${t.name} <span class="muted" style="font-weight:400">— الأسبوع ${workWeek} (${items.length} طالب)</span></h2></div>
-        ${keys.map(k=>`<div class="day-group" style="--dc:${dayColor(k.split('/')[0])}"><div class="day-group-h">${dayChip(k)} <span class="muted">${groups[k].length} طالب</span></div>${groups[k].map(s=>coordRow(s, workWeek)).join('')}</div>`).join('')}`;
+        ${keys.map(k=>`<div class="day-group" style="--dc:${dayColor(k.split('/')[0])}"><div class="day-group-h">${dayChip(k)} <span class="muted">${groups[k].length} طالب</span></div>${crowList(groups[k], 'c', s=>coordRow(s, workWeek))}</div>`).join('')}`;
     }).join('') || `<div class="empty">لا يوجد طلاب مطابقون في هذه الورقة لأسبوع «${workWeek}»</div>`}
   `}`;
 }
@@ -3373,12 +3504,21 @@ function openPlaceModal(ids, cb, title){
 function compactRow(s, kind, cardFn){
   const st = statusMap[s.status]||{l:s.status,c:''}; const c = circleOf(s.id); const open = expandedRows.has(s.id);
   const sel = kind==='c' ? coordSelected.has(s.id) : selected.has(s.id);
-  return `<div class="crow ${open?'open':''}" data-expand="${s.id}"><input type="checkbox" class="chk" aria-label="تحديد ${H(s.name)}" ${kind==='c'?'data-cosel':'data-sel'}="${s.id}" ${sel?'checked':''}>
-    ${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}</span></span><span class="muted ct">${s.track}</span>${wkChip(s.week)}${dayChip(s.day)}${movedBadges(s)}${c&&c.id?`<span class="muted">${circleShort(c)}</span>`:''}${isStage2(s)?'<span class="pill st-reserve">رُحّل للسرد الثاني</span>':''}${narratedInfo(s)?`<span class="pill st-confirmed" title="${narratedInfo(s)}">✔ ${narratedInfo(s)}</span>`:''}${s.halfCertFromFull?'<span class="pill st-confirmed">شهادة نصف</span>':''}${s.dayPinned?`<span class="pill st-new">📌 ${s.day}</span>`:''}<span class="pill ${st.c}">${st.l}</span>${kind==='c'?coordQuickActions(s):''}<span class="cx">${open?'▴ إغلاق':'▾ فتح'}</span></div>`
+  return `<div class="crow ${open?'open':''}" data-expand="${s.id}">
+    <input type="checkbox" class="chk" aria-label="تحديد ${H(s.name)}" ${kind==='c'?'data-cosel':'data-sel'}="${s.id}" ${sel?'checked':''}>
+    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}</span></span></div>
+    <div class="cc c-track"><span>${s.track}</span>${c&&c.id?`<span class="muted" style="font-size:12px;width:100%">${circleShort(c)}</span>`:''}</div>
+    <div class="cc c-week">${wkChip(s.week)}</div>
+    <div class="cc c-day">${dayChip(s.day)}${s.dayPinned?'<span class="pill st-new" title="يوم مثبّت">📌</span>':''}</div>
+    <div class="cc c-status"><span class="pill ${st.c}">${st.l}</span>${isStage2(s)?'<span class="pill st-reserve">السرد الثاني</span>':''}${narratedInfo(s)?`<span class="pill st-confirmed" title="${narratedInfo(s)}">✔ سرد</span>`:''}${s.halfCertFromFull?'<span class="pill st-confirmed">شهادة نصف</span>':''}${movedBadges(s)}</div>
+    ${kind==='c'?coordQuickActions(s):'<span></span>'}
+    <span class="cx">${open?'▴ إغلاق':'▾ فتح'}</span></div>`
     + (open ? `<div class="crow-detail"><div style="margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="act-btn" data-sfile="${s.id}">📄 ملف الطالب الكامل</button>
       <span class="muted">📌 تثبيت يوم السرد:</span>${narrDays().map(d=>`<label style="font-size:12.5px"><input type="checkbox" class="pinDay" data-pin="${s.id}" value="${d}" ${parseDays(s.day).includes(d)?'checked':''}> ${d}</label>`).join('')}
       <button class="act-btn primary" data-pinsave="${s.id}" type="button" disabled>✔ محفوظ</button></div>${cardFn(s)}</div>` : '');
 }
+function crowHead(kind){ return `<div class="crow-head"><span></span><span>الطالب</span><span>المسار / الحلقة</span><span>الأسبوع</span><span>اليوم</span><span>الحالة</span><span>${kind==='c'?'إجراءات سريعة':''}</span><span></span></div>`; }
+function crowList(arr, kind, fn){ return arr.length ? `<div class="crow-list ${kind}">${crowHead(kind)}${arr.map(fn).join('')}</div>` : ''; }
 const coordRow = (s,w)=>compactRow(s,'c',x=>coordCard(x,w));
 const studentRow = s=>compactRow(s,'s',studentCard);
 function bindExpand(view){
@@ -5969,7 +6109,7 @@ function bind(view){
       };
     };
     document.querySelectorAll('.filter-chip').forEach(f=>f.onclick=()=>{activeFilter=f.dataset.f; render('students');});
-    document.getElementById('fTrack').onchange = e=>{ sFilters.track = e.target.value; render('students'); };
+    document.getElementById('fTrack').onchange = e=>{ sFilters.track = e.target.value.replace(/ \(\d+\)$/,''); render('students'); };
     document.getElementById('fWeek').onchange = e=>{ sFilters.week = e.target.value; render('students'); };
     document.getElementById('fDay').onchange = e=>{ sFilters.day = e.target.value; render('students'); };
     document.getElementById('fNat').onchange = e=>{ sFilters.nat = e.target.value; render('students'); };
