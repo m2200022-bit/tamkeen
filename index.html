@@ -629,7 +629,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.9.1</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.0</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1306,6 +1306,10 @@ function openProgramModal(){
   document.getElementById('pfSave').onclick = ()=>{
     const name = document.getElementById('pfName').value.trim(), nameEn = document.getElementById('pfNameEn').value.trim().toUpperCase();
     if(!name){ toast('اكتب اسم البرنامج بالعربي'); return; }
+    if(students.length || teachers.length){
+      if(!confirm(`البرنامج الحالي فيه ${students.length} طالب و${teachers.length} من الطاقم.\nلعدم خلطهم بالبرنامج الجديد: أغلق النسخة الحالية وأرشفها أولاً من «النسخ السابقة ← إغلاق النسخة الحالية» (مع خيار التصفير).\n\nاضغط «موافق» لفتح نافذة الإغلاق الآن، أو «إلغاء» للعودة.`)) return;
+      closeModal(); openCloseEditionModal(); return;
+    }
     if(!nameEn || !/^[A-Z0-9 _-]+$/.test(nameEn)){ toast('اكتب اسم البرنامج بالإنجليزي (حروف إنجليزية فقط)'); return; }
     const gYear = +document.getElementById('pfGYear').value || new Date().getFullYear(), edition = Math.max(1, +document.getElementById('pfEdition').value || 1);
     const weeks = +document.getElementById('pfWeeks').value || 1;
@@ -1639,6 +1643,7 @@ function openImportModal(pre){
         status:r.status, stage:1, notes: [r.userNotes, r.notes.length?('يحتاج مراجعة: '+r.notes.join('، ')):''].filter(Boolean).join(' — '), distributionAttempts:0, blocked:false};
       if(r.regAt) st.regAt = r.regAt; if(r.regAtText) st.regAtText = r.regAtText; if(r.email) st.email = r.email; if(r.age) st.age = r.age;
       if(Object.keys(r.extra||{}).length) st.extra = r.extra;
+      fillStudentFromPast(st);
       students.push(st);
       logActivity('add', st, 'إضافة عبر استيراد ملف Excel/CSV');
     });
@@ -1696,7 +1701,7 @@ function openAddStudentModal(){
       track:document.getElementById('asTrack').value, week:document.getElementById('asWeek').value, day:document.getElementById('asDay').value,
       status:document.getElementById('asStatus').value, stage:1, notes:document.getElementById('asNotes').value, distributionAttempts:0, blocked:false};
     const finishAdd = toReserve=>{
-      students.push(newStudent);
+      fillStudentFromPast(newStudent); students.push(newStudent);
       if(toReserve) moveToReserveCircle(newStudent);
       else if(circleId) circles.find(c=>c.id===+circleId).assigned.push(nid);
       logActivity('add', newStudent, toReserve?'إضافة طالب مؤكد — تجاوز الطاقة ووُضع في حلقة الاحتياط بإذن الإدارة':'إضافة طالب جديد');
@@ -2286,6 +2291,7 @@ function studentFileHtml(s){
     ${sec('الحلقة والمعلم', kv([['الحلقة',c?c.name:'غير موزّع'],['المعلم',c&&hasTeacher(c)?c.teacher:'—'],['المشرف',c?c.sup:'—'],['أيام الحلقة',c?c.days:'—']]))}
     ${sec('السرد والنتيجة', (narr.length ? `<table class="sf-tbl"><tr><th>المرحلة</th><th>التاريخ</th><th>التقدير</th><th>الأخطاء</th><th>التلعثم</th></tr>${narr.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>` : '<p class="muted">لم تُدخل نتيجة بعد</p>') + kv([['حالة النتيجة',rs.t],['التقدير النهائي',s.grade?gDisp(s.grade):'—'],['الشهادة',certEligible(s)?'جاهزة للإصدار':(s.status==='done'?'لا تصدر':'لم تصدر بعد')]]))}
     ${s.extra&&Object.keys(s.extra).length?sec('معلومات إضافية من التسجيل', kv(Object.entries(s.extra).map(([k,v])=>[H(k),H(v)]))):''}
+    ${s.certLocked?`<div class="note-box" style="margin:8px 0">🔒 صدرت شهادته برقم <b>${H(s.certNo||s.certLocked.no||'')}</b> — لا يمكن تغيير حالته أو نتيجته في هذا البرنامج.${isAdminUser()?` <button type="button" class="qbtn" data-unlockcert="${s.id}">فك القفل لمدة ساعتين (للمدير)</button>`:''}</div>`:''}
     ${sec('مسيرة المتسابق والمسار المقترح', journeyHtml(s))}
     ${sec('المشاركات السابقة', pastHistoryTable(historyFor(s)))}
     ${s.blocked&&s.blockInfo?sec('البلوك', kv([['السبب',s.blockInfo.reason],['البرنامج',s.blockInfo.program],['التاريخ',s.blockInfo.date]])):''}
@@ -2300,6 +2306,7 @@ function openStudentFile(id){
   openModal(`ملف الطالب — ${s.name}`, css+`<p class="muted">عرض للقراءة فقط — لا يمكن التعديل من هنا.</p>`+studentFileHtml(s),
     `<button class="pill-btn ghost" id="sfClose" type="button">إغلاق</button><button class="pill-btn gold" id="sfPrint" type="button">🖨 طباعة الملف</button>`);
   document.getElementById('sfClose').onclick = closeModal;
+  const ub = document.querySelector('[data-unlockcert]'); if(ub) ub.onclick = ()=>{ if(!confirm(`فك قفل شهادة «${s.name}» لمدة ساعتين لتصحيح النتيجة؟ يُعاد القفل تلقائياً بعدها.`)) return; s.certUnlocked = Date.now(); delete s.certLocked; logActivity('edit', s, 'فك قفل الشهادة مؤقتاً لتصحيح النتيجة'); closeModal(); toast('تم فك القفل لمدة ساعتين'); render(currentView); };
   document.getElementById('sfPrint').onclick = ()=>{
     const html = govReportDoc(`ملف الطالب: ${s.name}`, css+studentFileHtml(s), `المسار: ${s.track}`);
     openGovWindow(html);
@@ -2326,6 +2333,7 @@ function migrateConfirmedToCircles(week){
   students.forEach(s=>{
     if(week && s.week!==week) return;
     if(s.status!=='confirmed' && s.status!=='awaiting-distribution') return;
+    if(s._skipMig) return;
     const cur = circleOf(s.id);
     if(cur && cur.id!==0) return; // مستقر بالفعل في حلقة مسارها — لا تكرار
     const target = findMatchingCircle(s, week||s.week);
@@ -2351,7 +2359,7 @@ function migrateConfirmedToCircles(week){
   // المرحلة الثانية: طلاب الاحتياط المؤكدون — يُستكملون من الشواغر المتبقية فقط بعد المؤكدين
   students.forEach(s=>{
     if(week && s.week!==week) return;
-    if(s.status!=='reserve-c') return;
+    if(s.status!=='reserve-c' || s._skipMig) return;
     const cur = circleOf(s.id);
     if(cur && cur.id!==0) return;
     const target = findMatchingCircle(s, week||s.week);
@@ -2513,6 +2521,8 @@ function renderDistribution(){
   <div class="toolbar">
     <button class="pill-btn gold" id="openCircleBtn">+ فتح حلقة جديدة</button>
     <button class="pill-btn gold" id="distPlanBtn" type="button">${ICON('sparkle')} خطة توزيع ذكية</button>
+    <button class="pill-btn ghost" id="linkAllBtn" type="button">🔗 ربط جميع المعلمين</button>
+    ${(n=>n?`<button class="pill-btn ghost" id="noCircleBtn" type="button" style="color:var(--warn);border-color:var(--warn-bd)">⚠ ${n} معلم بلا حلقة</button>`:'')(teachersWithoutCircle().length)}
     <button class="pill-btn ghost" id="formsBtn" type="button">🖨 استمارات المتابعة</button>
     <button class="pill-btn ghost" id="forecastBtn" type="button">${ICON('chart')} توقع الاحتياج</button>
     <button class="pill-btn ghost" id="migrateStudentsBtn">➜ ترحيل الطلاب حسب المسار</button>
@@ -2571,6 +2581,7 @@ function circleRow(c, week){
       <div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ct${c.id}" aria-label="إجراءات أخرى للحلقة">⋮</button>
         <div class="ov-menu" id="ovmenu-ct${c.id}">
           <button type="button" data-cforms="${c.id}">🖨 استمارات متابعة الطلاب</button>
+          <button type="button" data-csup="${c.id}">🧭 مشرف الحلقة</button>
           <button type="button" data-tabsent="${c.id}">🚑 غياب المعلم / بديل</button>
           <button type="button" data-swapteacher="${c.id}">⇄ تبديل المعلم</button>
           <button type="button" data-editcircle="${c.id}">✎ تعديل الحلقة</button>
@@ -3098,6 +3109,9 @@ function renderTeacherDirectory(kind){
     <select class="sel" id="tLink"><option value="">الكل (مرتبط وغير مرتبط)</option><option value="linked" ${tFilters.link==='linked'?'selected':''}>مرتبطون بحلقات</option><option value="free" ${tFilters.link==='free'?'selected':''}>معلمون بلا حلقة</option></select>`}
     ${isStaff?'':`<button class="pill-btn gold" id="tDirectBtn">⇄ ترحيل مباشر (أسبوع · يوم · حلقة)</button>`}
     <button class="pill-btn ghost" id="tImportBtn">⇧ استيراد Excel</button>
+    <button class="pill-btn ghost" id="tPastBtn" type="button">🔎 المعلمون السابقون</button>
+    <button class="pill-btn ghost" id="tLinkAll" type="button">🔗 ربط جميع المعلمين</button>
+    ${(n=>n?`<button class="pill-btn ghost" id="tNoCircle" type="button" style="color:var(--warn);border-color:var(--warn-bd)">⚠ ${n} معلم بلا حلقة</button>`:'')(teachersWithoutCircle().length)}
     <button class="pill-btn gold" id="tAddBtn">+ إضافة ${isStaff?'إداري/منسوب':'معلم'}</button>
   </div>
   ${isStaff ? '' : `<div class="bulk-bar ${tSelected.size?'show':''}">
@@ -3254,6 +3268,7 @@ function openImportTeachersModal(){
     closeModal();
     toast(`تم الاستيراد: ${added} إضافة جديدة`+(parsedRows.length>valid.length?` — تم تجاهل ${parsedRows.length-valid.length} صف (مكرر أو بلا اسم)`:''));
     render('teachers');
+    setTimeout(()=>confirmTeacherMerges(added>0 ? teachers.slice(-added) : [], ()=>render('teachers')), 200);
   };
 }
 function openAddTeacherModal(teacherId, defRole){
@@ -3306,8 +3321,9 @@ function openAddTeacherModal(teacherId, defRole){
       else if(days.length) circles.forEach(c=>{ if(c.teacher===name && circleDays(c).length && !circleDays(c).every(d=>days.includes(d))){ c.teacher='— بدون معلم'; toast(`فُكّ ارتباط «${name}» من «${c.name}» لأن يومها خارج أيام السرد المحددة`); } });
       toast(`تم تحديث بيانات «${name}»`);
     } else {
-      teachers.push(Object.assign({id:genId(teachers)}, rec));
+      const nt = Object.assign({id:genId(teachers)}, rec); teachers.push(nt);
       toast(`تمت إضافة «${name}»`);
+      if(teacherMergePlan(nt)){ closeModal(); confirmTeacherMerges([nt], ()=>render('teachers')); return; }
     }
     closeModal(); render('teachers');
   };
@@ -4136,9 +4152,9 @@ const NO_CERT_GRADE = 'لم يحقق المطلوب';
 const certEligible = s => !!(s.certReady && s.grade && s.grade!==NO_CERT_GRADE);
 const CERT_W = 842, CERT_H = 595;
 const defaultCertTemplate = ()=>({
-  bg:'', border:true, borderColor:'#C08A28', fontFamily:'Cairo', issuedHijri:'', issuedGreg:'', quality:3,
+  bg:'', border:true, borderColor:'#C08A28', fontFamily:'Cairo', issuedHijri:'', issuedGreg:'', quality:4,
   stamp:{img:'', x:22, y:84, size:130, opacity:1, show:true},
-  qr:{x:88, y:84, size:96, show:true},
+  qr:{x:88, y:84, size:96, show:false},
   fields:{
     title:  {label:'العنوان',        text:'شهادة تقدير',                                  x:50,y:14,size:18,color:'#8A6111',bold:true, show:true},
     program:{label:'اسم البرنامج',   text:'{البرنامج}',                                   x:50,y:26,size:26,color:'#1B1B1B',bold:true, show:true},
@@ -4166,7 +4182,7 @@ function certificateCardHtml(s, tpl){
   return `<div class="cert-page" data-cert-root style="position:relative; width:${CERT_W}px; height:${CERT_H}px; box-sizing:border-box; background:#fff ${tpl.bg?`url('${tpl.bg}') center/100% 100% no-repeat`:''}; ${tpl.border?`border:8px double ${tpl.borderColor};`:''} border-radius:6px; overflow:hidden; margin:0 auto 24px; font-family:'${(tpl.fontFamily||'Cairo').replace(/'/g,'')}','Cairo','Tajawal',Arial,sans-serif; page-break-after:always; direction:rtl;">
     ${(tpl.stamp&&tpl.stamp.img&&tpl.stamp.show!==false)?`<img data-cf="stamp" src="${tpl.stamp.img}" alt="ختم الإدارة" style="position:absolute; left:${tpl.stamp.x}%; top:${tpl.stamp.y}%; width:${tpl.stamp.size}px; opacity:${tpl.stamp.opacity}; transform:translate(-50%,-50%); pointer-events:auto;">`:''}
     ${certQrHtml(s,tpl)}
-    ${Object.keys(f).filter(k=>f[k].show).map(k=>`<div data-cf="${k}" style="position:absolute; left:${f[k].x}%; top:${f[k].y}%; transform:translate(-50%,-50%); width:90%; text-align:center; font-size:${f[k].size}px; color:${f[k].color}; font-weight:${f[k].bold?800:500}; line-height:1.5;">${escH(certFill(f[k].text,s,tpl))}</div>`).join('')}
+    ${Object.keys(f).filter(k=>f[k].show).map(k=>`<div data-cf="${k}" style="position:absolute; left:${f[k].x}%; top:${f[k].y}%; transform:translate(-50%,-50%); width:${f[k].w||90}%; text-align:${f[k].align||'center'}; font-size:${f[k].size}px; color:${f[k].color}; font-weight:${f[k].bold?800:500}; line-height:1.5;">${escH(certFill(f[k].text,s,tpl))}</div>`).join('')}
   </div>`;
 }
 function readImageFile(file, maxW, asPng){
@@ -4234,7 +4250,7 @@ async function certToCanvas(s){
   host.innerHTML = certificateCardHtml(s).replace('margin:0 auto 24px','margin:0');
   document.body.appendChild(host);
   try{ await Promise.all([...host.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):Promise.resolve())); try{ await document.fonts.ready; }catch(e){}
-       return await window.html2canvas(host.firstElementChild, {scale:Math.max(2,Math.min(5,certTemplate.quality||3)), imageTimeout:15000, backgroundColor:'#ffffff', useCORS:true, logging:false, width:CERT_W, height:CERT_H}); }
+       return await window.html2canvas(host.firstElementChild, {scale:Math.max(2,Math.min(6,certTemplate.quality||4)), imageTimeout:15000, backgroundColor:'#ffffff', useCORS:true, logging:false, width:CERT_W, height:CERT_H}); }
   finally{ host.remove(); }
 }
 function newCertPdf(){ const {jsPDF} = window.jspdf; return new jsPDF({orientation:'landscape', unit:'px', format:[CERT_W,CERT_H], compress:true}); }
@@ -4250,7 +4266,7 @@ async function downloadCertPdfs(list, mode){
       for(let i=0;i<list.length;i++){
         const cv = await certToCanvas(list[i]);
         if(i>0) pdf.addPage([CERT_W,CERT_H],'landscape');
-        pdf.addImage(cv.toDataURL('image/jpeg',0.98),'JPEG',0,0,CERT_W,CERT_H);
+        pdf.addImage(cv.toDataURL('image/jpeg',1.0),'JPEG',0,0,CERT_W,CERT_H,undefined,'NONE');
       }
       const tr = [...new Set(list.map(s=>s.track))];
       saveBlob(pdf.output('blob'), `شهادات-${tr.length===1?safeFileName(tr[0]):'جميع المسارات'}.pdf`);
@@ -4258,7 +4274,7 @@ async function downloadCertPdfs(list, mode){
       const zip = mode==='zip' ? new window.JSZip() : null; const used = {};
       for(const s of list){
         const cv = await certToCanvas(s); const pdf = newCertPdf();
-        pdf.addImage(cv.toDataURL('image/jpeg',0.98),'JPEG',0,0,CERT_W,CERT_H);
+        pdf.addImage(cv.toDataURL('image/jpeg',1.0),'JPEG',0,0,CERT_W,CERT_H,undefined,'NONE');
         let name = certFileName(s); if(used[name]){ used[name]++; name = name.replace(/\.pdf$/,` (${used[name]}).pdf`); } else used[name]=1;
         if(zip) zip.file(name, pdf.output('blob')); else { saveBlob(pdf.output('blob'), name); await new Promise(r=>setTimeout(r,350)); }
       }
@@ -4294,12 +4310,17 @@ async function openCertTemplateEditor(){
       <span>اللون</span><input type="color" data-p="color" value="${f.color}">
       <label><input type="checkbox" data-p="bold" ${f.bold?'checked':''}> عريض</label></div>
     <div class="cte-row"><span>أفقي</span><input type="range" data-p="x" min="0" max="100" value="${f.x}"><span>رأسي</span><input type="range" data-p="y" min="0" max="100" value="${f.y}"></div>
+    <div class="cte-row"><span>المحاذاة</span><select data-p="align"><option value="right" ${f.align==='right'?'selected':''}>يمين</option><option value="center" ${(!f.align||f.align==='center')?'selected':''}>وسط</option><option value="left" ${f.align==='left'?'selected':''}>يسار</option></select>
+      <span>عرض الصندوق</span><input type="range" data-p="w" min="10" max="100" value="${f.w||90}"></div>
   </div>`; }).join('');
   openModal('قالب الشهادة — عرض وتعديل', `
     <style>
-      .cte{display:flex; flex-direction:column; gap:12px;}
-      .cte-side{max-height:34vh; overflow:auto; padding-left:6px; order:2}
-      #ctePrev{order:1}
+      .cte{display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:14px; align-items:start}
+      @media (max-width:980px){ .cte{grid-template-columns:1fr} }
+      .cte-side{max-height:72vh; overflow:auto; padding-left:6px; order:2}
+      #ctePrev{order:1; position:sticky; top:0}
+      .cte-f.sel{border-color:var(--gold,#C9A24E); box-shadow:0 0 0 2px rgba(201,162,78,.35)}
+      #ctePrev [data-cf].sel{outline:2px solid #C9A24E !important; background:rgba(201,162,78,.08)}
       .cte-f{border:1px solid var(--line,#E6E1D6); border-radius:10px; padding:8px 10px; margin-bottom:8px}
       .cte-row{display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; font-size:12px}
       .cte-row input[type=range]{flex:1; min-width:70px}
@@ -4308,6 +4329,8 @@ async function openCertTemplateEditor(){
     </style>
     <div class="cte">
       <div class="cte-side">
+        <div class="note-box" style="margin-bottom:8px;font-size:12.5px;line-height:1.8"><b>طريقة سهلة:</b> انقر أي نص في المعاينة لاختياره، ثم اسحبه أو حرّكه بالأسهم (Shift للحركة الأكبر)، وغيّر حجمه بـ <b>+</b> و <b>−</b>، واخفه بـ <b>Delete</b>. للتراجع Ctrl+Z.
+          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="qbtn" id="cteVarOnly" title="إذا كانت صورة القالب تحتوي النصوص الثابتة مطبوعة">إظهار المتغيرات فقط (الاسم، المسار، التقدير، الرقم)</button><button type="button" class="qbtn" id="cteUndo">↶ تراجع</button></div></div>
         <p class="muted" style="margin-top:0">الرموز المتاحة: {الاسم} {المسار} {التقدير} {الجنسية} {الأسبوع} {التاريخ} {البرنامج} {الهجري} {الميلادي} — ويمكنك سحب أي نص في المعاينة لتحريكه.</p>
         <div class="cte-f"><div class="cte-head"><b>🔤 نوع الخط (موحّد لكل النصوص)</b></div>
           <div class="cte-row"><input class="search" id="cteFont" list="cteFontList" value="${escH(draft.fontFamily||'Cairo').replace(/"/g,'&quot;')}" placeholder="اسم الخط">
@@ -4320,7 +4343,7 @@ async function openCertTemplateEditor(){
           <div class="cte-row"><span>ميلادي</span><input type="date" id="cteGreg" value="${draft.issuedGreg||''}"><button class="qbtn" id="cteDateToday" type="button">اليوم</button></div>
           <p class="muted" style="margin:6px 0 0">اختر التاريخ الميلادي فيُحسب الهجري تلقائياً ما لم تكتبه بنفسك. النص نفسه يُعدَّل من الحقل «حررت بتاريخ» أدناه بالرموز {الهجري} {الميلادي}.</p></div>
         <div class="cte-f"><div class="cte-head"><b>🖨 جودة التنزيل</b></div>
-          <div class="cte-row"><select id="cteQ"><option value="2" ${draft.quality==2?'selected':''}>عادية</option><option value="3" ${(!draft.quality||draft.quality==3)?'selected':''}>عالية (موصى بها)</option><option value="4" ${draft.quality==4?'selected':''}>فائقة (ملفات أكبر)</option></select></div></div>
+          <div class="cte-row"><select id="cteQ"><option value="3" ${draft.quality==3?'selected':''}>عالية</option><option value="4" ${(!draft.quality||draft.quality==4)?'selected':''}>ممتازة (موصى بها)</option><option value="5" ${draft.quality==5?'selected':''}>ممتازة جداً للطباعة</option><option value="6" ${draft.quality==6?'selected':''}>أعلى دقة (ملف أكبر)</select></div></div>
         ${fieldsHtml}
         <div class="cte-f"><div class="cte-head"><b>🖼 صورة القالب (الخلفية)</b></div>
           <div class="cte-row"><input type="file" id="cteBg" accept="image/*"><button class="qbtn" id="cteBgClear" type="button">إزالة الصورة</button></div>
@@ -4338,15 +4361,31 @@ async function openCertTemplateEditor(){
       </div>
       <div id="ctePrev"></div>
     </div>`,
-    `<button class="pill-btn ghost" id="cteReset" type="button">↺ الافتراضي</button><button class="pill-btn ghost" id="cteCancel" type="button">إلغاء</button><button class="pill-btn gold" id="cteSave" type="button">حفظ القالب</button>`);
+    `<button class="pill-btn ghost" id="cteReset" type="button">↺ الافتراضي</button><button class="pill-btn ghost" id="cteCancel" type="button">إلغاء</button><button class="pill-btn gold" id="cteSave" type="button">حفظ القالب</button>`, 1380);
   const prev = document.getElementById('ctePrev');
+  let selK = null; const hist = []; const snap = ()=>{ hist.push(JSON.stringify(draft)); if(hist.length>60) hist.shift(); };
+  const selectK = k=>{ selK = k; document.querySelectorAll('.cte-f.sel').forEach(x=>x.classList.remove('sel')); const box = document.querySelector(`.cte-f[data-k="${k}"]`) || (k==='stamp'?document.querySelector('.cte-f[data-stamp]'):null); if(box){ box.classList.add('sel'); box.scrollIntoView({block:'nearest', behavior:'smooth'}); } prev.querySelectorAll('[data-cf]').forEach(e=>e.classList.toggle('sel', e.dataset.cf===k)); };
+  const syncBox = k=>{ const f = draft.fields[k], box = document.querySelector(`.cte-f[data-k="${k}"]`); if(!f||!box) return; ['x','y','size','w'].forEach(p=>{ const e = box.querySelector(`[data-p="${p}"]`); if(e) e.value = f[p]||(p==='w'?90:0); }); const sh = box.querySelector('[data-p="show"]'); if(sh) sh.checked = f.show; };
+  const keyH = ev=>{
+    if(!document.getElementById('ctePrev')){ document.removeEventListener('keydown', keyH, true); return; }
+    const tag = (ev.target.tagName||'').toLowerCase(); if(['input','textarea','select'].includes(tag)) return;
+    if((ev.ctrlKey||ev.metaKey) && ev.key.toLowerCase()==='z'){ ev.preventDefault(); ev.stopImmediatePropagation && ev.stopImmediatePropagation(); const h = hist.pop(); if(h){ const o = JSON.parse(h); Object.keys(o).forEach(k=>draft[k]=o[k]); Object.keys(draft.fields).forEach(syncBox); paint(); } return; }
+    if(!selK) return; const tg = selK==='stamp' ? draft.stamp : selK==='qr' ? draft.qr : draft.fields[selK]; if(!tg) return;
+    const st = ev.shiftKey ? 1 : 0.2; let used = true;
+    if(ev.key==='ArrowLeft') tg.x = Math.max(0, +(tg.x - st).toFixed(1)); else if(ev.key==='ArrowRight') tg.x = Math.min(100, +(tg.x + st).toFixed(1));
+    else if(ev.key==='ArrowUp') tg.y = Math.max(0, +(tg.y - st).toFixed(1)); else if(ev.key==='ArrowDown') tg.y = Math.min(100, +(tg.y + st).toFixed(1));
+    else if(ev.key==='+' || ev.key==='=') tg.size = (tg.size||14) + 1; else if(ev.key==='-') tg.size = Math.max(6, (tg.size||14) - 1);
+    else if(ev.key==='Delete' && draft.fields[selK]) tg.show = false; else used = false;
+    if(used){ ev.preventDefault(); ev.stopImmediatePropagation && ev.stopImmediatePropagation(); snap(); if(draft.fields[selK]) syncBox(selK); paint(); }
+  };
+  document.addEventListener('keydown', keyH, true);
   const paint = ()=>{
     const zoom = Math.max(.3, Math.min(1, (prev.clientWidth-24)/CERT_W));
     prev.innerHTML = `<div id="cteBox" style="zoom:${zoom}">${certificateCardHtml(sample, draft)}</div>`;
     const root = prev.querySelector('[data-cert-root]');
     root.querySelectorAll('[data-cf]').forEach(el=>{
       el.onpointerdown = ev=>{
-        ev.preventDefault(); const k=el.dataset.cf; const rect = root.getBoundingClientRect(); const tg = k==='stamp' ? draft.stamp : k==='qr' ? draft.qr : draft.fields[k];
+        ev.preventDefault(); const k=el.dataset.cf; snap(); selectK(k); const rect = root.getBoundingClientRect(); const tg = k==='stamp' ? draft.stamp : k==='qr' ? draft.qr : draft.fields[k];
         const mv = e=>{ tg.x = Math.max(0,Math.min(100,Math.round((e.clientX-rect.left)/rect.width*1000)/10)); tg.y = Math.max(0,Math.min(100,Math.round((e.clientY-rect.top)/rect.height*1000)/10));
           el.style.left = tg.x+'%'; el.style.top = tg.y+'%';
           if(k==='stamp'){ document.getElementById('cteStX').value = tg.x; document.getElementById('cteStY').value = tg.y; }
@@ -4362,9 +4401,12 @@ async function openCertTemplateEditor(){
     box.querySelectorAll('[data-p]').forEach(inp=>{
       const upd = ()=>{ const pn=inp.dataset.p; const f=draft.fields[k];
         f[pn] = (inp.type==='checkbox') ? inp.checked : (inp.type==='number'||inp.type==='range') ? (+inp.value||0) : inp.value; paint(); };
-      inp.oninput = upd; inp.onchange = upd;
+      inp.oninput = upd; inp.onchange = ()=>{ snap(); upd(); };
+      inp.onfocus = ()=>selectK(k);
     });
   });
+  document.getElementById('cteUndo').onclick = ()=>keyH({key:'z', ctrlKey:true, target:document.body, preventDefault(){}});
+  document.getElementById('cteVarOnly').onclick = ()=>{ snap(); Object.keys(draft.fields).forEach(k=>{ draft.fields[k].show = ['name','grade','serial','mid'].includes(k); }); if(draft.fields.mid){ draft.fields.mid.text = '«{المسار}»'; } draft.qr.show = false; document.getElementById('cteQrShow').checked = false; Object.keys(draft.fields).forEach(syncBox); paint(); toast('بقيت الحقول المتغيرة فقط — اسحبها إلى أماكنها فوق النصوص المطبوعة في القالب'); };
   document.getElementById('cteFont').oninput = e=>{ draft.fontFamily = e.target.value.trim()||'Cairo'; paint(); };
   document.getElementById('cteFontSel').onchange = e=>{ if(e.target.value){ draft.fontFamily=e.target.value; document.getElementById('cteFont').value=e.target.value; paint(); } };
   document.getElementById('cteFontLoad').onclick = async ()=>{
@@ -4380,7 +4422,7 @@ async function openCertTemplateEditor(){
   document.getElementById('cteBorder').onchange = e=>{ draft.border = e.target.checked; paint(); };
   document.getElementById('cteBorderColor').oninput = e=>{ draft.borderColor = e.target.value; paint(); };
   document.getElementById('cteBgClear').onclick = ()=>{ draft.bg=''; paint(); };
-  document.getElementById('cteBg').onchange = async e=>{ try{ draft.bg = await readImageFile(e.target.files[0], 3200, false); paint(); }catch(x){ toast(x.message); } };
+  document.getElementById('cteBg').onchange = async e=>{ try{ draft.bg = await readImageFile(e.target.files[0], 4200, false); paint(); }catch(x){ toast(x.message); } };
   document.getElementById('cteStamp').onchange = async e=>{ try{ draft.stamp.img = await readImageFile(e.target.files[0], 1400, true); draft.stamp.show = true; document.getElementById('cteStShow').checked = true; paint(); }catch(x){ toast(x.message); } };
   document.getElementById('cteStClear').onclick = ()=>{ draft.stamp.img=''; paint(); };
   document.getElementById('cteStShow').onchange = e=>{ draft.stamp.show = e.target.checked; paint(); };
@@ -4393,6 +4435,7 @@ async function openCertTemplateEditor(){
   paint();
 }
 function renderCertificates(){
+  if(!certTemplate._v10){ certTemplate._v10 = true; if(certTemplate.qr) certTemplate.qr.show = false; if(certTemplate.fields && certTemplate.fields.serial) certTemplate.fields.serial.show = true; if(!certTemplate.quality || certTemplate.quality<4) certTemplate.quality = 4; }
   const tracks = trackDefs.filter(t=>t.cert).map(t=>t.name);
   const filt = s=> (!certFilter.track || s.track===certFilter.track) && (!certFilter.q || s.name.includes(certFilter.q) || (s.phone||'').includes(certFilter.q));
   let list = students.filter(s=>certEligible(s) && filt(s));
@@ -6144,6 +6187,7 @@ function shellRefresh(view){
 }
 let gformChecked = false;
 function shellAfterRender(view){
+  try{ enforceCertLocks(); }catch(e){ console.warn(e); }
   if(tomorrowToasted!==todayIso() && smartCfg().tomorrow){ tomorrowToasted = todayIso(); setTimeout(()=>{ try{ const d = tomorrowIso(); if(programDays.length && !programDays.includes(d)) return; const n = narratorsOn(d).filter(x=>!(x.waSent && x.waSent.reminder && Date.now()-x.waSent.reminder < 36*3600e3)).length; if(n) toast(`🔔 غداً ${dayLabel(d)}: ${n} طالب لم يصلهم تذكير — من لوحة التحكم «إرسال التذكير للجميع»`); }catch(e){} }, 2500); }
   if(!gformChecked && branding.gformAuto && branding.gformUrl){ gformChecked = true; setTimeout(()=>gformPull(true), 4000); }
   if(view==='dashboard') bindTomorrow();
@@ -6725,6 +6769,7 @@ function openCloseEditionModal(){
       <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceReport" checked> تنزيل التقرير الشامل (Excel متعدد الأوراق: التقرير الختامي، الطلاب والنتائج، الشهادات، الطاقم، الحلقات، البلوك، سجل العمليات)</label>
       <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceCloud" checked> حفظ نسخة كاملة من بيانات النسخة في السحابة للرجوع إليها</label>
       <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceStatus" checked> تغيير حالة البرنامج إلى «مغلق»</label>
+      <label style="display:flex;gap:8px;margin:6px 0;color:var(--err)"><input type="checkbox" id="ceReset" checked> <span><b>تصفير الطلاب والمعلمين بعد الأرشفة</b> للبدء ببرنامج جديد نظيف (لا يُخلط معلمو وطلاب هذه النسخة بالجديدة). من يسجّل لاحقاً تظهر بياناته ونتائجه السابقة تلقائياً.</span></label>
     </div>
     <p class="muted">لا يُحذف أي شيء من بيانات النسخة الحالية. عند التسجيل في النسخة القادمة يظهر لكل طالب سابق برنامجه وتقديره وملاحظاته تلقائياً.</p>`,
     `<button class="pill-btn ghost" id="ceNo" type="button">إلغاء</button><button class="pill-btn" id="ceGo" type="button">إغلاق النسخة وأرشفتها</button>`);
@@ -6749,6 +6794,7 @@ function openCloseEditionModal(){
     closedEditions.push({name, code:programCode(), key, locked:true, date:`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`, by:currentUser(), students:students.length, passed:students.filter(x=>x.status==='done').length, certs:students.filter(certEligible).length, staff:teachers.length});
     logActivity('edit', {name:'—'}, `إغلاق النسخة «${name}» وأرشفة ${ns} طالب و${nt} من الطاقم`);
     if(ck('ceReport')){ try{ exportReportN(fullEditionReport(name)); }catch(err){ console.warn(err); } }
+    if(ck('ceReset')){ if(confirm(`تأكيد التصفير: سيُزال ${students.length} طالب و${teachers.length} من الطاقم من البرنامج الحالي (محفوظون في الأرشيف${key?' وفي نسخة السحابة':''}). متابعة؟`)) resetForNewProgram(); }
     closeModal(); toast(`أُغلقت النسخة «${name}» وأُرشف ${ns} طالب و${nt} من الطاقم`); archTab = 'closed'; render('archive');
   };
 }
@@ -7950,6 +7996,183 @@ function bindRepCfg(){
   q('rcLogos').onclick = ()=>{ branding.programLogo = TMK_LOGO; branding.ministryLogo = MIN_LOGO; toast('تم تعيين الشعارين'); render('settings'); };
 }
 
+/* ===================== الإصدار 10: قفل الشهادات، تصفير النسخة، تحذيرات جماعية، ربط المعلمين، المعلمون السابقون ===================== */
+const isAdminUser = ()=> { try{ return typeof TAuth==='undefined' || !TAuth.isAdmin || TAuth.isAdmin(); }catch(e){ return true; } };
+/* ---- قفل الشهادة: يُصدر الرقم تلقائياً عند إتمام البرنامج، ولا يُسترجع الطالب في نفس البرنامج ---- */
+let _lockToast = 0;
+function enforceCertLocks(){
+  let issued = 0, restored = 0; const now = Date.now();
+  { const need = students.filter(s=>!s.certLocked && !s.certNo && certEligible(s) && !(s.certUnlocked && now - s.certUnlocked < 2*3600e3)); if(need.length) assignCertNumbers(need); }
+  students.forEach(s=>{
+    const unlocked = s.certUnlocked && now - s.certUnlocked < 2*3600e3;
+    if(s.certLocked && !unlocked){
+      if(s.status!=='done' || !s.certReady || s.grade!==s.certLocked.grade){ s.status = 'done'; s.certReady = true; s.grade = s.certLocked.grade; restored++; }
+    } else if(!s.certLocked && !unlocked && certEligible(s)){
+      if(!s.certNo) assignCertNumbers([s]);
+      s.certLocked = {at:now, grade:s.grade, no:s.certNo||''}; issued++;
+    }
+  });
+  if(restored && now - _lockToast > 3000){ _lockToast = now; toast(`🔒 لا يمكن تغيير حالة أو نتيجة طالب صدرت شهادته في هذا البرنامج (${restored}) — فك القفل من ملف الطالب (للمدير)`); }
+  return issued + restored;
+}
+/* ---- تعبئة بيانات الطالب الناقصة من مشاركاته السابقة ---- */
+function fillStudentFromPast(st){
+  const h = historyFor(st); if(!h.length) return 0; let n = 0;
+  const pick = k=> (h.find(r=>r[k]) || {})[k];
+  if(!st.nat && pick('nat')){ st.nat = pick('nat'); n++; }
+  if(!st.nationalId && pick('nid')){ st.nationalId = pick('nid'); n++; }
+  if(!st.phone && pick('phone')){ st.phone = pick('phone'); n++; }
+  return n;
+}
+/* ---- تحذير قبل التأكيد أو الترحيل الجماعي لطلاب عليهم ملاحظات ---- */
+function pastIssues(s){
+  const h = historyFor(s), out = []; const cm = commitmentOf(h);
+  if(cm && /ضعيف|متوسط/.test(cm.l)) out.push(cm.l);
+  const fl = [...new Set(h.flatMap(r=>r.flags||[]))]; fl.forEach(f=>{ if(!out.includes(f)) out.push(f); });
+  if(h.some(r=>r.result==='غاب') && !out.some(x=>/غياب|تغيّب/.test(x))) out.push('غاب في نسخة سابقة');
+  if(/غياب|غاب|لم يحضر|انسحب/.test(s.notes||'')) out.push('ملاحظة: '+String(s.notes).slice(0,60));
+  return out;
+}
+function pastFlagWarn(ids, title, go){
+  const bad = ids.map(id=>students.find(x=>x.id===id)).filter(Boolean).map(s=>({s, why:pastIssues(s)})).filter(o=>o.why.length);
+  if(!bad.length) return go([]);
+  openModal(`تنبيه قبل ${title}`, `
+    <div class="note-box" style="background:var(--warn-bg);border-color:var(--warn-bd);margin-bottom:10px">من بين ${ids.length} طالب محدد، يوجد <b>${bad.length}</b> عليهم ملاحظات غياب أو التزام:</div>
+    <div style="max-height:50vh;overflow:auto"><table class="dq-table"><thead><tr><th>الطالب</th><th>المسار</th><th>الملاحظات</th></tr></thead><tbody>
+    ${bad.map(o=>`<tr><td><b>${H(o.s.name)}</b><div class="muted tnum" style="font-size:12px">${H(o.s.phone||'')}</div></td><td>${H(o.s.track)}</td><td>${o.why.map(w=>`<span class="pill st-new" style="margin:1px;font-size:11.5px">${H(w)}</span>`).join('')}</td></tr>`).join('')}
+    </tbody></table></div>`,
+    `<button class="pill-btn ghost" type="button" id="pfwNo">إلغاء</button><button class="pill-btn ghost" type="button" id="pfwEx">استبعادهم والمتابعة للبقية</button><button class="pill-btn gold" type="button" id="pfwAll">متابعة للجميع</button>`, 860);
+  document.getElementById('pfwNo').onclick = closeModal;
+  document.getElementById('pfwEx').onclick = ()=>{ closeModal(); go(bad.map(o=>o.s.id)); };
+  document.getElementById('pfwAll').onclick = ()=>{ closeModal(); bad.forEach(o=>logActivity('confirm', o.s, `${title} رغم الملاحظات: ${o.why.join('، ')}`)); go([]); };
+}
+/* ---- ربط جميع المعلمين بالحلقات (عدا الاحتياط والمشرفين) + من بقي بلا حلقة ---- */
+const linkableTeacher = t=> t.role==='معلم' && !t.reserve && !/احتياط|مشرف/.test((t.role||'')+' '+(t.task||''));
+const teachersWithoutCircle = ()=> teachers.filter(t=>linkableTeacher(t) && !circlesOfTeacherName(t.name).some(c=>c.id!==0));
+function openLinkAllTeachersModal(){
+  const empty = circlesOrdered(circles.filter(c=>c.id!==0 && !hasTeacher(c)));
+  const pool = teachersWithoutCircle(), pending = {}, used = new Set(), pairs = [];
+  empty.forEach(c=>{ const t = pool.find(t=>!used.has(t.name) && teacherFits(t, c, pending)); if(t){ used.add(t.name); pending[c.id] = t.name; pairs.push([c,t]); } });
+  const left = pool.filter(t=>!used.has(t.name)), stillEmpty = empty.filter(c=>!pending[c.id]);
+  const excl = teachers.filter(t=>!linkableTeacher(t)).length;
+  openModal('ربط جميع المعلمين بالحلقات', `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="pill st-confirmed">سيُربط ${pairs.length} معلم</span><span class="pill">حلقات بلا معلم: ${empty.length}</span><span class="pill">معلمون بلا حلقة: ${pool.length}</span><span class="pill">مستثنون (احتياط/مشرفون/إداريون): ${excl}</span></div>
+    <p class="muted" style="margin-top:0">يُربط كل معلم بلا حلقة بحلقة بلا معلم تناسب أيامه، ولا يُربط معلم الاحتياط ولا المشرف. لا يتغير شيء قبل «اعتماد الربط».</p>
+    ${pairs.length?`<div style="max-height:32vh;overflow:auto"><table class="dq-table"><thead><tr><th>الحلقة</th><th>المسار</th><th>اليوم</th><th>المعلم</th></tr></thead><tbody>${pairs.map(([c,t])=>`<tr><td><b>${H(circleShort(c))}</b></td><td>${H(c.track)}</td><td>${H(circleDayText(c))}</td><td>${H(t.name)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="padding:14px">لا توجد أزواج مناسبة للربط</div>'}
+    ${left.length?`<div class="note-box" style="margin-top:10px;background:var(--warn-bg);border-color:var(--warn-bd)"><b>سيبقى ${left.length} معلم بلا حلقة</b> — يمكن الاستعانة بهم احتياطاً أو بديلاً:<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${left.map(t=>`<span class="pill" title="${H(t.phone||'')}">${H(t.name)}${t.phone?' · '+H(t.phone):''}</span>`).join('')}</div></div>`:''}
+    ${stillEmpty.length?`<div class="note-box" style="margin-top:8px">ستبقى ${stillEmpty.length} حلقة بلا معلم (لا يوجد معلم متاح في أيامها): ${stillEmpty.slice(0,12).map(c=>H(circleShort(c))).join('، ')}${stillEmpty.length>12?'…':''}</div>`:''}`,
+    `<button class="pill-btn ghost" type="button" id="laNo">إغلاق</button>${pairs.length?`<button class="pill-btn gold" type="button" id="laGo">اعتماد الربط (${pairs.length})</button>`:''}`, 900);
+  document.getElementById('laNo').onclick = closeModal;
+  const go = document.getElementById('laGo'); if(go) go.onclick = ()=>{
+    if(!perm.editCircles && !perm.moveTeachers){ toast('لا تملك صلاحية ربط المعلمين'); return; }
+    pairs.forEach(([c,t])=>{ c.teacher = t.name; c.conflict = false; });
+    logActivity('teacher', null, `ربط جماعي: ${pairs.length} معلم بحلقات`); closeModal(); render(currentView);
+    openUnassignedTeachersModal(`تم ربط ${pairs.length} معلم.`);
+  };
+}
+function openUnassignedTeachersModal(head){
+  const L = teachersWithoutCircle(), R = teachers.filter(t=>t.role==='معلم' && !linkableTeacher(t));
+  openModal(`معلمون بلا حلقات (${L.length})`, `
+    ${head?`<div class="note-box" style="margin-bottom:10px">${H(head)}</div>`:''}
+    ${L.length?`<p style="margin-top:0">لديك <b>${L.length}</b> معلم بلا حلقة — يمكن الاستعانة بهم في الحلقات الجديدة أو بديلاً عند الغياب:</p>
+    <div style="max-height:46vh;overflow:auto"><table class="dq-table"><thead><tr><th>المعلم</th><th>الجوال</th><th>الأيام المتاحة</th><th></th></tr></thead><tbody>
+    ${L.map(t=>`<tr><td><b>${H(t.name)}</b></td><td class="tnum">${H(t.phone||'—')}</td><td style="font-size:12px">${H(daysLabel(teacherDays(t)))}</td><td>${waPhone(t.phone)?`<a class="qa wa" target="_blank" rel="noopener" href="https://wa.me/${waPhone(t.phone)}">${ICON('wa')} تواصل</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="padding:16px">كل المعلمين مرتبطون بحلقات ✓</div>'}
+    ${R.length?`<p class="muted" style="margin-bottom:0">ولديك ${R.length} معلم احتياط أو مشرف غير محسوبين هنا.</p>`:''}`,
+    `<button class="pill-btn ghost" type="button" id="uaNo">إغلاق</button>`, 760);
+  document.getElementById('uaNo').onclick = closeModal;
+}
+/* ---- مشرف الحلقة عند الضرورة ---- */
+function openCircleSupModal(cid){
+  const c = circles.find(x=>x.id===cid); if(!c) return;
+  const sups = teachers.filter(t=>/مشرف/.test(t.role||'')), others = teachers.filter(t=>!/مشرف/.test(t.role||''));
+  openModal(`مشرف ${H(circleShort(c))}`, `
+    <div class="field"><label>المشرف الحالي</label><div><b>${H(c.sup && c.sup!=='—' ? c.sup : 'لا يوجد')}</b></div></div>
+    <div class="field"><label>اختر مشرفاً</label><select id="csSel"><option value="">— بدون مشرف —</option>
+      ${sups.length?`<optgroup label="المشرفون">${sups.map(t=>`<option ${t.name===c.sup?'selected':''}>${H(t.name)}</option>`).join('')}</optgroup>`:''}
+      <optgroup label="معلمون وطاقم (عند الضرورة)">${others.map(t=>`<option ${t.name===c.sup?'selected':''}>${H(t.name)}</option>`).join('')}</optgroup></select></div>
+    <div class="field"><label>أو اكتب اسماً</label><input id="csTxt" placeholder="اسم المشرف"></div>`,
+    `<button class="pill-btn ghost" type="button" id="csNo">إلغاء</button><button class="pill-btn gold" type="button" id="csGo">حفظ</button>`);
+  document.getElementById('csNo').onclick = closeModal;
+  document.getElementById('csGo').onclick = ()=>{ const v = document.getElementById('csTxt').value.trim() || document.getElementById('csSel').value; c.sup = v || '—'; logActivity('circle', null, `مشرف ${circleShort(c)}: ${c.sup}`); closeModal(); toast('تم حفظ مشرف الحلقة'); render(currentView); };
+}
+/* ---- المعلمون السابقون: تجميع الشخص عبر النسخ، البحث، الإكمال، التسكين ---- */
+const T_FIELDS = [['phone','الجوال'],['nid','الرقم الشخصي'],['nat','الجنسية'],['iban','الآيبان'],['area','السكن'],['emp','رقم الموظف']];
+function pastTeacherPeople(){
+  const recs = pastRecords.filter(r=>r.kind==='teacher'), groups = []; const byP = new Map(), byN = new Map(), byName = new Map();
+  recs.forEach(r=>{ const p = normPhone(r.phone), n = String(r.nid||'').replace(/\D/g,''), nm = normAr(r.name);
+    let g = (p.length>=8 && byP.get(p)) || (n.length>=8 && byN.get(n)) || byName.get(nm);
+    if(!g){ g = {recs:[], name:r.name}; groups.push(g); }
+    g.recs.push(r); if(p.length>=8) byP.set(p, g); if(n.length>=8) byN.set(n, g); byName.set(nm, g); });
+  groups.forEach(g=>{ g.recs.sort((a,b)=>String(b.program).localeCompare(String(a.program))); const m = {name:g.recs[0].name, role:g.recs[0].role||'معلم'};
+    T_FIELDS.forEach(([k])=>{ const r = g.recs.find(x=>x[k]); m[k] = r ? r[k] : ''; }); g.m = m; g.programs = [...new Set(g.recs.map(r=>r.program))];
+    g.missing = T_FIELDS.filter(([k])=>!m[k]).map(f=>f[1]); g.cur = teachers.find(t=>(normPhone(t.phone).length>=8 && normPhone(t.phone)===normPhone(m.phone)) || (m.nid && t.pid===m.nid) || normAr(t.name)===normAr(m.name)); });
+  return groups;
+}
+function teacherFromPerson(m){ return {name:m.name, phone:m.phone||'', pid:m.nid||'', nat:m.nat||'', iban:m.iban||'', empNo:m.emp||'', area:m.area||'', role:/معلم/.test(m.role)?'معلم':(m.role||'معلم'), task:'', perms:[], days:[], weeks:[]}; }
+/* الحقول التي ستُكمل للمعلم الحالي من أرشيفه، والعكس */
+function teacherMergePlan(t){
+  const g = pastTeacherPeople().find(x=>(normPhone(x.m.phone).length>=8 && normPhone(x.m.phone)===normPhone(t.phone)) || (x.m.nid && x.m.nid===t.pid) || normAr(x.m.name)===normAr(t.name));
+  if(!g) return null;
+  const map = {phone:'phone', nid:'pid', nat:'nat', iban:'iban', area:'area', emp:'empNo'};
+  const toCur = T_FIELDS.filter(([k])=>g.m[k] && !t[map[k]]).map(([k,l])=>({k, l, v:g.m[k]}));
+  const toPast = T_FIELDS.filter(([k])=>t[map[k]] && g.recs.some(r=>!r[k])).map(([k,l])=>({k, l, v:t[map[k]], n:g.recs.filter(r=>!r[k]).length}));
+  return (toCur.length || toPast.length) ? {g, toCur, toPast, map} : null;
+}
+function applyTeacherMerge(t, P){ P.toCur.forEach(x=>{ t[P.map[x.k]] = x.v; }); P.toPast.forEach(x=>P.g.recs.forEach(r=>{ if(!r[x.k]) r[x.k] = x.v; })); pastVer++; }
+function confirmTeacherMerges(list, done){
+  const plans = list.map(t=>({t, P:teacherMergePlan(t)})).filter(o=>o.P);
+  if(!plans.length) return done && done();
+  openModal(`تنبيه قبل الدمج — ${plans.length} معلم له بيانات سابقة`, `
+    <p class="muted" style="margin-top:0">وُجدت بيانات لهؤلاء في النسخ السابقة. الدمج يُكمل الناقص فقط ولا يغيّر بيانات موجودة: يُكمل المعلم الحالي من الأرشيف، ويُكمل الأرشيف من بياناته الجديدة.</p>
+    <div style="max-height:52vh;overflow:auto"><table class="dq-table"><thead><tr><th>المعلم</th><th>النسخ السابقة</th><th>سيُكمل له</th><th>سيُكمل في الأرشيف</th><th>دمج</th></tr></thead><tbody>
+    ${plans.map((o,i)=>`<tr><td><b>${H(o.t.name)}</b></td><td style="font-size:12px">${o.P.g.programs.map(H).join('<br>')}</td><td style="font-size:12px">${o.P.toCur.map(x=>`${x.l}: <b>${H(x.v)}</b>`).join('<br>')||'—'}</td><td style="font-size:12px">${o.P.toPast.map(x=>`${x.l} (${x.n} سجل)`).join('<br>')||'—'}</td><td><input type="checkbox" checked data-mg="${i}"></td></tr>`).join('')}
+    </tbody></table></div>`,
+    `<button class="pill-btn ghost" type="button" id="mgNo">بدون دمج</button><button class="pill-btn gold" type="button" id="mgGo">دمج المحدد</button>`, 980);
+  document.getElementById('mgNo').onclick = ()=>{ closeModal(); done && done(); };
+  document.getElementById('mgGo').onclick = ()=>{ let n = 0; document.querySelectorAll('[data-mg]').forEach(c=>{ if(c.checked){ const o = plans[+c.dataset.mg]; applyTeacherMerge(o.t, o.P); n++; } });
+    logActivity('teacher', null, `دمج بيانات ${n} معلم مع أرشيف النسخ السابقة`); closeModal(); toast(`تم دمج بيانات ${n} معلم`); done ? done() : render(currentView); };
+}
+function openPastTeachersModal(q0, onlyMissing){
+  const all = pastTeacherPeople(); const q = String(q0||'').trim(), qd = q.replace(/\D/g,''), qn = normAr(q);
+  let L = all.filter(g=>!q || (qd.length>=4 && (normPhone(g.m.phone).includes(qd) || String(g.m.nid||'').includes(qd))) || (qn && (normAr(g.m.name).includes(qn) || normAr(g.m.name).split(' ').pop()===qn)));
+  if(onlyMissing) L = L.filter(g=>g.missing.length);
+  L.sort((a,b)=>(a.cur?1:0)-(b.cur?1:0) || b.programs.length-a.programs.length);
+  openModal(`المعلمون السابقون (${all.length} شخص من ${pastRecords.filter(r=>r.kind==='teacher').length} سجل)`, `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+      <input class="search" id="ptQ" placeholder="ابحث بالجوال أو الرقم الشخصي أو الاسم الأخير..." value="${H(q)}" style="flex:1;min-width:240px">
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="ptMiss" ${onlyMissing?'checked':''}> الناقصة بياناتهم فقط</label></div>
+    <div class="muted" style="margin-bottom:6px">النتائج: ${L.length}. يُجمع الشخص الواحد من كل النسخ بالجوال أو الرقم الشخصي أو الاسم، وتُكمل بياناته من أي نسخة.</div>
+    <div style="max-height:56vh;overflow:auto"><table class="dq-table"><thead><tr><th>المعلم</th><th>الجوال / الرقم الشخصي</th><th>النسخ</th><th>بيانات ناقصة</th><th></th></tr></thead><tbody>
+    ${L.slice(0,200).map((g,i)=>`<tr><td><b>${H(g.m.name)}</b><div class="muted" style="font-size:12px">${H(g.m.role||'')}${g.m.nat?' · '+H(g.m.nat):''}${g.m.area?' · '+H(g.m.area):''}</div></td>
+      <td class="tnum" style="font-size:12px">${H(g.m.phone||'—')}<br>${H(g.m.nid||'—')}</td><td style="font-size:12px">${g.programs.map(H).join('<br>')}</td>
+      <td>${g.missing.length?g.missing.map(x=>`<span class="pill st-new" style="font-size:11px;margin:1px">${x}</span>`).join(''):'<span class="pill st-confirmed">مكتملة</span>'}</td>
+      <td style="white-space:nowrap">${g.cur?`<span class="pill st-confirmed">في البرنامج الحالي</span>`:`<button type="button" class="qbtn" data-ptadd="${i}">تسكين في البرنامج الحالي</button>`}</td></tr>`).join('') || '<tr><td colspan="5"><div class="empty">لا نتائج</div></td></tr>'}
+    </tbody></table></div>`,
+    `<button class="pill-btn ghost" type="button" id="ptNo">إغلاق</button>`, 1000);
+  const qi = document.getElementById('ptQ'); let tm; qi.oninput = ()=>{ clearTimeout(tm); tm = setTimeout(()=>{ openPastTeachersModal(qi.value, document.getElementById('ptMiss').checked); const e = document.getElementById('ptQ'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }, 350); };
+  document.getElementById('ptMiss').onchange = e=>openPastTeachersModal(qi.value, e.target.checked);
+  document.getElementById('ptNo').onclick = closeModal;
+  document.querySelectorAll('[data-ptadd]').forEach(b=>b.onclick = ()=>{
+    const g = L[+b.dataset.ptadd], t = teacherFromPerson(g.m);
+    openModal('تنبيه قبل التسكين والدمج', `<p>سيُضاف <b>${H(g.m.name)}</b> إلى معلمي البرنامج الحالي ببيانات مجمّعة من ${g.programs.length} نسخة:</p>
+      <table class="dq-table">${T_FIELDS.map(([k,l])=>`<tr><th style="width:120px">${l}</th><td>${g.m[k]?H(g.m[k]):'<span class="muted">ناقص</span>'}</td></tr>`).join('')}</table>
+      <p class="muted">بعد الإضافة يمكنك إكمال الناقص من «تعديل» في صفحة المدرّسين.</p>`,
+      `<button class="pill-btn ghost" type="button" id="paNo">إلغاء</button><button class="pill-btn gold" type="button" id="paGo">تسكين</button>`);
+    document.getElementById('paNo').onclick = ()=>openPastTeachersModal(qi.value, document.getElementById('ptMiss')?.checked);
+    document.getElementById('paGo').onclick = ()=>{ teachers.push(Object.assign({id:genId(teachers)}, t)); logActivity('teacher', null, `تسكين «${g.m.name}» من المعلمين السابقين`); toast(`أُضيف «${g.m.name}» للبرنامج الحالي`); openPastTeachersModal(q, onlyMissing); };
+  });
+}
+/* ---- تصفير النسخة بعد الأرشفة للبدء ببرنامج جديد ---- */
+function resetForNewProgram(){
+  const ns = students.length, nt = teachers.length;
+  students.splice(0, students.length); teachers.splice(0, teachers.length);
+  circles.forEach(c=>{ c.assigned = []; if(c.id!==0){ c.teacher = '— بدون معلم'; c.sup = '—'; } c.subs = []; c.conflict = false; });
+  Object.keys(attendance).forEach(k=>delete attendance[k]);
+  try{ selected.clear(); coordSelected.clear(); }catch(e){}
+  payRates.approved = {}; payRates.stmtSent = {}; payRates.times = {};
+  logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
+}
+
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
 let currentView = 'dashboard';
 let reportsTab = 'reports';
@@ -8060,8 +8283,8 @@ function bind(view){
       const act = b.dataset.bulk;
       if(act==='clear'){ selected.clear(); render('students'); return; }
       if(act==='wa'){ openWaModal([...selected]); return; }
-      if(act==='track-transfer'){ openBulkTrackTransferModal([...selected], 'students'); return; }
-      if(act==='confirmed'){ openPlaceModal([...selected], wk=>{ let ok=0, no=0; students.forEach(s=>{ if(!selected.has(s.id)) return; if(strictLimits && !CONF_ST.includes(s.status) && wouldExceedCapacity(s)){ no++; return; } s.status='confirmed'; ok++; }); toast(`تم تأكيد ${ok} طالب وترحيلهم إلى الأسبوع «${wk}»`+(no?` — لم يُؤكَّد ${no} لاكتمال العدد المحدد`:'')); selected.clear(); render('students'); }, 'تأكيد جماعي — ترحيل إلى أسبوع ويوم'); return; }
+      if(act==='track-transfer'){ pastFlagWarn([...selected], 'الترحيل الجماعي', ex=>{ ex.forEach(id=>selected.delete(id)); if(selected.size) openBulkTrackTransferModal([...selected], 'students'); }); return; }
+      if(act==='confirmed'){ pastFlagWarn([...selected], 'التأكيد الجماعي', ex=>{ ex.forEach(id=>selected.delete(id)); if(!selected.size) return; openPlaceModal([...selected], wk=>{ let ok=0, no=0; students.forEach(s=>{ if(!selected.has(s.id)) return; if(strictLimits && !CONF_ST.includes(s.status) && wouldExceedCapacity(s)){ no++; return; } s.status='confirmed'; ok++; }); toast(`تم تأكيد ${ok} طالب وترحيلهم إلى الأسبوع «${wk}»`+(no?` — لم يُؤكَّد ${no} لاكتمال العدد المحدد`:'')); selected.clear(); render('students'); }, 'تأكيد جماعي — ترحيل إلى أسبوع ويوم'); }); return; }
       students.forEach(s=>{ if(selected.has(s.id)) s.status = act; });
       toast(`تم تحديث ${selected.size} طالب`); selected.clear(); render('students');
     });
@@ -8073,9 +8296,15 @@ function bind(view){
     document.getElementById('distPlanBtn').onclick = ()=>openDistPlanModal(distWeek);
     document.getElementById('forecastBtn').onclick = openForecastModal;
     document.getElementById('formsBtn').onclick = ()=>openFormsModal();
+    document.getElementById('linkAllBtn').onclick = openLinkAllTeachersModal;
+    { const nb = document.getElementById('noCircleBtn'); if(nb) nb.onclick = ()=>openUnassignedTeachersModal(); }
+    document.querySelectorAll('[data-csup]').forEach(b=>b.onclick = ()=>openCircleSupModal(+b.dataset.csup));
     document.querySelectorAll('[data-cforms]').forEach(b=>b.onclick = ()=>openFormsModal(+b.dataset.cforms));
     document.querySelectorAll('[data-tabsent]').forEach(b=>b.onclick = ()=>openTeacherAbsentModal(+b.dataset.tabsent));
     document.getElementById('migrateStudentsBtn').onclick = ()=>{
+      const cand = students.filter(x=>x.week===distWeek && ['confirmed','awaiting-distribution','reserve-c'].includes(x.status) && !(circleOf(x.id) && circleOf(x.id).id!==0)).map(x=>x.id);
+      pastFlagWarn(cand, 'ترحيل الطلاب إلى الحلقات', ex=>{ ex.forEach(id=>{ const x = students.find(y=>y.id===id); if(x) x._skipMig = true; }); runMig(); students.forEach(x=>delete x._skipMig); });
+      function runMig(){
       const {moved, waiting, toReserve, reserveMoved} = migrateConfirmedToCircles(distWeek);
       if(!moved && !waiting && !toReserve && !reserveMoved){ toast(`لا يوجد طلاب بانتظار الترحيل في أسبوع «${distWeek}» حالياً`); return; }
       let msg = `تم توزيع ${moved} طالب مؤكد إلى حلقات مساراتهم (أسبوع ${distWeek})`;
@@ -8084,6 +8313,7 @@ function bind(view){
       if(toReserve) msg += ` — ${toReserve} طالب نُقلوا إلى حلقة الاحتياط بعد محاولتين`;
       toast(msg);
       render('distribution');
+      }
     };
     document.getElementById('printRosterBtn').onclick = ()=>printCirclesRoster(distWeek);
     document.getElementById('distSearch').oninput = e=>{ cFilters.q = e.target.value; render('distribution'); };
@@ -8185,6 +8415,9 @@ function bind(view){
       on('tUnset','onchange',e=>{ tFilters.unset = e.target.value; render('teachers'); });
       on('tLink','onchange',e=>{ tFilters.link = e.target.value; render('teachers'); });
       on('tImportBtn','onclick',openImportTeachersModal);
+      on('tPastBtn','onclick',()=>openPastTeachersModal(''));
+      on('tLinkAll','onclick',openLinkAllTeachersModal);
+      on('tNoCircle','onclick',()=>openUnassignedTeachersModal());
       on('tAddBtn','onclick',()=>openAddTeacherModal(undefined, teacherSubView==='staff'?'مشرف':'معلم'));
       document.querySelectorAll('[data-tsel]').forEach(c=>c.onchange=()=>{ if(c.checked) tSelected.add(+c.dataset.tsel); else tSelected.delete(+c.dataset.tsel); render('teachers'); });
       on('tSelAll','onchange',e=>{ document.querySelectorAll('[data-tsel]').forEach(c=>{ if(e.target.checked) tSelected.add(+c.dataset.tsel); else tSelected.delete(+c.dataset.tsel); }); render('teachers'); });
@@ -8299,7 +8532,7 @@ function bind(view){
       if(act==='clear'){ coordSelected.clear(); render('coordination'); return; }
       if(act==='wa'){ openWaModal([...coordSelected]); return; }
       if(act==='copy'){ copyPhones([...coordSelected]); return; }
-      if(act==='confirmed'){ if(!coordSelected.size){ toast('حدّد طالباً واحداً على الأقل'); return; } openPlaceModal([...coordSelected], wk=>{ cFilters.week=wk; coordConfirm(wk); }, 'تأكيد المحدد — ترحيل إلى أسبوع ويوم'); return; }
+      if(act==='confirmed'){ if(!coordSelected.size){ toast('حدّد طالباً واحداً على الأقل'); return; } pastFlagWarn([...coordSelected], 'التأكيد الجماعي', ex=>{ ex.forEach(id=>coordSelected.delete(id)); if(!coordSelected.size) return; openPlaceModal([...coordSelected], wk=>{ cFilters.week=wk; coordConfirm(wk); }, 'تأكيد المحدد — ترحيل إلى أسبوع ويوم'); }); return; }
       function coordConfirm(workWeek){
         const DONE = ['confirmed','distributed','awaiting-distribution'];
         const picked = students.filter(s=>coordSelected.has(s.id));
@@ -8385,7 +8618,7 @@ function bind(view){
     document.getElementById('certEditTpl').onclick = openCertTemplateEditor;
     document.getElementById('certBgQuick').onclick = ()=>document.getElementById('certBgFile').click();
     document.getElementById('certStampQuick').onclick = ()=>document.getElementById('certStampFile').click();
-    document.getElementById('certBgFile').onchange = async e=>{ try{ certTemplate.bg = await readImageFile(e.target.files[0],3200,false); toast('تم إدراج صورة القالب — يمكنك ضبط أماكن النصوص من «تعديل القالب»'); openCertTemplateEditor(); }catch(x){ toast(x.message); } };
+    document.getElementById('certBgFile').onchange = async e=>{ try{ certTemplate.bg = await readImageFile(e.target.files[0],4200,false); toast('تم إدراج صورة القالب — يمكنك ضبط أماكن النصوص من «تعديل القالب»'); openCertTemplateEditor(); }catch(x){ toast(x.message); } };
     document.getElementById('certStampFile').onchange = async e=>{ try{ certTemplate.stamp.img = await readImageFile(e.target.files[0],500,true); certTemplate.stamp.show = true; toast('تمت إضافة ختم الإدارة — حرّكه في المعاينة إلى المكان المناسب'); openCertTemplateEditor(); }catch(x){ toast(x.message); } };
     document.getElementById('certSearch').oninput = e=>{ certFilter.q = e.target.value; render('certificates'); };
     document.getElementById('certTrack').onchange = e=>{ certFilter.track = e.target.value; render('certificates'); };
@@ -9189,7 +9422,7 @@ const Sync = (()=>{
   const regSeen = new Set(); const lastPub = {};
   function markRegDupes(keys){
     keys.filter(k=>k.startsWith('s:')).forEach(k=>{
-      const st = students.find(x=>String(x.id)===k.slice(2)); if(!st) return;
+      const st = students.find(x=>String(x.id)===k.slice(2)); if(!st) return; try{ fillStudentFromPast(st); }catch(e){}
       const dup = students.find(x=>x!==st && ((st.phone && normPhone(x.phone)===normPhone(st.phone)) || (st.nationalId && x.nationalId===st.nationalId)));
       if(dup) st.notes = `يحتاج مراجعة: مكرر محتمل مع «${dup.name}» — تسجيل ذاتي`;
     });
