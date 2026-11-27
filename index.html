@@ -244,6 +244,10 @@
   .qa-row{display:inline-flex;gap:6px;margin-inline-start:auto;flex:none}
   .qa{min-height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--border-input);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--neu);display:inline-flex;align-items:center;gap:5px;cursor:pointer;text-decoration:none}
   .qa:hover{background:var(--bg)}
+  .dq-table{width:100%;border-collapse:collapse;font-size:13px}
+  .dq-table th{position:sticky;top:0;z-index:1;background:var(--surface-2,#F7F8FA);text-align:right;padding:8px 6px;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border)}
+  .dq-table td{padding:6px;border-bottom:1px solid var(--border);vertical-align:middle}
+  .dq-table input{max-width:100%}
   .qa.wa{color:#067647;border-color:var(--ok-bd);background:var(--ok-bg)}
   .qa.ok:hover,.qa.ok.on{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)}
   .qa.no:hover,.qa.no.on{background:var(--err-bg);color:var(--err);border-color:var(--err-bd)}
@@ -624,7 +628,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.4</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.5</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -975,7 +979,8 @@ function toast(msg){
   window._tt = setTimeout(()=>t.classList.remove('show'), 2000);
 }
 function circleOf(studentId){ return circles.find(c=>c.assigned.includes(studentId)); }
-function openModal(title, body, foot){
+function openModal(title, body, foot, wide){
+  document.getElementById('modalBox').style.maxWidth = wide ? wide+'px' : '';
   document.getElementById('modalBox').innerHTML = `
     <div class="modal-head"><h3>${title}</h3><button class="modal-close" id="mClose" type="button" aria-label="إغلاق">${ICON('x')}</button></div>
     <div class="modal-body">${body}</div>
@@ -1351,6 +1356,106 @@ function parseRegTs(v){
 }
 const regOrder = s=> (s.regAt && isFinite(s.regAt)) ? s.regAt : (s.regNo ? 1e15 + s.regNo : 2e15 + s.id);
 
+/* ===== مزامنة ردود نماذج Google (شيت مشارك بالرابط أو منشور CSV) ===== */
+function gformCsvUrl(u){
+  u = String(u||'').trim(); if(!u) return '';
+  if(/output=csv|tqx=out:csv|format=csv/.test(u)) return u;
+  const m = u.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]{20,})/); if(!m) return u;
+  if(m[1]==='e') return u;
+  const g = u.match(/[#&?]gid=(\d+)/);
+  return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv${g?'&gid='+g[1]:''}`;
+}
+async function gformFetch(){
+  const url = gformCsvUrl(branding.gformUrl); if(!url) throw new Error('nourl');
+  const r = await fetch(url, {cache:'no-store'}); if(!r.ok) throw new Error('http '+r.status);
+  const t = await r.text(); if(/^\s*<(!doctype|html)/i.test(t)) throw new Error('private');
+  return t;
+}
+async function gformPull(silent){
+  if(!branding.gformUrl){ if(!silent) openGformSetup(); return; }
+  if(!silent) toast('جارٍ سحب التسجيلات من نماذج Google…');
+  try{
+    const csv = await gformFetch();
+    if(silent){
+      if(typeof XLSX==='undefined') return;
+      const wb = XLSX.read(csv,{type:'string'}); const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:'', raw:false});
+      const head = rows[0]||[], ti = head.findIndex(h=>impClassify(h)==='ts'), ni = head.findIndex(h=>impClassify(h)==='name');
+      const old = new Set(students.filter(x=>x.regAtText).map(x=>x.regAtText+'|'+normAr(x.name)));
+      const fresh = ti<0 ? 0 : rows.slice(1).filter(r=>String(r[ti]||'').trim() && !old.has(String(r[ti]).trim()+'|'+normAr(String(r[ni]||'').trim()||'بدون اسم'))).length;
+      gformNew = fresh; try{ document.querySelectorAll('[data-gfcount]').forEach(e=>e.textContent = fresh?`(${fresh} جديد)`:''); }catch(e){}
+      if(fresh) toast(`يوجد ${fresh} تسجيل جديد في نماذج Google — اضغط «سحب من نماذج Google» لمراجعتها`);
+      return;
+    }
+    openImportModal({csv, name:'ردود نماذج Google.csv'});
+  }catch(e){
+    if(silent) return;
+    const why = e.message==='private' ? 'الشيت غير مشارك — شاركه «لأي شخص لديه الرابط (عارض)» أو انشره بصيغة CSV' : e.message==='nourl' ? 'لم يُحدَّد الرابط' : 'تعذّر الوصول للرابط ('+H(e.message)+')';
+    openGformSetup(why);
+  }
+}
+let gformNew = 0;
+function openGformSetup(err){
+  openModal('ربط ردود نماذج Google', `
+    ${err?`<div class="note-box" style="background:var(--err-bg);border-color:var(--err-bd);margin-bottom:10px">${err}</div>`:''}
+    <ol style="line-height:2;margin:0 0 10px;padding-inline-start:20px">
+      <li>افتح النموذج ← «الردود» ← «الربط بجداول البيانات» لإنشاء شيت الردود.</li>
+      <li>في الشيت: «مشاركة» ← «أي شخص لديه الرابط» ← «عارض». <span class="muted">(أو: ملف ← مشاركة ← النشر على الويب ← CSV)</span></li>
+      <li>انسخ رابط الشيت والصقه هنا.</li>
+    </ol>
+    <div class="field"><label>رابط شيت الردود</label><input id="gfUrl" dir="ltr" value="${H(branding.gformUrl||'')}" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0"></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gfAuto" ${branding.gformAuto?'checked':''}> فحص تلقائي عند فتح النظام وتنبيهي بعدد التسجيلات الجديدة</label>
+    <p class="muted" style="font-size:12.5px;margin-top:10px">⚠ تنبيه خصوصية: من يعرف رابط الشيت يستطيع رؤية بيانات المسجلين (الجوال والرقم الشخصي). لا تنشر الرابط، وأوقف المشاركة بعد انتهاء التسجيل. لا يُستورد أي متسابق إلا بعد مراجعتك وضغط «تأكيد الاستيراد»، ومن سبق استيراده يُتخطّى تلقائياً.</p>`,
+    `<button class="pill-btn ghost" type="button" id="gfNo">إلغاء</button><button class="pill-btn ghost" type="button" id="gfSave">حفظ</button><button class="pill-btn gold" type="button" id="gfGo">حفظ وسحب الآن</button>`);
+  const save = ()=>{ branding.gformUrl = document.getElementById('gfUrl').value.trim(); branding.gformAuto = document.getElementById('gfAuto').checked; };
+  document.getElementById('gfNo').onclick = closeModal;
+  document.getElementById('gfSave').onclick = ()=>{ save(); closeModal(); toast('تم حفظ رابط نماذج Google'); render(currentView); };
+  document.getElementById('gfGo').onclick = ()=>{ save(); closeModal(); gformPull(false); };
+}
+
+/* ===== (4) مراجعة البيانات الناقصة أو المتعارضة ===== */
+const DQ_LAB = {noname:'بلا اسم', nophone:'بلا جوال', badphone:'جوال غير مكتمل', dupphone:'جوال مكرر', badnid:'رقم شخصي غير مكتمل', mismatch:'الميلاد لا يطابق الرقم الشخصي', noage:'العمر غير معروف', badtrack:'مسار غير معروف', review:'عليه «يحتاج مراجعة»'};
+function dataIssues(){
+  const phones = {}; students.forEach(x=>{ const p = normPhone(x.phone); if(p.length===8) (phones[p] = phones[p]||[]).push(x.id); });
+  const tn = new Set(trackDefs.map(t=>t.name)); const out = [];
+  students.forEach(x=>{
+    const r = []; const d = String(x.phone||'').replace(/\D/g,''); const nid = String(x.nationalId||'').replace(/\D/g,'');
+    if(!String(x.name||'').trim() || x.name==='بدون اسم') r.push('noname');
+    if(!d) r.push('nophone'); else if(d.length<8) r.push('badphone'); else if((phones[normPhone(x.phone)]||[]).length>1) r.push('dupphone');
+    if(nid && nid.length!==11) r.push('badnid');
+    const b = parseBirth(x.birthDate), qy = qidBirthYear(nid); if(b && qy && Math.abs(b.getFullYear()-qy)>1) r.push('mismatch');
+    if(ageOf(x)===null) r.push('noage');
+    if(!tn.has(x.track)) r.push('badtrack');
+    if(/يحتاج مراجعة/.test(x.notes||'')) r.push('review');
+    if(r.length) out.push({s:x, r});
+  });
+  return out;
+}
+function openDataReviewModal(filter){
+  const all = dataIssues(); const cnt = {}; all.forEach(i=>i.r.forEach(k=>cnt[k]=(cnt[k]||0)+1));
+  const list = filter ? all.filter(i=>i.r.includes(filter)) : all;
+  const tOpts = cur=> trackDefs.map(t=>`<option ${t.name===cur?'selected':''}>${H(t.name)}</option>`).join('') + (trackDefs.some(t=>t.name===cur)?'':`<option selected>${H(cur||'')}</option>`);
+  const inp = (k,v,w,dir)=>`<input data-dqf="${k}" value="${H(v||'')}" ${dir?'dir="ltr"':''} style="width:${w}px;height:32px;border:1px solid var(--border-input);border-radius:7px;padding:0 6px;font:inherit;font-size:13px">`;
+  openModal(`مراجعة البيانات (${all.length} طالب)`, `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="qbtn ${!filter?'on':''}" data-dqfilter="">الكل ${all.length}</button>${Object.keys(DQ_LAB).filter(k=>cnt[k]).map(k=>`<button type="button" class="qbtn" data-dqfilter="${k}" style="${filter===k?'background:var(--primary);color:#fff':''}">${DQ_LAB[k]} ${cnt[k]}</button>`).join('')}</div>
+    ${list.length?`<div style="max-height:56vh;overflow:auto"><table class="dq-table"><thead><tr><th>الاسم</th><th>الجوال</th><th>الرقم الشخصي</th><th>تاريخ الميلاد</th><th>المسار</th><th>المشكلة</th><th></th></tr></thead><tbody>
+    ${list.slice(0,300).map(({s:x,r})=>`<tr data-dqrow="${x.id}"><td>${inp('name',x.name,140)}</td><td>${inp('phone',x.phone,92,1)}</td><td>${inp('nationalId',x.nationalId,108,1)}</td><td>${inp('birthDate',x.birthDate,92,1)}</td>
+      <td><select data-dqf="track" class="sel" style="height:32px;width:120px">${tOpts(x.track)}</select></td>
+      <td>${r.map(k=>`<span class="pill st-new" style="margin:1px;font-size:11.5px">${DQ_LAB[k]}</span>`).join('')}</td>
+      <td style="white-space:nowrap"><button type="button" class="qbtn" data-dqsave="${x.id}">حفظ</button> <button type="button" class="qbtn" data-dqopen="${x.id}" title="ملف الطالب">${ICON('eye')}</button></td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="empty" style="padding:24px">لا توجد مشكلات في البيانات ✓</div>'}`,
+    `<button class="pill-btn ghost" type="button" id="dqClose">إغلاق</button>`, 1040);
+  document.getElementById('dqClose').onclick = ()=>{ closeModal(); render(currentView); };
+  document.querySelectorAll('[data-dqfilter]').forEach(b=>b.onclick = ()=>openDataReviewModal(b.dataset.dqfilter));
+  document.querySelectorAll('[data-dqopen]').forEach(b=>b.onclick = ()=>{ closeModal(); openStudentFile(+b.dataset.dqopen); });
+  document.querySelectorAll('[data-dqsave]').forEach(b=>b.onclick = ()=>{
+    const x = students.find(y=>y.id===+b.dataset.dqsave), row = document.querySelector(`[data-dqrow="${x.id}"]`); const ch = [];
+    row.querySelectorAll('[data-dqf]').forEach(e=>{ const k = e.dataset.dqf, v = e.value.trim(); if(String(x[k]||'')!==v){ ch.push(k); x[k] = k==='phone'||k==='nationalId' ? v.replace(/\s/g,'') : v; } });
+    if(x.notes) x.notes = x.notes.replace(/\s*—?\s*يحتاج مراجعة:[^—]*/,'').trim();
+    logActivity('edit', x, 'تصحيح من مراجعة البيانات'+(ch.length?': '+ch.join('، '):''));
+    toast(`تم حفظ «${x.name}»`); openDataReviewModal(filter);
+  });
+}
+
 /* ---- import excel modal ---- */
 function openImportChoiceModal(){
   const body = `
@@ -1403,7 +1508,7 @@ function impClassify(h){
   if(/^(الاسم|اسم الطالب|اسم المتسابق|اسم المشارك|اسمك|الاسم الثلاثي|الاسم الرباعي|الاسم الكامل|name|full name|student name)/i.test(n) || n==='اسم') return 'name';
   return null;
 }
-function openImportModal(){
+function openImportModal(pre){
   const cols = ['اسم الطالب','الجنسية','الرقم الشخصي','تاريخ الميلاد','رقم الجوال','اختر المسار الذي ستشارك فيه','اختر يوم الجمعة أو السبت (ويكون للقرآن الكريم كاملاً)','بقية المسار: اختر يوم جلسة السرد'];
   const body = `
     <p class="muted">يقرأ النظام <b>كل صفوف الملف وكل أوراقه</b>، ويقبل ملف ردود <b>نماذج Google</b> كما هو: يتعرّف على الأعمدة من عناوينها مهما كان ترتيبها (ومنها «الطابع الزمني» لوقت التسجيل)، ويدمج الأعمدة المتكررة لكل مسار، ويسألك عن أي عمود لا يعرفه. بدون صف عناوين يُعتمد الترتيب التالي:</p>
@@ -1412,9 +1517,10 @@ function openImportModal(){
     <div id="impStatus" class="muted" style="margin-top:6px"></div>
     <div id="impPreviewWrap" style="margin-top:12px"></div>`;
   const foot = `<button class="pill-btn ghost" id="impCancel" type="button">إلغاء</button><button class="pill-btn gold" id="impConfirm" type="button" style="display:none">تأكيد الاستيراد</button>`;
-  openModal('استيراد الطلاب من Excel', body, foot);
+  openModal(pre ? 'تسجيلات جديدة من نماذج Google' : 'استيراد الطلاب من Excel', body, foot);
   document.getElementById('impCancel').onclick = closeModal;
   let parsedRows = [];
+  if(pre) setTimeout(()=>{ const inp = document.getElementById('impFile'); try{ const dt = new DataTransfer(); dt.items.add(new File([pre.csv], pre.name||'google-form.csv', {type:'text/csv'})); inp.files = dt.files; inp.dispatchEvent(new Event('change')); }catch(e){ toast('تعذّر تمرير البيانات'); } }, 30);
 
   document.getElementById('impFile').onchange = (e)=>{
     const file = e.target.files[0];
@@ -1451,9 +1557,10 @@ function openImportModal(){
       blocks.forEach(bk=>{ if(!bk.head) return; bk.head.forEach((h,i)=>{ if(!h || impClassify(h)) return; const filled = bk.rows.filter(r=>String(r[i]||'').trim()!=='').length; if(!filled) return;
         const u = unknown[h] = unknown[h] || {count:0, sample:''}; u.count += filled; if(!u.sample) u.sample = String((bk.rows.find(r=>String(r[i]||'').trim()!=='')||[])[i]||'').slice(0,40); }); });
       const choice = {}; Object.keys(unknown).forEach(h=>choice[h] = 'extra');
-      let includeDup = false;
+      let includeDup = false, skippedOld = 0;
       const build = ()=>{
-        const seenP = new Set(), seenN = new Set(); const out = []; let order = 0;
+        const seenP = new Set(), seenN = new Set(); const out = []; let order = 0; skippedOld = 0;
+        const oldKeys = new Set(students.filter(x=>x.regAtText).map(x=>x.regAtText+'|'+normAr(x.name)));
         blocks.forEach(bk=>{
           let cols = {}; // field -> [indices]
           if(bk.head){ bk.head.forEach((h,i)=>{ const f = impClassify(h) || (choice[h] && choice[h]!=='ignore' ? choice[h] : null); if(f) (cols[f] = cols[f] || []).push(i); }); }
@@ -1465,6 +1572,7 @@ function openImportModal(){
             let day = get('day'); const dayFull = get('dayFull'); const tsRaw = get('ts');
             const blocking = [], notes = [];
             if(!name && !phone && !nationalId) return; // سطر فارغ فعلياً
+            if(tsRaw && oldKeys.has(tsRaw+'|'+normAr(name||'بدون اسم'))){ skippedOld++; return; } // استُورد من قبل
             if(!name){ name = 'بدون اسم'; notes.push('الاسم فارغ — أُضيف باسم «بدون اسم»'); }
             if(!phone) notes.push('جوال فارغ');
             let finalTrack = track;
@@ -1496,7 +1604,8 @@ function openImportModal(){
         const withTs = parsedRows.filter(r=>r.regAt).length, withAge = parsedRows.filter(r=>ageOf(r)!==null).length;
         const unkKeys = Object.keys(unknown);
         const fieldOpts = IMP_FIELDS.map(f=>`<option value="${f[0]}">${f[1]}</option>`).join('');
-        statusEl.innerHTML = `تمت قراءة <b>${parsedRows.length}</b> متسابق من «${H(file.name)}» (${blocks.length} ورقة). وقت التسجيل معروف لـ <b>${withTs}</b>، والعمر معروف لـ <b>${withAge}</b>.`;
+        statusEl.innerHTML = `تمت قراءة <b>${parsedRows.length}</b> متسابق جديد من «${H(file.name)}» (${blocks.length} ورقة). وقت التسجيل معروف لـ <b>${withTs}</b>، والعمر معروف لـ <b>${withAge}</b>.${skippedOld?` <span class="pill">تم تخطي ${skippedOld} سبق استيرادهم</span>`:''}`;
+        if(!parsedRows.length){ wrapEl.innerHTML = '<div class="empty" style="padding:20px">لا توجد تسجيلات جديدة — كل الصفوف مستوردة من قبل ✓</div>'; document.getElementById('impConfirm').style.display='none'; return; }
         wrapEl.innerHTML = `
           ${unkKeys.length ? `<div class="mm-sec" style="background:var(--warn-bg);border-color:var(--warn-bd)"><h4>${ICON('alert')} أعمدة لا يعرفها النظام (${unkKeys.length}) — اختر أين تُدرج</h4>
             <table><tr><th>اسم العمود في الملف</th><th>مثال</th><th>عدد القيم</th><th style="width:230px">الإجراء</th></tr>
@@ -2027,6 +2136,8 @@ function renderStudents(){
   <div class="toolbar">
     <input class="search" id="searchBox" placeholder="ابحث بالاسم أو الجوال..." value="${sFilters.q}">
     <button class="pill-btn ghost" id="impBtn">⇧ استيراد Excel</button>
+    <button class="pill-btn ghost" id="gformBtn" type="button" title="سحب التسجيلات الجديدة من شيت ردود نماذج Google">${ICON('download')} سحب من نماذج Google <span data-gfcount>${gformNew?`(${gformNew} جديد)`:''}</span></button>
+    ${(n=>`<button class="pill-btn ${n?'':'ghost'}" id="dqBtn" type="button" style="${n?'background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)':''}">${ICON('alert')} مراجعة البيانات${n?` (${n})`:''}</button>`)(dataIssues().filter(i=>i.r.some(k=>k!=='noage')).length)}
     <button class="pill-btn gold" id="addStudentBtn">+ إضافة طالب</button>
     <button class="pill-btn ghost" id="trackTransferBtn" title="ترحيل الطلاب من قوائم المؤكدين والاحتياط إلى أي حلقة شاغرة ضمن نفس المستوى">➜ ترحيل حسب المسار</button>
     <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="stmore">⋮ المزيد</button>
@@ -3391,7 +3502,7 @@ function renderCoordination(){
     const okTab = coordTab==='noCircle' ? isNoCircleStudent(s) : coordTab==='stage2' ? isStage2(s) : tabStatuses.includes(s.status);
     return okQ && okStatus && okTrackF && okTab;
   });
-  pickRes = applyCoordPicks(list); list = pickRes.list;
+  pickRes = applyCoordPicks(list); list = pickRes.list; lastCoordIds = list.map(x=>x.id);
 
   const liveStats = {
     total: weekStudents.length,
@@ -3446,6 +3557,7 @@ function renderCoordination(){
   <div class="toolbar">
     <button class="pill-btn gold" id="coordAddBtn">+ إضافة طالب</button>
     <button class="pill-btn ghost" id="coordPasteBtn">📋 لصق بيانات (دفعة)</button>
+    <button class="pill-btn ghost" id="coordWaAll" type="button">${ICON('wa')} رسالة لكل المعروضين (${pickRes.list.length})</button>
     <span class="muted" style="margin-right:auto">${coordTab==='noCircle' ? `يعرض طلاب أسبوع «${workWeek}» المؤكدين الذين لم يُربطوا بحلقة فعلية بعد (بلا حلقة أو داخل حلقة الاحتياط)` : `يعرض هذا القسم طلاب أسبوع «${workWeek}» فقط — لا يظهر أي طالب من أسبوع آخر هنا إطلاقاً`}</span>
   </div>
   ${statsBlock}
@@ -5525,7 +5637,8 @@ function waFill(txt, s){
   const c = circleOf(s.id);
   const map = {'الاسم':s.name, 'المسار':s.track, 'الأسبوع':s.week||'—', 'اليوم':narrDayStr(s), 'الحلقة':c&&c.id!==0?circleShort(c):'الحلقة المحددة',
     'المعلم':c&&hasTeacher(c)?c.teacher:'المعلم', 'التقدير':s.grade||'—', 'البرنامج':brandProgramName(),
-    'رابط_الشهادة':(certEligible(s)&&pubUrl())?verifyUrl(certCode(s)):'—', 'رابط_التسجيل':pubUrl()?regUrl():'—'};
+    'رابط_الشهادة':(certEligible(s)&&pubUrl())?verifyUrl(certCode(s)):'—', 'رابط_التسجيل':pubUrl()?regUrl():'—',
+    'العمر':ageOf(s)!==null?String(ageOf(s)):'—', 'رقم_الطالب':s.regNo?String(s.regNo):'—', 'الجوال':s.phone||'—'};
   return String(txt).replace(/\{([^}]+)\}/g,(m,k)=> k in map ? map[k] : m);
 }
 function copyText(t, okMsg){
@@ -5539,32 +5652,49 @@ function copyPhones(ids){
   if(!list.length){ toast('حدّد طلاباً لديهم أرقام جوال أولاً'); return; }
   copyText(list.map(s=>s.phone).join('\n'), `تم نسخ ${list.length} رقم إلى الحافظة`);
 }
-function openWaModal(ids){
+function openWaModal(ids, title){
   const list = ids.map(id=>students.find(x=>x.id===id)).filter(Boolean);
   if(!list.length){ toast('حدّد طالباً واحداً على الأقل'); return; }
   const def = s=> (s.status==='done'&&certEligible(s)) ? 'result' : s.status==='apology' ? 'apology' : ['confirmed','distributed','awaiting-distribution','reserve-c'].includes(s.status) ? 'reminder' : 'confirm';
-  let key = def(list[0]); const single = list.length===1;
+  let key = def(list[0]); const single = list.length===1; let hideSent = false;
   const link = (s,t)=>`https://wa.me/${waPhone(s.phone)}?text=${encodeURIComponent(t)}`;
+  const sentAt = s=> s.waSent && s.waSent[key];
+  const markSent = s=>{ s.waSent = Object.assign({}, s.waSent||{}, {[key]:Date.now()}); logActivity('wa', s, `واتساب: ${waTemplates[key].label}`); };
+  const vars = ['الاسم','المسار','اليوم','الأسبوع','الحلقة','المعلم','العمر','رقم_الطالب','التقدير','البرنامج','رابط_الشهادة','رابط_التسجيل'];
   const body = `<div class="field"><label>نوع الرسالة</label><select id="waTpl">${Object.keys(waTemplates).map(k=>`<option value="${k}" ${k===key?'selected':''}>${H(waTemplates[k].label)}</option>`).join('')}</select></div>
-    ${single ? `<div class="field"><label>نص الرسالة (يمكنك تعديله قبل الإرسال)</label><textarea id="waText" rows="7"></textarea></div>
-      <div class="muted">إلى: <b>${H(list[0].name)}</b> — <span dir="ltr">${waPhone(list[0].phone)?'+'+H(waPhone(list[0].phone)):'لا يوجد رقم'}</span></div>`
-    : `<p class="muted" style="margin-top:0">واتساب لا يسمح بالإرسال الجماعي الآلي. اضغط «إرسال» أمام كل طالب فتُفتح محادثته والرسالة جاهزة باسمه وبياناته.</p><div id="waList" style="max-height:52vh;overflow:auto"></div>`}`;
-  openModal(single ? 'رسالة واتساب' : `رسائل واتساب — ${list.length} طالب`, body,
-    `<button class="pill-btn ghost" id="waClose" type="button">إغلاق</button>${single ? '<button class="pill-btn gold" id="waSend" type="button">📲 فتح واتساب</button>' : '<button class="pill-btn ghost" id="waCopy" type="button">📋 نسخ الأرقام</button>'}`);
+    <div class="field"><label>نص الرسالة (يمكنك تعديله — المتغيرات بين { } تُستبدل لكل طالب)</label><textarea id="waText" rows="6"></textarea>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">${vars.map(v=>`<button type="button" class="qbtn" data-wavar="${v}" style="font-size:11.5px;padding:2px 8px">{${v}}</button>`).join('')}</div></div>
+    ${single ? `<div class="muted">إلى: <b>${H(list[0].name)}</b> — <span dir="ltr">${waPhone(list[0].phone)?'+'+H(waPhone(list[0].phone)):'لا يوجد رقم'}</span></div>`
+    : `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><div id="waProg" class="muted tnum" style="flex:1"></div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="waHide"> إخفاء من أُرسلت لهم هذه الرسالة</label></div>
+      <div class="occ-bar" style="margin-bottom:10px"><div class="occ-fill" id="waBar" style="width:0%"></div></div>
+      <p class="muted" style="margin-top:0;font-size:12.5px">واتساب لا يسمح بالإرسال الآلي. اضغط «إرسال التالي» فتُفتح محادثة الطالب التالي والرسالة جاهزة، وتُعلَّم أنها أُرسلت. يُحفظ من أُرسل له حتى لا تتكرر الرسالة.</p>
+      <div id="waList" style="max-height:42vh;overflow:auto"></div>`}`;
+  openModal(single ? 'رسالة واتساب' : (title || `رسائل واتساب — ${list.length} طالب`), body,
+    `<button class="pill-btn ghost" id="waClose" type="button">إغلاق</button>${single ? '<button class="pill-btn gold" id="waSend" type="button">📲 فتح واتساب</button>' : '<button class="pill-btn ghost" id="waCopy" type="button">📋 نسخ الأرقام</button><button class="pill-btn gold" id="waNext" type="button">📲 إرسال التالي</button>'}`);
+  const txt = ()=> document.getElementById('waText').value;
   const draw = ()=>{
-    key = document.getElementById('waTpl').value;
-    if(single){ document.getElementById('waText').value = waFill(waTemplates[key].text, list[0]); return; }
-    document.getElementById('waList').innerHTML = list.map(s=>{ const p=waPhone(s.phone); return `<div class="tp-stu" style="display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>${H(s.name)}</b><div class="muted" dir="ltr" style="text-align:right">${p?'+'+H(p):'لا يوجد رقم'}</div></div>${p?`<a class="act-btn primary" target="_blank" rel="noopener" data-wasent="${s.id}" href="${H(link(s, waFill(waTemplates[key].text,s)))}">📲 إرسال</a>`:''}</div>`; }).join('');
-    document.querySelectorAll('[data-wasent]').forEach(a=>a.addEventListener('click',()=>{ a.classList.remove('primary'); a.innerHTML = ICON('check')+' فُتحت'; const st=students.find(x=>x.id===+a.dataset.wasent); logActivity('wa', st, `واتساب: ${waTemplates[key].label}`); }));
+    if(single) return;
+    const withP = list.filter(s=>waPhone(s.phone)), done = withP.filter(sentAt).length;
+    document.getElementById('waProg').innerHTML = `أُرسلت «${H(waTemplates[key].label)}» إلى <b>${done}</b> من ${withP.length}${list.length>withP.length?` · ${list.length-withP.length} بلا رقم`:''}`;
+    document.getElementById('waBar').style.width = (withP.length?Math.round(done/withP.length*100):0)+'%';
+    document.getElementById('waList').innerHTML = list.filter(s=>!(hideSent && sentAt(s))).map(s=>{ const p=waPhone(s.phone), at=sentAt(s); return `<div class="tp-stu" style="display:flex;gap:10px;align-items:center${at?';opacity:.6':''}"><div style="flex:1;min-width:0"><b>${H(s.name)}</b><div class="muted" style="font-size:12px"><span dir="ltr">${p?'+'+H(p):'لا يوجد رقم'}</span>${at?` · أُرسلت ${agoAr(at)}`:''}</div></div>${p?`<a class="act-btn ${at?'':'primary'}" target="_blank" rel="noopener" data-wasent="${s.id}" href="${H(link(s, waFill(txt(),s)))}">${at?ICON('check')+' إعادة':'📲 إرسال'}</a>`:''}</div>`; }).join('') || '<div class="empty" style="padding:16px">أُرسلت الرسالة للجميع ✓</div>';
+    document.querySelectorAll('[data-wasent]').forEach(a=>a.addEventListener('click',()=>{ markSent(students.find(x=>x.id===+a.dataset.wasent)); setTimeout(draw, 50); }));
   };
-  document.getElementById('waTpl').onchange = draw; draw();
+  const setTpl = ()=>{ key = document.getElementById('waTpl').value; document.getElementById('waText').value = single ? waFill(waTemplates[key].text, list[0]) : waTemplates[key].text; draw(); };
+  document.getElementById('waTpl').onchange = setTpl; setTpl();
+  document.getElementById('waText').oninput = ()=>{ clearTimeout(openWaModal._t); openWaModal._t = setTimeout(draw, 300); };
+  document.querySelectorAll('[data-wavar]').forEach(b=>b.onclick = ()=>{ const ta = document.getElementById('waText'); const p = ta.selectionStart||ta.value.length; ta.value = ta.value.slice(0,p)+'{'+b.dataset.wavar+'}'+ta.value.slice(p); ta.focus(); draw(); });
   document.getElementById('waClose').onclick = closeModal;
   if(single) document.getElementById('waSend').onclick = ()=>{
     const s = list[0]; if(!waPhone(s.phone)){ toast('لا يوجد رقم جوال لهذا الطالب'); return; }
-    window.open(link(s, document.getElementById('waText').value), '_blank', 'noopener');
-    logActivity('wa', s, `واتساب: ${waTemplates[key].label}`); closeModal();
+    window.open(link(s, txt()), '_blank', 'noopener'); markSent(s); closeModal();
   };
-  else document.getElementById('waCopy').onclick = ()=>copyPhones(ids);
+  else {
+    document.getElementById('waCopy').onclick = ()=>copyPhones(ids);
+    document.getElementById('waHide').onchange = e=>{ hideSent = e.target.checked; draw(); };
+    document.getElementById('waNext').onclick = ()=>{ const s = list.find(x=>waPhone(x.phone) && !sentAt(x)); if(!s){ toast('أُرسلت الرسالة لجميع من لديهم أرقام ✓'); return; } window.open(link(s, waFill(txt(), s)), '_blank', 'noopener'); markSent(s); draw(); };
+  }
 }
 
 /* ---------------- النسخ الاحتياطي الحقيقي ---------------- */
@@ -5953,7 +6083,9 @@ function shellRefresh(view){
   if(sn){ sn.textContent = me.name || Sync.userName() || '—'; sr.textContent = me.role==='teacher' ? 'معلم' : (me.role==='admin' ? 'مدير النظام' : 'عضو'); }
   const dot = document.getElementById('bellDot'); if(dot){ try{ dot.classList.toggle('on', taskCenterItems().some(i=>i.count>0)); }catch(e){} }
 }
+let gformChecked = false;
 function shellAfterRender(view){
+  if(!gformChecked && branding.gformAuto && branding.gformUrl){ gformChecked = true; setTimeout(()=>gformPull(true), 4000); }
   if(view==='dashboard'){ const b=document.getElementById('dashAssign'); if(b) b.onclick = ()=>openTeacherBoardModal(); const ar=document.getElementById('dashAgeRep'); if(ar) ar.onclick = ()=>openReportModal(AGE_REP_NAME); }
   if(view==='students'){
     document.querySelectorAll('[data-strack]').forEach(b=>b.onclick=()=>{ sFilters.track = b.dataset.strack; render('students'); });
@@ -6664,23 +6796,34 @@ function rulesHtml(){
    قائمة الانتظار: عند اعتذار طالب يُقترح فوراً بديل من الاحتياط بنفس المسار
    ===================================================================== */
 function replacementCandidates(s){
+  const pool = students.filter(x=>x.id!==s.id && x.track===s.track && ['reserve-c','reserve'].includes(x.status) && !x.blocked && !x.programEnded);
+  const P = coordPicks;
+  if(replMode()==='tpl'){
+    const ordered = applyCoordPicks(pool.slice()); const ex = lastExcluded.slice();
+    const st = x=> x.status==='reserve-c'?0:1;
+    const L = ordered.list.map((x,i)=>[x,i]).sort((a,b)=> st(a[0])-st(b[0]) || a[1]-b[1]).map(a=>a[0]);
+    return L.concat(ex.sort((a,b)=>regOrder(a)-regOrder(b)));
+  }
   const pri = x=> (x.status==='reserve-c'?0:1)*100 + (x.week===s.week?0:10) + (parseDays(x.day).some(d=>parseDays(s.day).includes(d))?0:5) + (x.pastPriority?-3:0) + (x.pastPostponed?20:0);
-  return students.filter(x=>x.id!==s.id && x.track===s.track && ['reserve-c','reserve'].includes(x.status) && !x.blocked && !x.programEnded)
-    .sort((a,b)=> pri(a)-pri(b) || (a.regNo||a.id)-(b.regNo||b.id));
+  return pool.sort((a,b)=> pri(a)-pri(b) || regOrder(a)-regOrder(b));
 }
+const replMode = ()=> (lsGet('tamkeen.replMode','fit')==='tpl' && !samePick(coordPicks, PICK_DEF)) ? 'tpl' : 'fit';
 function offerReplacement(s, fromCircle, backView){
   const cands = replacementCandidates(s).slice(0,6);
   if(!cands.length){ toast(`سُجّل اعتذار «${s.name}» — لا يوجد احتياط في مسار «${s.track}»`); return; }
   openModal(`بديل لـ «${s.name}» من الاحتياط`, `
-    <div class="note-box" style="margin-bottom:12px">اعتذر <b>${H(s.name)}</b> (${H(s.track)}${s.week?' · الأسبوع '+H(s.week):''}${fromCircle&&fromCircle.id?' · '+H(circleShort(fromCircle)):''}). هؤلاء طلاب الاحتياط في <b>نفس المسار</b> مرتبين: الاحتياط المؤكد أولاً، ثم نفس الأسبوع واليوم، ثم الأسبق تسجيلاً.</div>
+    <div class="note-box" style="margin-bottom:12px">اعتذر <b>${H(s.name)}</b> (${H(s.track)}${s.week?' · الأسبوع '+H(s.week):''}${fromCircle&&fromCircle.id?' · '+H(circleShort(fromCircle)):''}). هؤلاء طلاب الاحتياط في <b>نفس المسار</b> ${replMode()==='tpl'?'مرتبين حسب <b>قالب «اختيار من قائمة»</b> الحالي (الاحتياط المؤكد أولاً، والمستبعدون في الآخر)':'مرتبين: الاحتياط المؤكد أولاً، ثم نفس الأسبوع واليوم، ثم الأسبق تسجيلاً'}.
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted">ترتيب البدلاء:</span><select class="sel" id="rpMode" style="height:32px;width:auto"><option value="fit">حسب الملاءمة (الأسبوع واليوم)</option><option value="tpl" ${replMode()==='tpl'?'selected':''} ${samePick(coordPicks, PICK_DEF)?'disabled':''}>حسب قالب الاختيار الحالي${samePick(coordPicks, PICK_DEF)?' (لم يُحدَّد قالب)':''}</option></select></div></div>
     <table class="st-table"><thead><tr><th>الطالب</th><th>الحالة</th><th>الأسبوع / اليوم</th><th></th></tr></thead><tbody>
     ${cands.map((x,i)=>{ const st = statusMap[x.status]||{l:x.status,c:''}; const href = waQuickHref(Object.assign({}, x, {status:'reserve-c'}));
-      return `<tr><td><div class="who">${avatarHtml(x.name)}<div><b>${H(x.name)}</b>${i===0?' <span class="pill st-confirmed">الأنسب</span>':''}<div class="muted tnum" style="font-size:12px">${H(x.phone||'')}</div>${pastBadge(x)||''}</div></div></td>
+      const exr = pickReasons(x), lab = PICK_LAB(coordPicks);
+      return `<tr style="${replMode()==='tpl'&&exr.length?'opacity:.6':''}"><td><div class="who">${avatarHtml(x.name)}<div><b>${H(x.name)}</b>${i===0&&!(replMode()==='tpl'&&exr.length)?' <span class="pill st-confirmed">الأنسب</span>':''}<div class="muted tnum" style="font-size:12px">${H(x.phone||'')}${ageOf(x)!==null?' · '+ageTxt(x):''}${x.regNo?' · #'+x.regNo:''}</div>${pastBadge(x)||''}${exr.length?exr.map(k=>`<span class="pill st-new" style="font-size:11px;margin:1px">${lab[k]}</span>`).join(''):''}</div></div></td>
         <td><span class="pill ${st.c}">${st.l}</span></td><td>${wkChip(x.week)} ${dayChip(x.day)}</td>
         <td><div class="ct-acts">${href?`<a class="qa wa" href="${href}" target="_blank" rel="noopener" data-waq="${x.id}">${ICON('wa')} واتساب</a>`:''}<button type="button" class="qbtn" data-repl="${x.id}">اعتماده بديلاً</button></div></td></tr>`; }).join('')}
     </tbody></table>`,
     `<button class="pill-btn ghost" id="rpSkip" type="button">لاحقاً</button>`);
   document.getElementById('rpSkip').onclick = ()=>{ closeModal(); render(backView); };
+  document.getElementById('rpMode').onchange = e=>{ lsSet('tamkeen.replMode', e.target.value); offerReplacement(s, fromCircle, backView); };
   document.querySelectorAll('[data-repl]').forEach(b=>b.onclick=()=>{
     const r = students.find(x=>x.id===+b.dataset.repl); if(!r) return; const prev = r.status;
     if(r.week!==s.week && s.week){ markReg(r); r.week = s.week; }
@@ -6716,7 +6859,7 @@ function pickReasons(s, P){
   if(P.exNoAge && a===null) r.push('noage');
   return r;
 }
-let lastExcluded = [];
+let lastExcluded = [], lastCoordIds = [];
 function applyCoordPicks(list){
   const P = coordPicks, why = {}; const ex = [];
   const out = list.filter(s=>{ const r = pickReasons(s, P); if(r.length){ why[r[0]] = (why[r[0]]||0)+1; ex.push(s); return false; } return true; });
@@ -6877,7 +7020,10 @@ function bind(view){
   if(view==='students'){
     const box = document.getElementById('searchBox');
     box.oninput = e=>{ sFilters.q = e.target.value; const pos=box.selectionStart; render('students'); const nb=document.getElementById('searchBox'); nb.focus(); nb.setSelectionRange(pos,pos); };
-    document.getElementById('impBtn').onclick = openImportModal;
+    document.getElementById('impBtn').onclick = ()=>openImportModal();
+    document.getElementById('gformBtn').onclick = ()=>gformPull(false);
+    document.getElementById('gformBtn').oncontextmenu = e=>{ e.preventDefault(); openGformSetup(); };
+    document.getElementById('dqBtn').onclick = ()=>openDataReviewModal('');
     document.getElementById('addStudentBtn').onclick = openAddStudentModal;
     document.getElementById('delAllStudentsBtn').onclick = ()=>{
       if(!students.length){ toast('لا يوجد طلاب لحذفهم'); return; }
@@ -7095,6 +7241,7 @@ function bind(view){
     document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{ coordTab = b.dataset.ctab; coordSelected.clear(); render('coordination'); });
     document.getElementById('coordAddBtn').onclick = openAddStudentModal;
     document.getElementById('coordPasteBtn').onclick = openPasteStudentsModal;
+    document.getElementById('coordWaAll').onclick = ()=>openWaModal(lastCoordIds, `رسائل واتساب — ${lastCoordIds.length} طالب معروض`);
     const migBtn = document.getElementById('coordMigrateBtn');
     if(migBtn) migBtn.onclick = ()=>{
       const workWeek = cFilters.week || weekOptions[0];
