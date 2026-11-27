@@ -159,6 +159,10 @@
 
   /* بطاقة إحصاء */
   .kpi{padding:18px 20px;}
+  .rp-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;background:var(--panel,#fff)}
+  .rp-bar.past{background:#FFF8EC;border-color:#F1DDB8}.rp-t{font-weight:700;font-size:14px}.rp-bar .sel{min-width:320px}
+  .rp-note{flex-basis:100%;font-size:12.5px;color:#7a5a20}
+
   /* 10.3: التنسيق المباشر أبسط */
   .co-slots{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding:8px 10px;border:1px solid var(--line);border-top:3px solid var(--wc);border-radius:12px;background:var(--panel,#fff)}
   .co-slots .slot-row{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
@@ -686,7 +690,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.3</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.4</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -6280,7 +6284,7 @@ function shellAfterRender(view){
   if(view==='settings') buildSettingsLayout();
   if(view==='archive') bindArchive();
   if(view==='settings'){ bindPayRules(); bindSmartCfg(); bindRepCfg(); }
-  if(view==='reports'){ const fb = document.getElementById('finalRepBtn'); if(fb) fb.onclick = ()=>openFinalReportModal(); }
+  if(view==='reports'){ const fb = document.getElementById('finalRepBtn'); if(fb) fb.onclick = ()=>openFinalReportModal(repProg||undefined); bindRepProg(); }
   if(view==='teachers'){ bindPayRules(); { const w = document.getElementById('payRulesWrap'); if(w) w.ontoggle = ()=>{ window._payRulesOpen = w.open; }; }
     const B = (id,f)=>{ const e = document.getElementById(id); if(e) e.onclick = f; };
     B('attSheet', openAdminAttModal); B('payBank', ()=>openReportModal(BANK_REP)); B('payStmt', openPayStatementsModal); B('paySched', openSchedulesModal); B('paySwap', openSwapSessionModal); B('attSwap', openSwapSessionModal);
@@ -8416,6 +8420,7 @@ function openPastTeachersModal(q0, onlyMissing){
 /* ---- تصفير النسخة بعد الأرشفة للبدء ببرنامج جديد ---- */
 function resetForNewProgram(){
   const ns = students.length, nt = teachers.length;
+  resetAllProgramData();
   students.splice(0, students.length); teachers.splice(0, teachers.length);
   circles.forEach(c=>{ c.assigned = []; if(c.id!==0){ c.teacher = '— بدون معلم'; c.sup = '—'; } c.subs = []; c.conflict = false; });
   for(let i=circles.length-1;i>=0;i--){ if(circles[i].id!==0) circles.splice(i,1); } // حلقات النسخة المغلقة محفوظة في الأرشيف — البرنامج الجديد يفتح حلقاته
@@ -8425,7 +8430,7 @@ function resetForNewProgram(){
   logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
 }
 
-/* ===================== الإصدار 10.3: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
+/* ===================== الإصدار 10.4: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
 /* ---- (1) النقر على أي بطاقة/أيقونة يعرض بياناتها فقط ---- */
 let coordSt = '';
 let goLabel = null;
@@ -8553,7 +8558,7 @@ function repCustomSlide(x){
   return {t:'list', title:x.title, items:repLines(x.body)};
 }
 
-/* ===================== الإصدار 10.3: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
+/* ===================== الإصدار 10.4: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
 /* ---- (1) لا برنامج مفتوح = لا طلاب ولا معلمون جدد حتى فتح برنامج جديد ---- */
 function requireOpenProgram(silent){
   if(currentProgram()) return true;
@@ -8588,12 +8593,12 @@ function noProgramBanner(){
 /* ---- (2) تقرير مرشحي الإقراء / الحاصلين على ممتاز ---- */
 const IJ_REP_NAME = 'مرشحو الإقراء — الحاصلون على تقدير ممتاز';
 function ijReport(){
-  const ij = ijazahCandidates();
+  const ij = ijazahCandidates().filter(e=>!repProg || e.programs.some(x=>String(x).startsWith(repProg)));
   const cur = students.filter(x=>x.grade==='ممتاز' && (x.status==='done' || certEligible(x)));
-  const past = pastRecords.filter(r=>r.kind!=='teacher' && r.grade==='ممتاز');
+  const past = repProg ? [] : pastRecords.filter(r=>r.kind!=='teacher' && r.grade==='ممتاز');
   const tr = [...new Set([...trackDefs.map(t=>t.name), ...cur.map(x=>x.track), ...past.map(r=>r.track)].filter(Boolean))];
   const cols = ['م','الاسم','الجوال','الجنسية','النسخة','الأخطاء','التنبيهات'];
-  const tables = tr.map(t=>{ const L = [...cur.filter(x=>x.track===t).map(x=>[x.name, x.phone||'—', x.nat||'—', brandProgramName()+' (الحالية)', sErrTot(x), sStutTot(x)]), ...past.filter(r=>r.track===t).map(r=>[r.name, r.phone||'—', r.nat||'—', r.program||'—', r.err??'—', r.stut??'—'])];
+  const tables = tr.map(t=>{ const L = [...cur.filter(x=>x.track===t).map(x=>[x.name, x.phone||'—', x.nat||'—', (repProg ? repProg : brandProgramName()+' (الحالية)'), sErrTot(x), sStutTot(x)]), ...past.filter(r=>r.track===t).map(r=>[r.name, r.phone||'—', r.nat||'—', r.program||'—', r.err??'—', r.stut??'—'])];
     return L.length ? {title:`${t} — ${L.length}`, columns:cols, rows:L.map((r,i)=>[i+1, ...r])} : null; }).filter(Boolean);
   return {title:IJ_REP_NAME, sheets:[
     {name:'مرشحو الإقراء', tables:[{title:'من أتمّ القرآن كاملاً بتقدير ممتاز (الحالية والسابقة)', columns:['م','الاسم','الجوال','الجنسية','النسخ والتقدير','الوضع الحالي'], rows:ij.map((e,i)=>[i+1, e.name, e.phone||'—', e.nat||'—', e.programs.join('، '), e.teacher?(e.teacher.reserve?'معلم احتياط':'ضمن المعلمين'):'—'])}]},
@@ -8757,6 +8762,70 @@ function openMigratePlan(week, view, ex){
   };
 }
 
+/* ===================== الإصدار 10.4: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
+let repProg = ''; // '' = البرنامج الحالي، وإلا اسم نسخة مؤرشفة
+const _numOrNull = v=> (v===undefined||v===null||v===''||isNaN(+v)) ? null : +v;
+function pastAsLive(prog){
+  const R = pastRecords.filter(r=>r.program===prog);
+  const st = R.filter(r=>r.kind!=='teacher').map((r,i)=>{
+    const res = r.result||'';
+    const status = (res==='اجتاز'||res==='لم يجتز') ? 'done' : res==='غاب' ? 'noshow' : (res==='اعتذر'||res==='انسحب') ? 'apology' : res==='بلوك' ? 'blocked' : 'confirmed';
+    return {id:900000000+i, name:r.name||'—', phone:r.phone||'', nationalId:r.nid||r.nationalId||'', nat:r.nat||'', track:r.track||'غير محدد',
+      grade: res==='اجتاز' ? (r.grade||'') : res==='لم يجتز' ? (r.grade||NO_CERT_GRADE) : '', certReady: res==='اجتاز', status,
+      err:_numOrNull(r.err), stut:_numOrNull(r.stut), week:r.week||weekOptions[0]||'', day:r.day||'', date:r.date||'', notes:r.notes||'',
+      birthDate:r.birthDate||'', age:r.age, certNo:String(r.cert||'').split(' — ')[0]||'', blocked: res==='بلوك', _teacher:r.teacher||'', _past:true};
+  });
+  const te = R.filter(r=>r.kind==='teacher').map((r,i)=>({id:800000000+i, name:r.name||'—', phone:r.phone||'', role:r.role||'معلم', nationalId:r.nid||'', _past:true}));
+  const cs = [{id:0, name:'احتياط البرنامج', track:'عام (حلقة احتياط)', teacher:'— بدون معلم', sup:'—', days:'—', assigned:[], conflict:false}];
+  const by = {}; st.forEach(s=>{ if(s._teacher){ const k = s._teacher+'|'+s.track; (by[k] = by[k]||[]).push(s.id); } });
+  Object.entries(by).forEach(([k,ids],i)=>{ const [t,tr] = k.split('|'); const c = {id:i+1, no:i+1, name:'', track:tr, teacher:t, sup:'—', days:'—', assigned:ids, conflict:false}; c.name = `حلقة رقم (${i+1}) (${tr})`; cs.push(c); });
+  return {st, te, cs};
+}
+function withProgramData(prog, fn){
+  if(!prog) return fn();
+  const D = pastAsLive(prog);
+  const S0 = students.splice(0, students.length, ...D.st), T0 = teachers.splice(0, teachers.length, ...D.te), C0 = circles.splice(0, circles.length, ...D.cs);
+  const A0 = Object.assign({}, attendance); Object.keys(attendance).forEach(k=>delete attendance[k]);
+  const toIso = d=>{ const t = String(d||'').trim(); let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`; m = t.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : ''; };
+  const PD0 = programDays.splice(0, programDays.length, ...[...new Set(pastRecords.filter(r=>r.program===prog && r.kind!=='teacher').flatMap(r=>String(r.date||'').split('|').map(toIso)).filter(Boolean))].sort());
+  const had = Object.prototype.hasOwnProperty.call(branding, 'programName'), pn = branding.programName; branding.programName = prog;
+  try{ return fn(); }
+  finally{
+    students.splice(0, students.length, ...S0); teachers.splice(0, teachers.length, ...T0); circles.splice(0, circles.length, ...C0);
+    Object.keys(attendance).forEach(k=>delete attendance[k]); Object.assign(attendance, A0); programDays.splice(0, programDays.length, ...PD0);
+    if(had) branding.programName = pn; else delete branding.programName;
+  }
+}
+{ const _gr = window.generateReport; if(typeof _gr==='function') window.generateReport = function(name){ return withProgramData(repProg, ()=>_gr(name)); }; }
+function repProgBar(){
+  const progs = pastProgramNames().filter(p=>pastRecords.some(r=>r.program===p));
+  const cur = currentProgram();
+  const n = p=> pastRecords.filter(r=>r.program===p && r.kind!=='teacher').length;
+  return `<div class="rp-bar ${repProg?'past':''}">
+    <span class="rp-t">📂 تقارير البرنامج:</span>
+    <select class="sel" id="repProgSel"><option value="">${cur?`البرنامج الحالي — ${H(cur.name)} (${students.length} طالب)`:'البرنامج الحالي (لا يوجد برنامج مفتوح)'}</option>
+      ${progs.map(p=>`<option value="${H(p)}" ${repProg===p?'selected':''}>${H(p)} — من الأرشيف (${n(p)} طالب)</option>`).join('')}</select>
+    ${repProg?`<span class="rp-note">تعرض كل التقارير أدناه بيانات نسخة «<b>${H(repProg)}</b>» المؤرشفة (الطلاب، النتائج، التقديرات، المعلمون). تقارير التحضير والرواتب والحلقات التفصيلية تعتمد على ما حُفظ في الأرشيف.</span><button type="button" class="linkish" id="repProgCur">↩ العودة للبرنامج الحالي</button>`:''}
+  </div>`;
+}
+function bindRepProg(){
+  const s = document.getElementById('repProgSel'); if(!s) return;
+  s.onchange = ()=>{ repProg = s.value; render('reports'); };
+  const b = document.getElementById('repProgCur'); if(b) b.onclick = ()=>{ repProg = ''; render('reports'); };
+}
+
+/* تصفير كل بيانات النسخة عند الإغلاق — كأنه برنامج جديد (الإعدادات والمسارات والقوالب والأرشيف تبقى) */
+function resetAllProgramData(){
+  const r0 = circles.find(c=>c.id===0); if(r0) r0.assigned = [];
+  activityLog.splice(0, activityLog.length); transferLog.splice(0, transferLog.length);
+  if(Array.isArray(resultAlerts)) resultAlerts.splice(0, resultAlerts.length);
+  programDays.splice(0, programDays.length); Object.keys(dayWeek).forEach(k=>delete dayWeek[k]); Object.keys(weekDates).forEach(k=>delete weekDates[k]);
+  if(Array.isArray(bcDays)) bcDays.splice(0, bcDays.length);
+  if(Array.isArray(customStats)) customStats.splice(0, customStats.length);
+  certSerial.next = certSerial.start || 1; certSerial.counters = {};
+  try{ lastCoordIds = []; lastExcluded = []; coordSt = ''; sFilters.flag = ''; activeFilter = 'all'; }catch(e){}
+}
+
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
 let currentView = 'dashboard';
 let reportsTab = 'reports';
@@ -8789,7 +8858,7 @@ function render(view){
   else if(view==='programs') c.innerHTML = renderPrograms();
   else if(view==='notes') c.innerHTML = renderNotes();
   else if(view==='archive') c.innerHTML = renderArchive();
-  else if(view==='reports') c.innerHTML = reportTabsHtml() + (reportsTab==='programs' ? renderPrograms() : reportsTab==='closing' ? renderClosingReport() : reportsTab==='detail' ? renderDetailReport() : renderReports());
+  else if(view==='reports'){ if(repProg && !pastRecords.some(r=>r.program===repProg)) repProg = ''; c.innerHTML = reportTabsHtml() + (reportsTab==='programs' ? renderPrograms() : repProgBar() + withProgramData(repProg, ()=> reportsTab==='closing' ? renderClosingReport() : reportsTab==='detail' ? renderDetailReport() : renderReports())); }
   else if(view==='settings') c.innerHTML = renderSettings();
   else if(view==='tportal') c.innerHTML = renderTeacherPortal();
   else c.innerHTML = renderPlaceholder(titles[view]);
