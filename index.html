@@ -691,7 +691,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.1</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.2</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -5359,7 +5359,7 @@ function renderClosingReport(){
   <style>.kpi-grid-cl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px}.kpi-grid-cl .gv-kpi{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--teal-tint)}.kpi-grid-cl .gv-kpi b{display:block;font-size:22px;color:var(--teal)}.kpi-grid-cl .gv-kpi span{font-size:12px;color:var(--ink-soft)}</style>`;
 }
 function reportTabsHtml(){
-  return `<div class="toolbar" style="margin-bottom:14px;gap:8px"><button class="pill-btn ${reportsTab==='reports'?'gold':'ghost'}" data-rtab="reports" type="button">📊 التقارير</button><button class="pill-btn ${reportsTab==='closing'?'gold':'ghost'}" data-rtab="closing" type="button">🏁 التقرير الختامي</button><button class="pill-btn ${reportsTab==='detail'?'gold':'ghost'}" data-rtab="detail" type="button">🧩 التقرير التفصيلي</button><button class="pill-btn ${reportsTab==='programs'?'gold':'ghost'}" data-rtab="programs" type="button">▤ البرامج والمسارات</button><button class="pill-btn" id="finalRepBtn" type="button" style="margin-inline-start:auto">📽 التقرير الختامي (PowerPoint / PDF)</button></div>`;
+  return `<div class="toolbar" style="margin-bottom:14px;gap:8px"><button class="pill-btn ${reportsTab==='reports'?'gold':'ghost'}" data-rtab="reports" type="button">📊 التقارير</button><button class="pill-btn ${reportsTab==='closing'?'gold':'ghost'}" data-rtab="closing" type="button">🏁 التقرير الختامي</button><button class="pill-btn ${reportsTab==='detail'?'gold':'ghost'}" data-rtab="detail" type="button">🧩 التقرير التفصيلي</button><button class="pill-btn ${reportsTab==='programs'?'gold':'ghost'}" data-rtab="programs" type="button">▤ البرامج والمسارات</button><button class="pill-btn ghost" id="repAttSheet" type="button" style="margin-inline-start:auto">🖨 كشف حضور وانصراف</button><button class="pill-btn ghost" id="repForms" type="button">🖨 استمارات المتابعة</button><button class="pill-btn" id="finalRepBtn" type="button">📽 التقرير الختامي (PowerPoint / PDF)</button></div>`;
 }
 function renderReports(){
   const cats = [
@@ -5409,8 +5409,7 @@ function renderReports(){
       ${kpi('📅','أيام الفعالية',F.nDays,'',true,'ic-reports')}${kpi('🎓','الحضور',F.attended.length,'',true,'ic-students')}${kpi('👨‍🏫','المعلمون',F.T.length,'',true,'ic-teachers')}${kpi('🌍','الجنسيات',Object.keys(F.nats).length,'',true,'ic-distribution')}
     </div>
     <div class="toolbar" style="margin:10px 0 0"><input class="search" id="repSearch" placeholder="ابحث في أسماء التقارير..." value="${repQ||''}">
-      <button class="pill-btn gold" data-rtab="closing" type="button">🏁 التقرير الختامي</button><button class="pill-btn ghost" data-rtab="detail" type="button">🧩 التقرير التفصيلي</button>
-      <button class="pill-btn ghost" id="repAttSheet" type="button">🖨 كشف حضور وانصراف</button><button class="pill-btn ghost" id="repForms" type="button">🖨 استمارات المتابعة</button></div>
+      <button class="pill-btn gold" data-rtab="closing" type="button">🏁 التقرير الختامي</button><button class="pill-btn ghost" data-rtab="detail" type="button">🧩 التقرير التفصيلي</button></div>
   </div>
   ${body || '<div class="empty">لا توجد تقارير مطابقة للبحث</div>'}
   <div class="report-grid">
@@ -8435,7 +8434,7 @@ function resetForNewProgram(){
   logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
 }
 
-/* ===================== الإصدار 10.5.1: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
+/* ===================== الإصدار 10.5.2: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
 /* ---- (1) النقر على أي بطاقة/أيقونة يعرض بياناتها فقط ---- */
 let coordSt = '';
 let goLabel = null;
@@ -8563,7 +8562,7 @@ function repCustomSlide(x){
   return {t:'list', title:x.title, items:repLines(x.body)};
 }
 
-/* ===================== الإصدار 10.5.1: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
+/* ===================== الإصدار 10.5.2: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
 /* ---- (1) لا برنامج مفتوح = لا طلاب ولا معلمون جدد حتى فتح برنامج جديد ---- */
 function requireOpenProgram(silent){
   if(currentProgram()) return true;
@@ -8767,7 +8766,7 @@ function openMigratePlan(week, view, ex){
   };
 }
 
-/* ===================== الإصدار 10.5.1: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
+/* ===================== الإصدار 10.5.2: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
 let repProg = ''; // '' = البرنامج الحالي، وإلا اسم نسخة مؤرشفة
 const _numOrNull = v=> (v===undefined||v===null||v===''||isNaN(+v)) ? null : +v;
 function pastAsLive(prog){
@@ -8831,7 +8830,7 @@ function resetAllProgramData(){
   try{ lastCoordIds = []; lastExcluded = []; coordSt = ''; sFilters.flag = ''; activeFilter = 'all'; }catch(e){}
 }
 
-/* ===================== الإصدار 10.5.1: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
+/* ===================== الإصدار 10.5.2: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
 function programLeftovers(){
   return students.length + teachers.length + circles.filter(c=>c.id!==0).length + ((circles.find(c=>c.id===0)||{assigned:[]}).assigned.length)
     + Object.keys(attendance).length + transferLog.length + programDays.length + Object.keys(weekDates).length + (Array.isArray(customStats)?customStats.length:0)
