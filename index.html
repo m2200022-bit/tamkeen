@@ -612,6 +612,7 @@
     <div class="nav-group">المتابعة</div>
     <button class="nav-item" data-view="reports" type="button"><span class="nav-ico" data-ic="chart"></span><span class="nav-txt">التقارير والمسارات</span></button>
     <button class="nav-item" data-view="notes" type="button"><span class="nav-ico" data-ic="note"></span><span class="nav-txt">ملاحظات البرامج القادمة</span></button>
+    <button class="nav-item" data-view="archive" type="button"><span class="nav-ico" data-ic="archive"></span><span class="nav-txt">النسخ السابقة</span></button>
     <button class="nav-item" data-view="settings" type="button"><span class="nav-ico" data-ic="settings"></span><span class="nav-txt">الإعدادات</span></button>
     <div class="side-user"><div class="avatar" id="avatar">م</div><div class="su-txt"><b id="suName">—</b><span id="suRole">—</span></div><button class="icon-only plain" id="logoutBtn" type="button" aria-label="تسجيل الخروج" title="تسجيل الخروج" onclick="TAuth.signOut()"><span data-ic="logout"></span></button></div>
   </aside>
@@ -623,7 +624,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 8.4</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.0</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -942,6 +943,11 @@ let circles = [
    بعد التأكيد، ثم يتم ترحيل المعلمين إليها لاحقاً من صفحة «المدرّسون» (عدد المعلمين المرحّلين محكوم بعدد الحلقات المفتوحة).
    تسمية الحلقات موحّدة رقمياً (حلقة رقم 1، 2، ...) ولا تُستخدم أسماء وصفية عند فتح حلقات جديدة. */
 
+/* سجل النسخ السابقة: مشاركات الطلاب والمعلمين في البرامج السابقة (يُزامَن كسجلات h:) */
+let pastRecords = [];
+let pastVer = 0;
+let pastFlags = ['تغيّب عن السرد','بلوك','لا يرد على الاتصال','أخذ موعداً ولم يحضر ولم يستأذن','انسحب من البرنامج','اعتذر بعد التأكيد','ملتزم ومتميز'];
+let closedEditions = [];
 let programs = [
   {name:'برنامج الصيف القرآني 1447', status:'مفتوح', weeks:8, students:212, circles:14, fill:78},
   {name:'برنامج الإجازة المتوسطة', status:'مغلق', weeks:3, students:95, circles:6, fill:100},
@@ -1907,7 +1913,7 @@ function renderStudents(){
     const teacherCell = c && c.id!==0 ? (hasTeacher(c) ? H(c.teacher) : '<span class="pill st-apology">بلا معلم</span>') : '<span class="muted">—</span>';
     return `<tr class="${sel?'row-sel':''}">
       <td class="td-chk"><input type="checkbox" class="chk" data-sel="${s.id}" aria-label="تحديد ${H(s.name)}" ${sel?'checked':''}></td>
-      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${H(s.track)}${s.nat?' · '+H(s.nat):''}</div></div></div></td>
+      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${H(s.track)}${s.nat?' · '+H(s.nat):''}</div>${pastBadge(s)?`<div style="margin-top:3px">${pastBadge(s)}</div>`:''}</div></div></td>
       <td class="tnum nowrap" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td>
       <td>${circleCell}</td>
       <td class="c-teacher">${teacherCell}</td>
@@ -2077,6 +2083,7 @@ function studentFileHtml(s){
     ${sec('التسجيل والمسار', kv([['المسار الحالي',s.track+(s.regTrack?` <span class="muted">(المسجَّل: ${s.regTrack})</span>`:'')],['الأسبوع',s.week],['يوم السرد المفضل',s.day],['حالة الطالب',st.l],['المرحلة',isFull?(s.stage===2?'السرد الثاني':'السرد الأول'):'—'],['ملاحظات',s.notes]]))}
     ${sec('الحلقة والمعلم', kv([['الحلقة',c?c.name:'غير موزّع'],['المعلم',c&&hasTeacher(c)?c.teacher:'—'],['المشرف',c?c.sup:'—'],['أيام الحلقة',c?c.days:'—']]))}
     ${sec('السرد والنتيجة', (narr.length ? `<table class="sf-tbl"><tr><th>المرحلة</th><th>التاريخ</th><th>التقدير</th><th>الأخطاء</th><th>التلعثم</th></tr>${narr.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>` : '<p class="muted">لم تُدخل نتيجة بعد</p>') + kv([['حالة النتيجة',rs.t],['التقدير النهائي',s.grade?gDisp(s.grade):'—'],['الشهادة',certEligible(s)?'جاهزة للإصدار':(s.status==='done'?'لا تصدر':'لم تصدر بعد')]]))}
+    ${sec('المشاركات السابقة', pastHistoryTable(historyFor(s)))}
     ${s.blocked&&s.blockInfo?sec('البلوك', kv([['السبب',s.blockInfo.reason],['البرنامج',s.blockInfo.program],['التاريخ',s.blockInfo.date]])):''}
     ${s.programEnded?sec('إنهاء البرنامج', kv([['السبب',s.endedReason],['الأسبوع',s.endedWeek]])):''}
     ${sec('سجل النشاط ('+acts.length+')', acts.length ? `<table class="sf-tbl"><tr><th>التاريخ</th><th>الإجراء</th><th>المستخدم</th></tr>${acts.map(a=>`<tr><td>${a.date}</td><td>${a.detail}</td><td>${a.user||'—'}</td></tr>`).join('')}</table>` : '<p class="muted">لا يوجد</p>')}
@@ -3506,7 +3513,7 @@ function compactRow(s, kind, cardFn){
   const sel = kind==='c' ? coordSelected.has(s.id) : selected.has(s.id);
   return `<div class="crow ${open?'open':''}" data-expand="${s.id}">
     <input type="checkbox" class="chk" aria-label="تحديد ${H(s.name)}" ${kind==='c'?'data-cosel':'data-sel'}="${s.id}" ${sel?'checked':''}>
-    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}</span></span></div>
+    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}</span>${pastBadge(s)?`<span style="margin-top:2px">${pastBadge(s)}</span>`:''}</span></div>
     <div class="cc c-track"><span>${s.track}</span>${c&&c.id?`<span class="muted" style="font-size:12px;width:100%">${circleShort(c)}</span>`:''}</div>
     <div class="cc c-week">${wkChip(s.week)}</div>
     <div class="cc c-day">${dayChip(s.day)}${s.dayPinned?'<span class="pill st-new" title="يوم مثبّت">📌</span>':''}</div>
@@ -5341,6 +5348,7 @@ const ICONS = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   wa:'<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
   plug:'<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+  archive:'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'
 };
 const ICON = n=>`<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.dots}</svg></span>`;
@@ -5825,7 +5833,7 @@ function coordQuickActions(s){
 }
 document.addEventListener('click', e=>{ const a = e.target.closest('[data-waq]'); if(!a) return; const st = students.find(x=>x.id===+a.dataset.waq); if(st) logActivity('wa', st, 'واتساب سريع من التنسيق المباشر'); });
 
-const VIEW_GROUP = {dashboard:'نظرة عامة', students:'سير العمل · الخطوة 1', coordination:'سير العمل · الخطوة 2', distribution:'سير العمل · الخطوة 3', teachers:'سير العمل · الخطوة 4', results:'سير العمل · الخطوة 5', certificates:'سير العمل · الخطوة 6', reports:'المتابعة', notes:'المتابعة', settings:'المتابعة', tportal:'بوابة المعلم'};
+const VIEW_GROUP = {dashboard:'نظرة عامة', students:'سير العمل · الخطوة 1', coordination:'سير العمل · الخطوة 2', distribution:'سير العمل · الخطوة 3', teachers:'سير العمل · الخطوة 4', results:'سير العمل · الخطوة 5', certificates:'سير العمل · الخطوة 6', reports:'المتابعة', notes:'المتابعة', archive:'المتابعة', settings:'المتابعة', tportal:'بوابة المعلم'};
 function currentProgram(){ return programs.find(p=>p.status==='مفتوح') || null; }
 function shellRefresh(view){
   const prog = currentProgram(), pname = brandProgramName() || (prog&&prog.name) || '';
@@ -5854,6 +5862,7 @@ function shellAfterRender(view){
     };
   }
   if(view==='settings') buildSettingsLayout();
+  if(view==='archive') bindArchive();
 }
 /* الإعدادات: قائمة داخلية للأقسام */
 let setSec = '';
@@ -5915,6 +5924,8 @@ function buildSettingsLayout(){
     let html = '';
     const sec = (title, rows)=>{ if(!rows.length) return; html += `<div class="gs-h">${title}</div>` + rows.join(''); };
     sec('الطلاب', st.map(x=>{ acts.push(()=>openStudentFile(x.id)); const c=circleOf(x.id); return `<button type="button" class="gs-item" data-gi="${acts.length-1}">${avatarHtml(x.name)}<span style="display:flex;flex-direction:column;min-width:0"><b>${H(x.name)}</b><span>${H(x.phone||'')} · ${H(x.track)}${c&&c.id?' · '+H(circleShort(c)):''}</span></span><span class="pill ${(statusMap[x.status]||{}).c||''}" style="margin-inline-start:auto">${(statusMap[x.status]||{l:x.status}).l}</span></button>`; }));
+    const ph = pastRecords.filter(r=>hit(r.name)||hit(r.phone)||hit(r.nid)).slice(0,6);
+    sec('النسخ السابقة', ph.map(r=>{ acts.push(()=>openPastRecordModal(r.id)); return `<button type="button" class="gs-item" data-gi="${acts.length-1}">${avatarHtml(r.name)}<span style="display:flex;flex-direction:column;min-width:0"><b>${H(r.name)} <span class="muted" style="font-weight:400">${r.kind==='teacher'?'(معلم)':''}</span></b><span>${H(r.program||'—')} · ${H(r.kind==='teacher'?(r.role||'معلم'):(r.grade||r.result||'—'))}${(r.flags||[]).length||r.notes?' · '+H([...(r.flags||[]), r.notes||''].filter(Boolean).join('، ').slice(0,70)):''}</span></span></button>`; }));
     sec('المعلمون والطاقم', te.map(x=>{ acts.push(()=>openAddTeacherModal(x.id)); return `<button type="button" class="gs-item" data-gi="${acts.length-1}">${avatarHtml(x.name)}<span style="display:flex;flex-direction:column"><b>${H(x.name)}</b><span>${H(x.role||'')} · ${H(x.phone||'')}</span></span></button>`; }));
     sec('الحلقات', ci.map(x=>{ acts.push(()=>{ render('distribution'); setTimeout(()=>focusCircle(x.id), 50); }); return `<button type="button" class="gs-item" data-gi="${acts.length-1}"><span class="icon-box ic-distribution" style="width:32px;height:32px">${ICON('target')}</span><span style="display:flex;flex-direction:column"><b>${H(circleShort(x))}</b><span>${hasTeacher(x)?H(x.teacher):'بلا معلم'} · ${x.assigned.length} طالب</span></span></button>`; }));
     drop.innerHTML = html || '<div class="gs-empty">لا توجد نتائج مطابقة</div>'; drop.classList.add('show'); hl = -1;
@@ -6051,7 +6062,339 @@ const AutoBackup = (()=>{
   return {onOpen, run, settingsCard, bindSettings, chooseFile};
 })();
 
-const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
+/* =====================================================================
+   النسخ السابقة والأرشيف: سجل الطالب عبر النسخ، المعلمون السابقون، إغلاق النسخة
+   ===================================================================== */
+const PAST_RESULTS = ['اجتاز','لم يجتز','غاب','اعتذر','بلوك','انسحب','مسجّل فقط'];
+const NEG_FLAGS = ['تغيّب عن السرد','بلوك','لا يرد على الاتصال','أخذ موعداً ولم يحضر ولم يستأذن','انسحب من البرنامج','اعتذر بعد التأكيد'];
+let archTab = 'students', archQ = '', archProg = '', archRes = '';
+let _hIdx = null, _hVer = -1;
+function pastIndex(){
+  if(_hVer===pastVer && _hIdx) return _hIdx;
+  const byPhone = new Map(), byNid = new Map(), byName = new Map();
+  pastRecords.forEach(r=>{ if(r.kind==='teacher') return;
+    const p = normPhone(r.phone), n = String(r.nid||'').replace(/\D/g,''), nm = normAr(r.name);
+    if(p.length>=8) (byPhone.get(p)||byPhone.set(p,[]).get(p)).push(r);
+    if(n.length>=6) (byNid.get(n)||byNid.set(n,[]).get(n)).push(r);
+    if(nm) (byName.get(nm)||byName.set(nm,[]).get(nm)).push(r); });
+  _hIdx = {byPhone, byNid, byName}; _hVer = pastVer; return _hIdx;
+}
+/* مطابقة الطالب الحالي مع مشاركاته السابقة: الجوال، ثم الرقم الشخصي، ثم الاسم مطابقاً تماماً */
+function historyFor(s){
+  if(!s || !pastRecords.length) return [];
+  const ix = pastIndex(), out = new Set();
+  const p = normPhone(s.phone), n = String(s.nationalId||s.idNo||'').replace(/\D/g,''), nm = normAr(s.name);
+  (p.length>=8 && ix.byPhone.get(p) || []).forEach(r=>out.add(r));
+  (n.length>=6 && ix.byNid.get(n) || []).forEach(r=>out.add(r));
+  (nm && ix.byName.get(nm) || []).forEach(r=>out.add(r));
+  return [...out].sort((a,b)=>(b.at||0)-(a.at||0));
+}
+function commitmentOf(hist){
+  if(!hist.length) return null;
+  const neg = hist.reduce((a,r)=>a + (r.flags||[]).filter(f=>NEG_FLAGS.includes(f)).length + (['غاب','بلوك','انسحب'].includes(r.result)?1:0), 0);
+  const good = hist.filter(r=>r.result==='اجتاز').length;
+  if(neg>=2) return {l:'التزام ضعيف', c:'st-apology'};
+  if(neg===1) return {l:'التزام متوسط', c:'st-new'};
+  return {l: good ? 'ملتزم سابقاً' : 'مشارك سابقاً', c:'st-confirmed'};
+}
+function pastBadge(s){
+  const h = historyFor(s); if(!h.length) return '';
+  const last = h[0], cm = commitmentOf(h);
+  const tip = h.map(r=>`${r.program||'—'}: ${r.result||''}${r.grade?' ('+r.grade+')':''}${(r.flags||[]).length?' — '+r.flags.join('، '):''}${r.notes?' — '+r.notes:''}`).join('\n');
+  return `<span class="pill ${cm.c}" title="${H(tip)}">${ICON('archive')} ${H(last.program||'نسخة سابقة')}${last.grade?' · '+H(last.grade):last.result?' · '+H(last.result):''}${h.length>1?' +'+(h.length-1):''}</span>`;
+}
+function pastHistoryTable(h){
+  if(!h.length) return '<p class="muted">لا توجد مشاركات سابقة مسجّلة لهذا الطالب.</p>';
+  const cm = commitmentOf(h);
+  return `<p style="margin:0 0 6px"><span class="pill ${cm.c}">${cm.l}</span></p><table class="sf-tbl"><tr><th>البرنامج</th><th>المسار</th><th>النتيجة</th><th>التقدير</th><th>الشهادة</th><th>المعلم</th><th>ملاحظات</th></tr>${h.map(r=>`<tr><td>${H(r.program||'—')}</td><td>${H(r.track||'—')}</td><td>${H(r.result||'—')}</td><td>${H(r.grade||'—')}</td><td>${H(r.cert||'—')}</td><td>${H(r.teacher||'—')}</td><td>${H([...(r.flags||[]), r.notes||''].filter(Boolean).join('، ')||'—')}</td></tr>`).join('')}</table>`;
+}
+function pastProgramNames(){
+  const set = new Set(); programs.forEach(p=>set.add(p.name)); pastRecords.forEach(r=>r.program&&set.add(r.program)); closedEditions.forEach(e=>set.add(e.name));
+  return [...set].filter(Boolean);
+}
+function ensureProgramName(name){
+  if(!name || programs.some(p=>p.name===name)) return;
+  programs.push({name, status:'مؤرشف', weeks:0, students:pastRecords.filter(r=>r.program===name && r.kind!=='teacher').length, circles:0, fill:0});
+}
+function currentMatch(r){ const p = normPhone(r.phone), nm = normAr(r.name); return students.find(x=>(p.length>=8 && normPhone(x.phone)===p) || (nm && normAr(x.name)===nm)); }
+function newPastId(){ return Date.now()*100 + Math.floor(Math.random()*100); }
+function detectFlags(text){
+  const t = normAr(text||''), out = [];
+  if(/تغيب|غياب|غاب/.test(t)) out.push('تغيّب عن السرد');
+  if(/بلوك|حظر|محظور/.test(t)) out.push('بلوك');
+  if(/لا يرد|لم يرد|ما يرد|لايرد/.test(t)) out.push('لا يرد على الاتصال');
+  if(/موعد/.test(t) && /لم يحضر|ما حضر|يستاذن|لم يستاذن/.test(t)) out.push('أخذ موعداً ولم يحضر ولم يستأذن');
+  if(/انسحب/.test(t)) out.push('انسحب من البرنامج');
+  return out;
+}
+
+function renderArchive(){
+  const studs = pastRecords.filter(r=>r.kind!=='teacher'), tchs = pastRecords.filter(r=>r.kind==='teacher');
+  const progs = pastProgramNames();
+  const q = normAr(archQ);
+  const match = r=> (!q || normAr(r.name).includes(q) || normAr(r.phone).includes(q) || normAr(r.nid).includes(q) || normAr(r.notes).includes(q))
+    && (!archProg || r.program===archProg) && (!archRes || r.result===archRes || (r.flags||[]).includes(archRes));
+  const list = (archTab==='teachers' ? tchs : studs).filter(match).sort((a,b)=>(b.at||0)-(a.at||0));
+  const tab = (k,l,n)=>`<button type="button" class="filter-chip ${archTab===k?'active':''}" data-atab="${k}">${l} <span class="muted">(${n})</span></button>`;
+  const flagsHtml = r=> [...(r.flags||[]).map(f=>`<span class="pill ${NEG_FLAGS.includes(f)?'st-apology':'st-confirmed'}">${H(f)}</span>`), r.notes && detectFlags(r.notes).join()!==(r.flags||[]).join()?`<div class="muted" style="font-size:12px">${H(r.notes)}</div>`:''].join(' ') || '<span class="muted">—</span>';
+  const resPill = r=>{ const c = {'اجتاز':'st-confirmed','لم يجتز':'st-new','غاب':'st-apology','بلوك':'st-apology','انسحب':'st-apology','اعتذر':'st-noreply'}[r.result]||'st-noreply'; return r.result?`<span class="pill ${c}">${H(r.result)}</span>`:'<span class="muted">—</span>'; };
+  const menu = r=>`<div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ar${r.id}" aria-label="إجراءات">⋮</button><div class="ov-menu" id="ovmenu-ar${r.id}">
+      <button type="button" data-aedit="${r.id}">✎ تعديل</button>
+      ${r.kind==='teacher'?`<button type="button" data-ateach="${r.id}">➕ إضافة إلى طاقم النسخة الحالية</button>`:''}
+      <div class="ov-sep"></div><button type="button" class="danger" data-adel="${r.id}">🗑 حذف السجل</button></div></div>`;
+  const PAGE = 50; const shown = list.slice(0, archShow);
+  let body = '';
+  if(archTab==='closed'){
+    body = closedEditions.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table"><thead><tr><th>النسخة</th><th>تاريخ الإغلاق</th><th>بواسطة</th><th>الطلاب</th><th>أتمّوا السرد</th><th>الشهادات</th><th>الطاقم</th><th style="text-align:left">التقرير</th></tr></thead><tbody>
+      ${closedEditions.slice().reverse().map((e,i)=>`<tr><td class="ct-title">${H(e.name)}</td><td class="tnum">${H(e.date||'')}</td><td>${H(e.by||'')}</td><td class="tnum">${e.students||0}</td><td class="tnum">${e.passed||0}</td><td class="tnum">${e.certs||0}</td><td class="tnum">${e.staff||0}</td>
+        <td><div class="ct-acts"><button type="button" class="qbtn" data-arep="${H(e.key||'')}">${ICON('download')} تنزيل النسخة المؤرشفة</button></div></td></tr>`).join('')}
+      </tbody></table></div></div>` : '<div class="empty">لم تُغلق أي نسخة بعد. عند انتهاء البرنامج اضغط «إغلاق النسخة الحالية».</div>';
+  } else if(archTab==='teachers'){
+    body = `<div class="card tbl-card"><div class="tbl-top"><div style="display:flex;gap:8px;align-items:center"><b style="font-weight:600">المعلمون والطاقم في النسخ السابقة</b><span class="pill">${list.length}</span></div></div>
+      ${list.length?`<div class="tbl-scroll"><table class="st-table"><thead><tr><th>الاسم</th><th>الجوال</th><th>البرنامج</th><th>الصفة</th><th>المسار / الحلقة</th><th>ملاحظات</th><th>في النسخة الحالية</th><th class="td-act"></th></tr></thead><tbody>
+      ${shown.map(r=>{ const inNow = teachers.some(t=>normPhone(t.phone)===normPhone(r.phone) && normPhone(r.phone).length>=8 || normAr(t.name)===normAr(r.name)); return `<tr><td class="c-name"><div class="who">${avatarHtml(r.name)}<b>${H(r.name)}</b></div></td><td class="tnum nowrap" dir="ltr" style="text-align:right">${H(r.phone||'—')}</td><td>${H(r.program||'—')}</td><td>${H(r.role||'معلم')}</td><td>${H(r.track||'—')}</td><td>${flagsHtml(r)}</td><td>${inNow?'<span class="pill st-confirmed">ضمن الطاقم</span>':'<span class="muted">—</span>'}</td><td class="td-act">${menu(r)}</td></tr>`; }).join('')}
+      </tbody></table></div>`:'<div class="empty">لا توجد سجلات</div>'}</div>`;
+  } else {
+    body = `<div class="card tbl-card"><div class="tbl-top"><div style="display:flex;gap:8px;align-items:center"><b style="font-weight:600">طلاب النسخ السابقة</b><span class="pill">${list.length}</span></div><span class="muted" style="font-size:12px">يُطابَق الطالب تلقائياً عند تسجيله في النسخة الحالية بالجوال أو الرقم الشخصي أو الاسم</span></div>
+      ${list.length?`<div class="tbl-scroll"><table class="st-table"><thead><tr><th>الطالب</th><th>الجوال</th><th>البرنامج</th><th>المسار</th><th>النتيجة</th><th>التقدير</th><th>الشهادة</th><th>الملاحظات</th><th>النسخة الحالية</th><th class="td-act"></th></tr></thead><tbody>
+      ${shown.map(r=>{ const cur = currentMatch(r); return `<tr><td class="c-name"><div class="who">${avatarHtml(r.name)}<div><b>${H(r.name)}</b>${r.nat?`<div class="muted" style="font-size:12px">${H(r.nat)}</div>`:''}</div></div></td><td class="tnum nowrap" dir="ltr" style="text-align:right">${H(r.phone||'—')}</td><td style="min-width:150px">${H(r.program||'—')}</td><td class="nowrap">${H(r.track||'—')}</td><td>${resPill(r)}</td><td>${H(r.grade||'—')}</td><td>${H(r.cert||'—')}</td><td style="min-width:180px">${flagsHtml(r)}</td><td>${cur?`<button type="button" class="link-name" data-sfile="${cur.id}" style="font-weight:500;color:var(--primary)">مسجّل الآن</button>`:'<span class="muted">—</span>'}</td><td class="td-act">${menu(r)}</td></tr>`; }).join('')}
+      </tbody></table></div>`:'<div class="empty">لا توجد سجلات مطابقة. أضف طلاب النسخ السابقة يدوياً أو باستيراد Excel.</div>'}
+      ${list.length>shown.length?`<div class="pager"><span class="muted tnum">عرض ${shown.length} من ${list.length}</span><button type="button" class="pill-btn ghost" id="archMore">عرض المزيد</button></div>`:''}</div>`;
+  }
+  return `
+  <div class="toolbar">
+    <input class="search" id="archSearch" placeholder="ابحث بالاسم أو الجوال أو الرقم الشخصي أو الملاحظة..." value="${H(archQ)}">
+    <button type="button" class="pill-btn ghost" id="archImport">${ICON('upload')} استيراد Excel</button>
+    <button type="button" class="pill-btn ghost" id="archAdd">+ إضافة سجل</button>
+    <button type="button" class="pill-btn" id="archClose">${ICON('archive')} إغلاق النسخة الحالية ورفع التقرير</button>
+  </div>
+  <div class="tabs-main" role="tablist">${tab('students','الطلاب السابقون',studs.length)}${tab('teachers','المعلمون السابقون',tchs.length)}${tab('closed','النسخ المغلقة',closedEditions.length)}</div>
+  ${archTab==='closed'?'':`<div class="toolbar">
+    <select class="sel" id="archProg"><option value="">كل البرامج</option>${progs.map(p=>`<option ${archProg===p?'selected':''}>${H(p)}</option>`).join('')}</select>
+    ${archTab==='students'?`<select class="sel" id="archRes"><option value="">كل النتائج والملاحظات</option><optgroup label="النتيجة">${PAST_RESULTS.map(x=>`<option ${archRes===x?'selected':''}>${x}</option>`).join('')}</optgroup><optgroup label="الملاحظات">${pastFlags.map(x=>`<option ${archRes===x?'selected':''}>${H(x)}</option>`).join('')}</optgroup></select>`:''}
+  </div>`}
+  ${body}`;
+}
+let archShow = 50;
+function bindArchive(){
+  const q = id=>document.getElementById(id);
+  let tmr; q('archSearch').oninput = e=>{ clearTimeout(tmr); tmr = setTimeout(()=>{ archQ = e.target.value; archShow = 50; render('archive'); const el=q('archSearch'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); };
+  document.querySelectorAll('[data-atab]').forEach(b=>b.onclick=()=>{ archTab = b.dataset.atab; archShow = 50; render('archive'); });
+  if(q('archProg')) q('archProg').onchange = e=>{ archProg = e.target.value; render('archive'); };
+  if(q('archRes')) q('archRes').onchange = e=>{ archRes = e.target.value; render('archive'); };
+  if(q('archMore')) q('archMore').onclick = ()=>{ archShow += 50; render('archive'); };
+  q('archAdd').onclick = ()=>openPastRecordModal(null, archTab==='teachers'?'teacher':'student');
+  q('archImport').onclick = openPastImportModal;
+  q('archClose').onclick = openCloseEditionModal;
+  document.querySelectorAll('[data-aedit]').forEach(b=>b.onclick=()=>openPastRecordModal(+b.dataset.aedit));
+  document.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{ const r = pastRecords.find(x=>x.id===+b.dataset.adel); if(!r || !confirm(`حذف سجل «${r.name}» من «${r.program}»؟`)) return; pastRecords.splice(pastRecords.indexOf(r),1); pastVer++; toast('تم حذف السجل'); render('archive'); });
+  document.querySelectorAll('[data-ateach]').forEach(b=>b.onclick=()=>{ const r = pastRecords.find(x=>x.id===+b.dataset.ateach); if(!r) return; openAddTeacherModal(null, ['معلم','مشرف','إداري'].includes(r.role)?r.role:'معلم'); setTimeout(()=>{ const f=(sel,v)=>{ const el=document.querySelector(sel); if(el && v) el.value=v; }; f('#tfName', r.name); f('#tfPhone', r.phone); }, 60); });
+  document.querySelectorAll('[data-sfile]').forEach(b=>b.onclick=()=>openStudentFile(+b.dataset.sfile));
+  document.querySelectorAll('[data-arep]').forEach(b=>b.onclick=async ()=>{
+    if(!b.dataset.arep){ toast('لا توجد نسخة سحابية لهذه النسخة'); return; }
+    try{ const t = await Sync.pubRead(b.dataset.arep); saveBlob(new Blob([t],{type:'application/json'}), b.dataset.arep); toast('تم تنزيل النسخة المؤرشفة'); }catch(e){ toast('تعذّر تنزيل النسخة المؤرشفة'); }
+  });
+}
+
+/* ---------- إضافة / تعديل سجل سابق ---------- */
+function openPastRecordModal(id, kind){
+  const r = id ? pastRecords.find(x=>x.id===id) : {kind:kind||'student', program:'', flags:[]};
+  if(!r) return; const isT = r.kind==='teacher';
+  const progs = pastProgramNames();
+  openModal(id ? `تعديل سجل «${r.name}»` : (isT ? 'إضافة معلم من نسخة سابقة' : 'إضافة طالب من نسخة سابقة'), `
+    <datalist id="pastProgList">${progs.map(p=>`<option value="${H(p)}">`).join('')}</datalist>
+    <datalist id="pastTrackList">${trackDefs.map(t=>`<option value="${H(t.name)}">`).join('')}</datalist>
+    <div class="field-row">
+      <div class="field"><label>البرنامج / النسخة *</label><input id="prProg" list="pastProgList" value="${H(r.program||'')}" placeholder="اكتب اسم البرنامج أو اختر من القائمة"></div>
+      <div class="field"><label>النوع</label><select id="prKind"><option value="student" ${!isT?'selected':''}>طالب</option><option value="teacher" ${isT?'selected':''}>معلم / طاقم</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>الاسم *</label><input id="prName" value="${H(r.name||'')}"></div>
+      <div class="field"><label>الجوال</label><input id="prPhone" dir="ltr" value="${H(r.phone||'')}"></div>
+    </div>
+    <div class="field-row st-only">
+      <div class="field"><label>الرقم الشخصي</label><input id="prNid" dir="ltr" value="${H(r.nid||'')}"></div>
+      <div class="field"><label>الجنسية</label><input id="prNat" value="${H(r.nat||'')}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>المسار</label><input id="prTrack" list="pastTrackList" value="${H(r.track||'')}"></div>
+      <div class="field st-only"><label>المعلم</label><input id="prTeacher" value="${H(r.teacher||'')}"></div>
+      <div class="field t-only"><label>الصفة</label><select id="prRole">${['معلم','مشرف','إداري','منسق'].map(x=>`<option ${r.role===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    </div>
+    <div class="field-row st-only">
+      <div class="field"><label>النتيجة</label><select id="prRes"><option value="">—</option>${PAST_RESULTS.map(x=>`<option ${r.result===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="field"><label>التقدير</label><select id="prGrade"><option value="">—</option>${STAT_GRADES.map(x=>`<option ${r.grade===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    </div>
+    <div class="field st-only"><label>الشهادة (النوع أو الرقم)</label><input id="prCert" value="${H(r.cert||'')}" placeholder="مثال: شهادة القرآن كاملاً — رقم 1447-023"></div>
+    <div class="field"><label>ملاحظات الالتزام</label><div class="daychecks">${pastFlags.map(f=>`<label><input type="checkbox" class="prFlag" value="${H(f)}" ${(r.flags||[]).includes(f)?'checked':''}> ${H(f)}</label>`).join('')}</div></div>
+    <div class="field"><label>ملاحظات أخرى</label><textarea id="prNotes" rows="3" placeholder="مثال: أخذ موعداً يوم الجمعة ولم يحضر ولم يستأذن">${H(r.notes||'')}</textarea></div>`,
+    `<button class="pill-btn ghost" id="prNo" type="button">إلغاء</button><button class="pill-btn" id="prSave" type="button">حفظ</button>`);
+  const kindSel = document.getElementById('prKind');
+  const sync = ()=>{ const t = kindSel.value==='teacher'; document.querySelectorAll('.modal .st-only').forEach(e=>e.style.display=t?'none':''); document.querySelectorAll('.modal .t-only').forEach(e=>e.style.display=t?'':'none'); };
+  kindSel.onchange = sync; sync();
+  document.getElementById('prNo').onclick = closeModal;
+  document.getElementById('prSave').onclick = ()=>{
+    const v = id=>document.getElementById(id).value.trim();
+    if(!v('prProg')){ toast('اكتب اسم البرنامج'); return; } if(!v('prName')){ toast('اكتب الاسم'); return; }
+    const flags = [...document.querySelectorAll('.prFlag:checked')].map(x=>x.value);
+    const notes = v('prNotes'); detectFlags(notes).forEach(f=>{ if(!flags.includes(f)) flags.push(f); });
+    const rec = Object.assign(id ? r : {id:newPastId(), at:Date.now(), by:currentUser()}, {kind:kindSel.value, program:v('prProg'), name:v('prName'), phone:v('prPhone'), track:v('prTrack'), flags, notes});
+    if(rec.kind==='teacher'){ rec.role = v('prRole'); } else { Object.assign(rec, {nid:v('prNid'), nat:v('prNat'), teacher:v('prTeacher'), result:v('prRes'), grade:v('prGrade'), cert:v('prCert')}); }
+    if(!id) pastRecords.push(rec);
+    ensureProgramName(rec.program); pastVer++;
+    closeModal(); toast(id ? 'تم حفظ التعديل' : `أُضيف «${rec.name}» إلى سجل «${rec.program}»`); render(currentView==='archive'?'archive':currentView);
+  };
+}
+
+/* ---------- استيراد طلاب أو معلمي نسخة سابقة من Excel ---------- */
+const PAST_COLS = {
+  name:['الاسم','اسم الطالب','الطالب','اسم المعلم','الاسم الكامل','name'],
+  phone:['الجوال','رقم الجوال','الهاتف','جوال','رقم الهاتف','phone','mobile'],
+  nid:['الرقم الشخصي','رقم الهوية','الهوية','qid','id'],
+  nat:['الجنسية','nationality'],
+  track:['المسار','المستوى','track'],
+  grade:['التقدير','grade'],
+  result:['النتيجة','الحالة','result'],
+  cert:['الشهادة','نوع الشهادة','رقم الشهادة'],
+  teacher:['المعلم','اسم المعلم','المحفظ'],
+  role:['الصفة','المهمة','الوظيفة','الدور'],
+  notes:['ملاحظات','الملاحظات','ملاحظة','notes']
+};
+function normResult(v){
+  const t = normAr(v); if(!t) return '';
+  if(/لم يجتز|راسب|لم يحقق|لم ينجح/.test(t)) return 'لم يجتز';
+  if(/اجتاز|ناجح|نجح|مجتاز|حصل/.test(t)) return 'اجتاز';
+  if(/غائب|غاب|تغيب/.test(t)) return 'غاب';
+  if(/بلوك|محظور/.test(t)) return 'بلوك';
+  if(/اعتذر|معتذر/.test(t)) return 'اعتذر';
+  if(/انسحب/.test(t)) return 'انسحب';
+  return v;
+}
+function openPastImportModal(){
+  let parsed = [];
+  openModal('استيراد من نسخة سابقة (Excel)', `
+    <datalist id="pastProgList2">${pastProgramNames().map(p=>`<option value="${H(p)}">`).join('')}</datalist>
+    <div class="field-row">
+      <div class="field"><label>اسم البرنامج / النسخة *</label><input id="piProg" list="pastProgList2" placeholder="مثال: برنامج الصيف القرآني 1446"></div>
+      <div class="field"><label>نوع البيانات</label><select id="piKind"><option value="student">طلاب ونتائجهم</option><option value="teacher">معلمون وطاقم</option></select></div>
+    </div>
+    <div class="note-box" style="margin-bottom:12px">الأعمدة المقروءة تلقائياً (بأي ترتيب): الاسم، الجوال، الرقم الشخصي، الجنسية، المسار، النتيجة، التقدير، الشهادة، المعلم، الصفة، ملاحظات. تُستخرج ملاحظات الالتزام (غياب، بلوك، لا يرد، موعد بلا استئذان) من عمود الملاحظات تلقائياً.</div>
+    <div class="field"><label>ملف Excel أو CSV</label><input type="file" id="piFile" accept=".xlsx,.xls,.csv"></div>
+    <div id="piStatus" class="muted"></div><div id="piPrev" style="margin-top:8px;max-height:36vh;overflow:auto"></div>`,
+    `<button class="pill-btn ghost" id="piNo" type="button">إلغاء</button><button class="pill-btn" id="piGo" type="button" disabled>استيراد</button>`);
+  const st = document.getElementById('piStatus'), go = document.getElementById('piGo');
+  document.getElementById('piNo').onclick = closeModal;
+  document.getElementById('piFile').onchange = e=>{
+    const file = e.target.files[0]; parsed = []; go.disabled = true; if(!file) return;
+    if(typeof XLSX==='undefined'){ st.textContent = 'مكتبة قراءة Excel لم تُحمَّل بعد — انتظر ثوانٍ وأعد اختيار الملف'; return; }
+    const rd = new FileReader(); const isCsv = /\.csv$/i.test(file.name);
+    rd.onload = ev=>{
+      try{
+        const wb = isCsv ? XLSX.read(ev.target.result, {type:'string'}) : XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+        let rows = []; wb.SheetNames.forEach(n=>{ const part = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:'', raw:false}).filter(r=>r.some(c=>String(c).trim()!=='')); rows = rows.concat(part); });
+        const hi = rows.findIndex(r=>r.some(c=>PAST_COLS.name.some(k=>normAr(c)===normAr(k))));
+        if(hi<0){ st.textContent = 'لم أجد عمود «الاسم» في الملف'; return; }
+        const head = rows[hi].map(c=>normAr(c)); const col = {};
+        Object.keys(PAST_COLS).forEach(k=>{ const i = head.findIndex(h=>PAST_COLS[k].some(x=>normAr(x)===h)); if(i>=0) col[k]=i; });
+        parsed = rows.slice(hi+1).filter(r=>!PAST_COLS.name.some(k=>normAr(r[col.name])===normAr(k))).map(r=>{ const o={}; Object.keys(col).forEach(k=>o[k]=String(r[col[k]]||'').trim()); return o; }).filter(o=>o.name);
+        st.innerHTML = `تمت قراءة <b>${parsed.length}</b> سجل. الأعمدة المعروفة: ${Object.keys(col).map(k=>`<span class="pill">${PAST_COLS[k][0]}</span>`).join(' ')}`;
+        document.getElementById('piPrev').innerHTML = `<table><tr>${Object.keys(col).map(k=>`<th>${PAST_COLS[k][0]}</th>`).join('')}</tr>${parsed.slice(0,6).map(o=>`<tr>${Object.keys(col).map(k=>`<td>${H(o[k])}</td>`).join('')}</tr>`).join('')}</table>`;
+        go.disabled = !parsed.length;
+      }catch(err){ st.textContent = 'تعذّرت قراءة الملف: '+err.message; }
+    };
+    isCsv ? rd.readAsText(file) : rd.readAsArrayBuffer(file);
+  };
+  go.onclick = ()=>{
+    const prog = document.getElementById('piProg').value.trim(), kind = document.getElementById('piKind').value;
+    if(!prog){ toast('اكتب اسم البرنامج أولاً'); return; }
+    let added = 0, updated = 0;
+    parsed.forEach(o=>{
+      const dup = pastRecords.find(r=>r.program===prog && r.kind===kind && ((normPhone(o.phone).length>=8 && normPhone(r.phone)===normPhone(o.phone)) || normAr(r.name)===normAr(o.name)));
+      const flags = detectFlags(o.notes + ' ' + (o.result||''));
+      const rec = {kind, program:prog, name:o.name, phone:o.phone||'', track:o.track||'', notes:o.notes||'', flags};
+      if(kind==='teacher') rec.role = o.role || 'معلم';
+      else Object.assign(rec, {nid:o.nid||'', nat:o.nat||'', grade:o.grade||'', result:normResult(o.result) || (o.grade && o.grade!==NO_CERT_GRADE ? 'اجتاز' : ''), cert:o.cert||'', teacher:o.teacher||''});
+      if(dup){ Object.assign(dup, rec, {flags:[...new Set([...(dup.flags||[]), ...flags])]}); updated++; }
+      else { pastRecords.push(Object.assign({id:newPastId()+added, at:Date.now(), by:currentUser()}, rec)); added++; }
+    });
+    ensureProgramName(prog); pastVer++;
+    logActivity('add', {name:'—'}, `استيراد ${added} سجل${updated?` وتحديث ${updated}`:''} من «${prog}» إلى النسخ السابقة`);
+    closeModal(); toast(`تم استيراد ${added} سجل${updated?` وتحديث ${updated}`:''} من «${prog}»`); archTab = kind==='teacher'?'teachers':'students'; archProg = prog; render('archive');
+  };
+}
+
+/* ---------- إغلاق النسخة الحالية + التقرير الشامل ---------- */
+function studentToPast(x, prog){
+  const c = circleOf(x.id), flags = [];
+  let result = 'مسجّل فقط';
+  if(x.status==='done') result = certEligible(x) ? 'اجتاز' : 'لم يجتز';
+  else if(x.status==='noshow'){ result = 'غاب'; flags.push('تغيّب عن السرد'); }
+  else if(x.status==='apology') result = 'اعتذر';
+  else if(x.status==='blocked' || x.blocked){ result = 'بلوك'; flags.push('بلوك'); }
+  else if(x.status==='noreply') flags.push('لا يرد على الاتصال');
+  if(x.programEnded && x.status!=='done') result = 'انسحب';
+  const notes = [x.blockInfo&&x.blockInfo.reason?('سبب البلوك: '+x.blockInfo.reason):'', x.endedReason||'', x.trackNote||'', x.notes||''].filter(Boolean).join(' — ');
+  detectFlags(notes).forEach(f=>{ if(!flags.includes(f)) flags.push(f); });
+  return {kind:'student', program:prog, srcId:x.id, name:x.name, phone:x.phone||'', nid:x.nationalId||'', nat:x.nat||'', track:x.track, teacher:c&&hasTeacher(c)?c.teacher:'',
+    result, grade:x.grade||'', cert:certEligible(x)?(x.halfCertFromFull?'شهادة نصف القرآن':'شهادة '+x.track):'', flags, notes};
+}
+function fullEditionReport(prog){
+  const base = CL[CL_NAME]();
+  const st = students.map((x,i)=>{ const c=circleOf(x.id); return [i+1, x.name, x.phone||'', x.nationalId||'', x.nat||'', x.track, c?(c.id===0?'حلقة الاحتياط':circleShort(c)):'—', c&&hasTeacher(c)?c.teacher:'—', x.week||'', parseDays(x.day).join(' / '), (statusMap[x.status]||{l:x.status}).l, x.week1Grade||'', x.grade||'', x.err||'', x.stut||'', certEligible(x)?'نعم':'—', [x.blockInfo&&x.blockInfo.reason, x.endedReason, x.trackNote].filter(Boolean).join(' — ')]; });
+  const sheets = base.sheets.concat([
+    {name:'الطلاب والنتائج', tables:[{columns:['م','الاسم','الجوال','الرقم الشخصي','الجنسية','المسار','الحلقة','المعلم','الأسبوع','اليوم','الحالة','تقدير السرد الأول','التقدير النهائي','الأخطاء','التلعثم','شهادة','ملاحظات'], rows:st}]},
+    {name:'الشهادات', tables:[{columns:['م','الاسم','المسار','التقدير','نوع الشهادة'], rows:students.filter(certEligible).map((x,i)=>[i+1,x.name,x.track,x.grade,x.halfCertFromFull?'شهادة نصف القرآن':'شهادة '+x.track])}]},
+    {name:'المعلمون والطاقم', tables:[{columns:['م','الاسم','الجوال','الصفة','الحلقات'], rows:teachers.map((t,i)=>[i+1,t.name,t.phone||'',t.role||'',circles.filter(c=>c.teacher===t.name).map(circleShort).join('، ')])}]},
+    {name:'الحلقات', tables:[{columns:['الحلقة','المسار','الأيام','المعلم','عدد الطلاب'], rows:circles.filter(c=>c.id!==0).map(c=>[circleShort(c), c.track, circleDayText(c), hasTeacher(c)?c.teacher:'بدون معلم', c.assigned.length])}]},
+    {name:'البلوك والملاحظات', tables:[{columns:['الاسم','الجوال','الحالة','السبب'], rows:students.filter(x=>x.blocked||x.blockInfo||x.status==='noshow').map(x=>[x.name,x.phone||'',(statusMap[x.status]||{l:x.status}).l,(x.blockInfo&&x.blockInfo.reason)||x.endedReason||''])}]},
+    {name:'سجل العمليات', tables:[{columns:['التاريخ','الطالب','العملية','المستخدم'], rows:activityLog.slice(0,1500).map(l=>[l.date||'', l.student||'', l.detail||'', l.user||''])}]}
+  ]);
+  return {title:`التقرير الشامل — ${prog}`, sheets, kpis:base.kpis};
+}
+function openCloseEditionModal(){
+  if(typeof TAuth!=='undefined' && TAuth.isAdmin && !TAuth.isAdmin()){ toast('إغلاق النسخة للمدير فقط'); return; }
+  const prog = brandProgramName() || (currentProgram()||{}).name || 'النسخة الحالية';
+  const passed = students.filter(certEligible).length, done = students.filter(x=>x.status==='done').length;
+  const already = pastRecords.filter(r=>r.program===prog).length;
+  openModal('إغلاق النسخة الحالية ورفع التقرير', `
+    <div class="field"><label>اسم النسخة كما سيُحفظ في الأرشيف</label><input id="ceName" value="${H(prog)}"></div>
+    <div class="grid grid-4" style="margin-bottom:12px">
+      ${kpi('◇','الطلاب',students.length,'',true,'ic-students')}${kpi('✓','أتمّوا السرد',done,'',true,'ic-confirmed')}${kpi('🏅','الشهادات',passed,'',true,'ic-certificates')}${kpi('👥','الطاقم',teachers.length,'',true,'ic-teachers')}
+    </div>
+    ${already?`<div class="note-box" style="margin-bottom:10px;background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn)">يوجد ${already} سجل لهذه النسخة في الأرشيف — سيُحدَّث بدل التكرار.</div>`:''}
+    <div class="mm-sec"><h4>ما سيتم</h4>
+      <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceStud" checked> أرشفة كل الطلاب بنتائجهم وتقديراتهم وشهاداتهم وملاحظات الالتزام (غياب، بلوك، لا يرد…)</label>
+      <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceTeach" checked> أرشفة المعلمين والطاقم</label>
+      <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceReport" checked> تنزيل التقرير الشامل (Excel متعدد الأوراق: التقرير الختامي، الطلاب والنتائج، الشهادات، الطاقم، الحلقات، البلوك، سجل العمليات)</label>
+      <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceCloud" checked> حفظ نسخة كاملة من بيانات النسخة في السحابة للرجوع إليها</label>
+      <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="ceStatus" checked> تغيير حالة البرنامج إلى «مغلق»</label>
+    </div>
+    <p class="muted">لا يُحذف أي شيء من بيانات النسخة الحالية. عند التسجيل في النسخة القادمة يظهر لكل طالب سابق برنامجه وتقديره وملاحظاته تلقائياً.</p>`,
+    `<button class="pill-btn ghost" id="ceNo" type="button">إلغاء</button><button class="pill-btn" id="ceGo" type="button">إغلاق النسخة وأرشفتها</button>`);
+  document.getElementById('ceNo').onclick = closeModal;
+  document.getElementById('ceGo').onclick = async e=>{
+    const name = document.getElementById('ceName').value.trim() || prog; const ck = id=>document.getElementById(id).checked;
+    e.target.disabled = true; e.target.textContent = 'جارٍ الأرشفة…';
+    let ns = 0, nt = 0;
+    if(ck('ceStud')) students.forEach(x=>{ const rec = studentToPast(x, name); const old = pastRecords.find(r=>r.program===name && r.kind==='student' && (r.srcId===x.id || (normPhone(r.phone).length>=8 && normPhone(r.phone)===normPhone(x.phone))));
+      if(old){ const keepFlags = old.flags||[]; Object.assign(old, rec, {flags:[...new Set([...keepFlags, ...rec.flags])]}); } else pastRecords.push(Object.assign({id:newPastId()+ns, at:Date.now(), by:currentUser()}, rec)); ns++; });
+    if(ck('ceTeach')) teachers.forEach(t=>{ const rec = {kind:'teacher', program:name, srcId:t.id, name:t.name, phone:t.phone||'', role:t.role||'معلم', track:circles.filter(c=>c.teacher===t.name).map(circleShort).join('، '), flags:[], notes:t.task||''};
+      const old = pastRecords.find(r=>r.program===name && r.kind==='teacher' && (r.srcId===t.id || normAr(r.name)===normAr(t.name)));
+      if(old) Object.assign(old, rec); else pastRecords.push(Object.assign({id:newPastId()+5000+nt, at:Date.now(), by:currentUser()}, rec)); nt++; });
+    pastVer++;
+    let key = '';
+    if(ck('ceCloud')){ key = 'noor-archive-' + Date.now() + '.json';
+      try{ await Sync.pubWrite(key, JSON.stringify({app:'tamkeen', archive:true, name, at:new Date().toISOString(), by:currentUser(), state:Sync.exportState()})); }catch(err){ key=''; toast('تعذّر حفظ النسخة في السحابة — ستكتمل الأرشفة محلياً'); } }
+    if(ck('ceStatus')){ ensureProgramName(name); programs.forEach(p=>{ if(p.name===name || p.status==='مفتوح' && p.name===(currentProgram()||{}).name) p.status='مغلق'; }); }
+    const d = new Date(); const p2 = n=>String(n).padStart(2,'0');
+    closedEditions.push({name, key, date:`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`, by:currentUser(), students:students.length, passed:students.filter(x=>x.status==='done').length, certs:students.filter(certEligible).length, staff:teachers.length});
+    logActivity('edit', {name:'—'}, `إغلاق النسخة «${name}» وأرشفة ${ns} طالب و${nt} من الطاقم`);
+    if(ck('ceReport')){ try{ exportReportN(fullEditionReport(name)); }catch(err){ console.warn(err); } }
+    closeModal(); toast(`أُغلقت النسخة «${name}» وأُرشف ${ns} طالب و${nt} من الطاقم`); archTab = 'closed'; render('archive');
+  };
+}
+
+const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
 let currentView = 'dashboard';
 let reportsTab = 'reports';
 let repQ = '';
@@ -6080,6 +6423,7 @@ function render(view){
   else if(view==='certificates') c.innerHTML = renderCertificates();
   else if(view==='programs') c.innerHTML = renderPrograms();
   else if(view==='notes') c.innerHTML = renderNotes();
+  else if(view==='archive') c.innerHTML = renderArchive();
   else if(view==='reports') c.innerHTML = reportTabsHtml() + (reportsTab==='programs' ? renderPrograms() : reportsTab==='closing' ? renderClosingReport() : reportsTab==='detail' ? renderDetailReport() : renderReports());
   else if(view==='settings') c.innerHTML = renderSettings();
   else if(view==='tportal') c.innerHTML = renderTeacherPortal();
@@ -7063,6 +7407,9 @@ const Sync = (()=>{
     students.forEach(s=>{ s._cid = cm.has(s.id) ? cm.get(s.id) : null; m.set('s:'+s.id, JSON.stringify(s)); });
     teachers.forEach(t=>m.set('t:'+t.id, JSON.stringify(t)));
     circles.forEach(c=>m.set('c:'+c.id, JSON.stringify(c)));
+    pastRecords.forEach(r=>m.set('h:'+r.id, JSON.stringify(r)));
+    m.set('m:pastFlags', JSON.stringify(pastFlags));
+    m.set('m:closedEditions', JSON.stringify(closedEditions));
     Object.keys(attendance).forEach(k=>m.set('a:'+k, JSON.stringify(attendance[k])));
     m.set('m:trackDefs', JSON.stringify(trackDefs));
     m.set('m:capacityEnforced', JSON.stringify(capacityEnforced));
@@ -7160,6 +7507,8 @@ const Sync = (()=>{
       case 'payRates': payRates = val; break;
       case 'regOpen': regOpen = val; break;
       case 'waCC': waCC = val; break;
+      case 'pastFlags': pastFlags = val; break;
+      case 'closedEditions': closedEditions = val; break;
       case 'waTemplates': waTemplates = Object.assign(JSON.parse(JSON.stringify(WA_DEFAULTS)), val); break;
     }
   }
@@ -7167,8 +7516,8 @@ const Sync = (()=>{
   function applyKeys(keys){
     keys.forEach(key=>{
       const k = known[key], ty = key[0], id = key.slice(2);
-      if(ty==='s'||ty==='t'||ty==='c'){
-        const arr = ty==='s'?students : ty==='t'?teachers : circles;
+      if(ty==='s'||ty==='t'||ty==='c'||ty==='h'){
+        const arr = ty==='s'?students : ty==='t'?teachers : ty==='h'?pastRecords : circles; if(ty==='h') pastVer++;
         const idx = arr.findIndex(x=>String(x.id)===id);
         if(k.d){ if(idx>=0) arr.splice(idx,1); }
         else{ const obj = JSON.parse(k.v); if(idx>=0) replaceInPlace(arr[idx],obj); else arr.push(obj); }
@@ -7183,7 +7532,7 @@ const Sync = (()=>{
     sortLogs();
   }
   function rebuildAll(){
-    const by = {s:[],t:[],c:[],L:[],T:[]};
+    const by = {s:[],t:[],c:[],h:[],L:[],T:[]};
     Object.keys(attendance).forEach(k=>delete attendance[k]);
     Object.keys(known).forEach(key=>{
       const k = known[key]; if(k.d) return; const ty=key[0], id=key.slice(2);
@@ -7194,6 +7543,7 @@ const Sync = (()=>{
     replaceArr(students, by.s.sort((a,b)=>a.id-b.id));
     replaceArr(teachers, by.t.sort((a,b)=>a.id-b.id));
     replaceArr(circles, by.c.sort((a,b)=>(a.id===0?1e9:a.id)-(b.id===0?1e9:b.id)));
+    replaceArr(pastRecords, by.h.sort((a,b)=>(a.at||0)-(b.at||0))); pastVer++;
     replaceArr(activityLog, by.L); replaceArr(transferLog, by.T); sortLogs();
     selected.clear(); coordSelected.clear();
   }
