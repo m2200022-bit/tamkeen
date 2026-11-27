@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
   /* ================= نظام التصميم — تمكين ================= */
   :root{
@@ -390,6 +390,7 @@
   .bk-banner .act{display:flex;gap:8px;margin-top:10px}
 
   /* إعدادات: قائمة داخلية */
+  .set-main{min-width:0}
   .set-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
   .set-nav{position:sticky;top:84px;display:flex;flex-direction:column;gap:2px}
   .set-nav button{border:none;background:none;text-align:right;min-height:40px;padding:0 12px;border-radius:var(--r-ctl);cursor:pointer;color:var(--text-2);font-size:14px;font-weight:500}
@@ -397,6 +398,27 @@
   .set-nav button.on{background:var(--surface);color:var(--primary);font-weight:600;box-shadow:var(--shadow-xs);border:1px solid var(--border)}
   .set-main > .card{margin-bottom:16px;scroll-margin-top:84px}
 
+  .seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--sub);border-radius:10px;padding:4px;max-width:100%}
+  .seg-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:7px;border:1px solid transparent;background:none;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .seg-btn:hover{color:var(--text)}
+  .seg-btn.on{background:var(--surface);color:var(--text);font-weight:600;border-color:var(--border);box-shadow:0 1px 3px rgba(16,24,40,.1)}
+  .seg-btn .cnt{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .seg-btn.on .cnt{color:var(--muted)}
+  .tabs-main .filter-chip{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;padding:10px 2px;min-height:0}
+  .tabs-main .filter-chip.active{border-color:var(--primary);color:var(--primary);background:none;box-shadow:none}
+  .tbl-card{padding:0}
+  .tbl-scroll{position:relative}
+  .tbl-card table{border:none!important;border-radius:0!important}
+  .tbl-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--border)}
+  .st-table th:first-child{border-radius:0} .st-table{font-size:14px}
+  .st-table td{padding:10px 16px}
+  .st-table tr.row-sel td{background:var(--primary-tint)}
+  .td-chk{width:44px;padding-inline-end:0!important} .td-act{width:56px;text-align:left}
+  .who{display:flex;align-items:center;gap:12px}
+  .link-name{border:none;background:none;padding:0;font:inherit;font-weight:600;color:var(--text);cursor:pointer;text-align:right}
+  .link-name:hover{color:var(--primary);text-decoration:underline}
+  .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--border)}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .menu-btn{display:none}
   .side-backdrop{display:none}
   .top-title{display:none}
@@ -443,13 +465,15 @@
     .page-head h1{font-size:22px}
     .content{padding:14px 16px 90px}
     .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .grid-3,.grid-2,.report-grid,.field-row,.grid-eq,.set-layout{grid-template-columns:1fr}
+    .grid-3,.grid-2,.report-grid,.field-row,.grid-eq,.set-layout{grid-template-columns:minmax(0,1fr)}
     .set-nav{position:static;flex-direction:row;overflow-x:auto;background:var(--sub);border-radius:10px;padding:4px}
     .set-nav button{white-space:nowrap;min-height:36px}
     .wf-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
     .card{padding:16px}
     .kpi{padding:14px 16px} .kpi .k-num{font-size:24px}
     table{display:block; overflow-x:auto; white-space:nowrap; -webkit-overflow-scrolling:touch}
+    .tbl-scroll{overflow-x:auto} .st-table{display:table;white-space:nowrap}
+    .tbl-top,.pager{padding:12px 14px}
     .toolbar .search{min-width:100%}
     .toolbar select.sel{flex:1 1 140px}
     .crow{white-space:normal; flex-wrap:wrap; gap:6px 10px; padding:10px 12px}
@@ -508,7 +532,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 8.1</span>
+        <span class="ver-tag" id="verTag">الإصدار 8.2</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1757,6 +1781,7 @@ function openBlockModal(studentId, backView){
 }
 
 /* ================= STUDENTS & CIRCLES ================= */
+let stPage = 1, stLastSig = '', stView = 'table';
 function renderStudents(){
   const statFilters = [['all','الكل'],['stage2','⏭ رُحّل للسرد الثاني'],['confirmed','مؤكد'],['new','جديد'],['reserve','احتياط'],['apology','اعتذر'],['noreply','لم يرد']];
   const tracks = trackDefs.map(t=>t.name);
@@ -1779,6 +1804,37 @@ function renderStudents(){
   else if(sFilters.sort==='track') list = [...list].sort((a,b)=>a.track.localeCompare(b.track,'ar'));
   else if(sFilters.sort==='circle') list = [...list].sort((a,b)=>{const ca=circleOf(a.id),cb=circleOf(b.id); return (ca?ca.name:'').localeCompare(cb?cb.name:'','ar');});
 
+  const PAGE = 25, sig = JSON.stringify([activeFilter, sFilters]);
+  if(sig!==stLastSig){ stPage = 1; stLastSig = sig; }
+  const pages = Math.max(1, Math.ceil(list.length/PAGE)); if(stPage>pages) stPage = pages;
+  const from = (stPage-1)*PAGE, pageList = list.slice(from, from+PAGE);
+  const trackCount = t=> students.filter(x=>x.track===t).length;
+  const allSel = pageList.length && pageList.every(x=>selected.has(x.id));
+  const row = s=>{
+    const st = statusMap[s.status]||{l:s.status,c:''}; const c = circleOf(s.id); const sel = selected.has(s.id);
+    const circleCell = c ? (c.id===0 ? '<span class="pill st-reserve">حلقة الاحتياط</span>' : `<div style="font-weight:500">${H(circleShort(c))}</div><div class="muted" style="font-size:12px">${H(circleDayText(c))}</div>`) : '<span class="muted">بلا حلقة</span>';
+    const teacherCell = c && c.id!==0 ? (hasTeacher(c) ? H(c.teacher) : '<span class="pill st-apology">بلا معلم</span>') : '<span class="muted">—</span>';
+    return `<tr class="${sel?'row-sel':''}">
+      <td class="td-chk"><input type="checkbox" class="chk" data-sel="${s.id}" aria-label="تحديد ${H(s.name)}" ${sel?'checked':''}></td>
+      <td><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted tnum" style="font-size:12px">${H(s.phone||'')}${s.nat?' · '+H(s.nat):''}</div></div></div></td>
+      <td>${circleCell}</td>
+      <td>${teacherCell}</td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap">${wkChip(s.week)}${dayChip(s.day)}</div>${movedBadges(s)?`<div style="margin-top:4px">${movedBadges(s)}</div>`:''}</td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="pill ${st.c}">${st.l}</span>${isStage2(s)?'<span class="pill st-reserve">السرد الثاني</span>':''}${trackNoteBadge(s)}</div></td>
+      <td class="td-act"><div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="s${s.id}" aria-label="إجراءات ${H(s.name)}">⋮</button>
+        <div class="ov-menu" id="ovmenu-s${s.id}">
+          <button type="button" data-sfile="${s.id}">📄 ملف الطالب</button>
+          <button type="button" data-sedit="${s.id}">✎ تعديل البيانات</button>
+          <button type="button" data-stransfer="${s.id}">🔀 نقل إلى حلقة</button>
+          <button type="button" data-editdw="${s.id}">📅 تغيير اليوم/الأسبوع</button>
+          <button type="button" data-wa="${s.id}">📲 واتساب</button>
+          <button type="button" data-trsub="${s.id}">🔁 استبدال المسار بملاحظة</button>
+          ${s.originalTrack?`<button type="button" data-treturn="${s.id}">↩ محاولة الإعادة لمساره الأصلي</button>`:''}
+          <div class="ov-sep"></div>
+          <button type="button" class="danger" data-scancel="${s.id}">✖ إلغاء التسجيل</button>
+        </div></div></td>
+    </tr>`;
+  };
   return `
   <div class="toolbar">
     <input class="search" id="searchBox" placeholder="ابحث بالاسم أو الجوال..." value="${sFilters.q}">
@@ -1793,19 +1849,27 @@ function renderStudents(){
         <button type="button" class="danger" id="delAllStudentsBtn">🗑 حذف جميع الطلاب</button>
       </div></div>
   </div>
-  <div class="toolbar">
-    ${statFilters.map(([k,l])=>`<div class="filter-chip ${activeFilter===k?'active':''}" data-f="${k}">${l}</div>`).join('')}
+  <div class="tabs-main" role="tablist" aria-label="حالة الطالب">
+    ${statFilters.map(([k,l])=>`<button type="button" role="tab" class="filter-chip ${activeFilter===k?'active':''}" data-f="${k}" aria-selected="${activeFilter===k}">${l}</button>`).join('')}
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div class="seg" role="tablist" aria-label="المسار">
+      <button type="button" class="seg-btn ${!sFilters.track?'on':''}" data-strack="">كل المسارات <span class="cnt">${students.length}</span></button>
+      ${tracks.map(t=>`<button type="button" class="seg-btn ${sFilters.track===t?'on':''}" data-strack="${H(t)}">${H(t)} <span class="cnt">${trackCount(t)}</span></button>`).join('')}
+    </div>
+    <div class="seg" aria-label="طريقة العرض">
+      <button type="button" class="seg-btn ${stView==='table'?'on':''}" data-sview="table">${ICON('menu')} جدول</button>
+      <button type="button" class="seg-btn ${stView==='circles'?'on':''}" data-sview="circles">${ICON('grid')} حسب الحلقة</button>
+    </div>
   </div>
   <div class="toolbar">
-    <select class="sel" id="fTrack"><option value="">كل المسارات</option>${tracks.map(t=>`<option ${sFilters.track===t?'selected':''}>${t}</option>`).join('')}</select>
+    <select class="sel" id="fTrack" hidden><option value="">كل المسارات</option>${tracks.map(t=>`<option ${sFilters.track===t?'selected':''}>${t}</option>`).join('')}</select>
     <select class="sel" id="fWeek"><option value="">كل الأسابيع</option>${weekOptions.map(w=>`<option value="${w}" ${sFilters.week===w?'selected':''}>الأسبوع ${weekNumber(w)} (${w})${weekDates[w]?` — ${weekDates[w]}`:''}</option>`).join('')}</select>
     <select class="sel" id="fDay"><option value="">كل الأيام</option>${dayVals.map(d=>`<option ${sFilters.day===d?'selected':''}>${d}</option>`).join('')}</select>
     <select class="sel" id="fNat"><option value="">كل الجنسيات</option>${natVals.map(n=>`<option ${sFilters.nat===n?'selected':''}>${n}</option>`).join('')}</select>
-    <input class="sel" id="fCircle" placeholder="بحث برقم/اسم الحلقة" value="${sFilters.circleQ}" style="min-width:160px">
+    <input class="sel" id="fCircle" placeholder="بحث برقم/اسم الحلقة" value="${sFilters.circleQ}" style="min-width:170px">
     <select class="sel" id="fSort"><option value="">ترتيب حسب</option><option value="name" ${sFilters.sort==='name'?'selected':''}>الاسم</option><option value="track" ${sFilters.sort==='track'?'selected':''}>المسار</option><option value="circle" ${sFilters.sort==='circle'?'selected':''}>الحلقة</option></select>
   </div>
-
-  ${(sFilters.q && list.length && list.length<=6) ? `<div class="card" style="margin-bottom:10px;background:var(--teal-tint);border:none"><b>نتيجة البحث — افتح ملف الطالب الكامل (قراءة فقط):</b> ${list.map(x=>`<button class="pill-btn gold" style="margin:3px" data-sfile="${x.id}">📄 ${x.name}</button>`).join('')}</div>` : ''}
 
   <div class="bulk-bar ${selected.size?'show':''}">
     <span>${selected.size} طالب محدد</span><div class="grow"></div>
@@ -1816,6 +1880,22 @@ function renderStudents(){
     <button data-bulk="clear">إلغاء التحديد</button>
   </div>
 
+  ${stView==='circles' ? studentsByCircleHtml(list) : `
+  <div class="card tbl-card">
+    <div class="tbl-top">
+      <div style="display:flex;gap:8px;align-items:center"><b style="font-weight:600;font-size:15px">${H(sFilters.track||'كل المسارات')}</b><span class="pill">${list.length} طالب</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill-btn ghost" id="stMoveSel">${ICON('swap')} ترحيل المحدد</button><button type="button" class="pill-btn ghost" id="stExport">${ICON('download')} تصدير</button></div>
+    </div>
+    ${list.length ? `<div class="tbl-scroll"><table class="st-table">
+      <thead><tr><th class="td-chk"><input type="checkbox" class="chk" id="stAll" aria-label="تحديد كل طلاب الصفحة" ${allSel?'checked':''}></th><th>الطالب</th><th>الحلقة وأيامها</th><th>المعلم</th><th>الأسبوع / اليوم</th><th>الحالة</th><th class="td-act"><span class="sr-only">إجراءات</span></th></tr></thead>
+      <tbody>${pageList.map(row).join('')}</tbody></table></div>
+    <div class="pager"><span class="muted tnum">عرض ${from+1}–${from+pageList.length} من ${list.length}</span>
+      <div style="display:flex;gap:8px"><button type="button" class="pill-btn ghost" id="stPrev" ${stPage<=1?'disabled':''}>السابق</button><button type="button" class="pill-btn ghost" id="stNext" ${stPage>=pages?'disabled':''}>التالي</button></div></div>`
+    : '<div class="empty">لا توجد نتائج مطابقة</div>'}
+  </div>`}`;
+}
+function studentsByCircleHtml(list){
+  return `
   ${trackDefs.map(t=>{
     const trackStudents = list.filter(s=>s.track===t.name);
     if(sFilters.track && sFilters.track!==t.name) return '';
@@ -5619,6 +5699,20 @@ function shellRefresh(view){
 }
 function shellAfterRender(view){
   if(view==='dashboard'){ const b=document.getElementById('dashAssign'); if(b) b.onclick = ()=>openTeacherBoardModal(); }
+  if(view==='students'){
+    document.querySelectorAll('[data-strack]').forEach(b=>b.onclick=()=>{ sFilters.track = b.dataset.strack; render('students'); });
+    document.querySelectorAll('[data-sview]').forEach(b=>b.onclick=()=>{ stView = b.dataset.sview; render('students'); });
+    const q = id=>document.getElementById(id);
+    if(q('stPrev')) q('stPrev').onclick = ()=>{ stPage--; render('students'); window.scrollTo({top:0}); };
+    if(q('stNext')) q('stNext').onclick = ()=>{ stPage++; render('students'); window.scrollTo({top:0}); };
+    if(q('stAll')) q('stAll').onclick = e=>{ const ids=[...document.querySelectorAll('.st-table [data-sel]')].map(x=>+x.dataset.sel); ids.forEach(id=> e.target.checked ? selected.add(id) : selected.delete(id)); render('students'); };
+    if(q('stMoveSel')) q('stMoveSel').onclick = ()=>{ if(!selected.size){ toast('حدّد الطلاب أولاً من مربعات الاختيار'); return; } openBulkTrackTransferModal([...selected], 'students'); };
+    if(q('stExport')) q('stExport').onclick = ()=>{
+      const all = students.filter(x=>!sFilters.track || x.track===sFilters.track);
+      exportReportExcel(`قائمة الطلاب — ${sFilters.track||'كل المسارات'}`, ['م','الاسم','الجوال','الجنسية','المسار','الحلقة','المعلم','الأسبوع','اليوم','الحالة'],
+        all.map((x,i)=>{ const c=circleOf(x.id); return [i+1, x.name, x.phone||'', x.nat||'', x.track, c?(c.id===0?'حلقة الاحتياط':circleShort(c)):'بلا حلقة', c&&hasTeacher(c)?c.teacher:'', x.week||'', parseDays(x.day).join(' / '), (statusMap[x.status]||{l:x.status}).l]; }));
+    };
+  }
   if(view==='settings') buildSettingsLayout();
 }
 /* الإعدادات: قائمة داخلية للأقسام */
@@ -6972,18 +7066,19 @@ const Sync = (()=>{
   async function idbDel(k){ const db=await idb(); return new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
 
   async function readRemotes(st, onlyChanged, includeMine){
-    const out = [];
-    for(const it of await st.list(FILE_PREFIX)){
-      if(!it.name.endsWith('.json') || (it.name===myFile() && !includeMine)) continue;
+    const items = (await st.list(FILE_PREFIX)).filter(it=>{
+      if(!it.name.endsWith('.json') || (it.name===myFile() && !includeMine)) return false;
       const c = remoteCache[it.name];
-      if(onlyChanged && c && c.lm===it.lm && c.size===it.size) continue;
+      return !(onlyChanged && c && c.lm===it.lm && c.size===it.size);
+    });
+    const res = await Promise.all(items.map(async it=>{
       try{
         const data = JSON.parse(await st.read(it.name));
-        if(!data || !data.known) continue;
-        out.push({name:it.name, lm:it.lm, size:it.size, data});
-      }catch(e){ if(e && e.needAuth) throw e; /* ملف لم تكتمل مزامنته بعد — نعيد المحاولة في الدورة التالية */ }
-    }
-    return out;
+        if(!data || !data.known) return null;
+        return {name:it.name, lm:it.lm, size:it.size, data};
+      }catch(e){ if(e && e.needAuth) throw e; return null; /* ملف لم تكتمل مزامنته بعد — نعيد المحاولة في الدورة التالية */ }
+    }));
+    return res.filter(Boolean);
   }
   function mergeKnown(rk){
     const adopted = [];
@@ -7284,11 +7379,15 @@ const Sync = (()=>{
     finally{ connecting = false; }
   }
   async function boot(){
+    // إذا كانت جلسة الدخول محفوظة نبدأ تحميل البيانات فوراً بالتوازي مع التحقق من العضوية
+    let pre = null;
+    if(APP_MODE!=='teacher' && TAuth.signedIn()) pre = connectCloud().then(()=>true, e=>e);
     try{ const nm = await tamkeenGate(bootBox); if(nm){ userName = nm; lsSet(LS_NAME, nm); } }
     catch(e){ bootBox(`<h3 style="margin:0 0 6px">تعذّر الدخول</h3><div class="muted" style="margin-bottom:12px">${H((e&&e.message)||String(e))}</div><button class="pill-btn gold" onclick="location.reload()">إعادة المحاولة</button>`); return; }
-    bootBox('<h3 style="margin:4px 0">جارٍ الاتصال…</h3><div class="muted">يتم تحميل البيانات المحفوظة</div>');
+    if(!pre || !booted) bootBox('<h3 style="margin:4px 0">جارٍ تحميل البيانات…</h3>');
     try{
-      await connectCloud();
+      const r = pre ? await pre : null;
+      if(r!==true) await connectCloud();
       bootDone(); render(START_VIEW());
       setStatus('syncing'); await cycle(true);
       try{ AutoBackup.onOpen(); }catch(e){ console.warn('autobackup', e); }
