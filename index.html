@@ -629,7 +629,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.6</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.7</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1036,6 +1036,7 @@ function renderDashboard(){
   const bar = (label, p, note)=>`<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-bottom:6px"><span>${label}</span><b class="tnum" style="font-weight:600">${p}٪</b></div><div class="progress"><i style="width:${Math.min(100,p)}%"></i></div>${note?`<div class="muted" style="font-size:12px;margin-top:4px">${note}</div>`:''}</div>`;
   const tagOf = t=>({add:['st-confirmed','إضافة'],edit:['st-new','تعديل'],delete:['st-apology','حذف'],week:['st-transfer','ترحيل'],transfer:['st-transfer','نقل'],wa:['st-noreply','واتساب'],backup:['st-noreply','نسخ احتياطي'],status:['st-new','حالة']})[t] || ['st-noreply','عملية'];
   return `
+  ${tomorrowCard()}
   ${workflowCard()}
   ${noTeacher?`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);border:1px solid var(--warn-bd);border-radius:10px;padding:12px 16px;margin-bottom:16px">
     <span style="width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none"></span>
@@ -2512,6 +2513,7 @@ function renderDistribution(){
   <div class="toolbar">
     <button class="pill-btn gold" id="openCircleBtn">+ فتح حلقة جديدة</button>
     <button class="pill-btn gold" id="distPlanBtn" type="button">${ICON('sparkle')} خطة توزيع ذكية</button>
+    <button class="pill-btn ghost" id="forecastBtn" type="button">${ICON('chart')} توقع الاحتياج</button>
     <button class="pill-btn ghost" id="migrateStudentsBtn">➜ ترحيل الطلاب حسب المسار</button>
     <button class="pill-btn ghost" id="distSwapTeachersBtn">⇄ نقل / تبديل المعلمين</button>
     <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="distmore">⋮ المزيد</button>
@@ -2559,7 +2561,7 @@ function circleRow(c, week){
     <td><div class="ct-title">${isReserve?'حلقة الاحتياط':`حلقة رقم ${circleNo(c)}`}</div>${c.conflict?'<span class="pill st-apology">غير معتمدة</span>':''}${isReserve?'<div class="muted" style="font-size:12px">احتياط البرنامج</div>':''}</td>
     <td>${isReserve?'<span class="muted">كل المسارات</span>':H(c.track)}</td>
     <td>${when}</td>
-    <td class="c-teacher">${isReserve?'<span class="muted">—</span>':(hasTeacher(c)?H(c.teacher):'<span class="pill st-apology">بدون معلم</span>')}</td>
+    <td class="c-teacher">${isReserve?'<span class="muted">—</span>':(hasTeacher(c)?H(c.teacher):'<span class="pill st-apology">بدون معلم</span>')+subPill(c)}</td>
     <td><span class="pill ${badClass} tnum">${load}/${cap===Infinity?'∞':cap}</span></td>
     <td>${isReserve?`<div class="muted" style="font-size:12px;margin-bottom:4px">المتوفر في الاحتياط حسب المسار:</div>${reserveAvailHtml(week)}`:''}${studs || `<span class="muted">${isReserve?'لا يوجد طلاب في الاحتياط':'لا يوجد طلاب لهذا الأسبوع'}</span>`}</td>
     <td><div class="ct-acts">
@@ -2567,6 +2569,7 @@ function circleRow(c, week){
       ${isReserve?'':`<button type="button" class="qbtn" data-linkteacher="${c.id}">ربط معلم</button>
       <div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ct${c.id}" aria-label="إجراءات أخرى للحلقة">⋮</button>
         <div class="ov-menu" id="ovmenu-ct${c.id}">
+          <button type="button" data-tabsent="${c.id}">🚑 غياب المعلم / بديل</button>
           <button type="button" data-swapteacher="${c.id}">⇄ تبديل المعلم</button>
           <button type="button" data-editcircle="${c.id}">✎ تعديل الحلقة</button>
           <div class="ov-sep"></div>
@@ -3044,7 +3047,8 @@ function renderTeachers(){
   return `
   <div class="toolbar">
     <div class="filter-chip ${teacherSubView==='directory'?'active':''}" data-tsub="directory">👨‍🏫 المعلمون (${teachers.filter(t=>t.role==='معلم'&&circlesOfTeacherName(t.name).length).length})</div>
-    <div class="filter-chip ${teacherSubView==='free'?'active':''}" data-tsub="free">⏳ بلا حلقات (${teachers.filter(t=>t.role==='معلم'&&!circlesOfTeacherName(t.name).length).length})</div>
+    <div class="filter-chip ${teacherSubView==='free'?'active':''}" data-tsub="free" title="هؤلاء هم معلمو الاحتياط ويُقترحون أولاً عند غياب معلم">🛟 الاحتياط / بلا حلقات (${teachers.filter(t=>t.role==='معلم'&&!circlesOfTeacherName(t.name).length).length})</div>
+    <div class="filter-chip" id="ijazahChip" style="cursor:pointer">🎓 مرشحو الإقراء (${ijazahCandidates().filter(e=>!e.teacher).length})</div>
     <div class="filter-chip ${teacherSubView==='staff'?'active':''}" data-tsub="staff">🗂 الإداريون</div>
     <div class="filter-chip ${teacherSubView==='attendance'?'active':''}" data-tsub="attendance">📋 التحضير</div>
     <div class="filter-chip ${teacherSubView==='pay'?'active':''}" data-tsub="pay">💰 الرواتب</div>
@@ -4785,6 +4789,7 @@ function generateReport(name){
   if(CL[name]) return CL[name]();
   if(ST[name]) return ST[name]();
   if(name===AGE_REP_NAME) return ageReport();
+  if(name===TPERF_NAME) return teacherPerfReport();
   const gradeRank = ['ممتاز','جيد جداً','جيد','مقبول','لم يحقق المطلوب'];
   const studentCols = ['الاسم','الجوال','الجنسية','المسار','الأسبوع','الحالة','الحلقة'];
   const studentRow = s=>{ const c=circleOf(s.id); return [s.name, s.phone||'—', s.nat||'—', s.track, s.week, statusMap[s.status]?statusMap[s.status].l:s.status, c?c.name:'—']; };
@@ -5207,7 +5212,7 @@ function renderReports(){
     {title:'تقارير الإسناد (الطالب · الحلقة · المعلم)', items:['بيان الطلاب: الجنسية والمسار ويوم السرد والحلقة والمعلم','جميع الطلاب — مرتّب حسب المسار','جميع الطلاب — مرتّب حسب الجنسية','كشف الحلقات: المعلم والطلاب','كشف الحلقات: المعلم والطلاب مع الدرجة','تقرير الحلقات والمعلمين والإسناد حسب يوم السرد (المؤكدون)']},
     {title:'تقارير الحلقات', items:['كشف الحلقة','كشف المعلم','كشف المشرف']},
     {title:'تقارير النتائج', items:['الناجحون','الراسبون','أعلى الدرجات','نسبة النجاح']},
-    {title:'التقارير الإحصائية', items:['عدد الطلاب والحلقات','نسبة الامتلاء','أكثر الجنسيات','أكثر المسارات','أكثر المعلمين نشاطاً','نسبة الاعتذار والحضور']},
+    {title:'التقارير الإحصائية', items:[TPERF_NAME,'عدد الطلاب والحلقات','نسبة الامتلاء','أكثر الجنسيات','أكثر المسارات','أكثر المعلمين نشاطاً','نسبة الاعتذار والحضور']},
     {title:'تقارير مخصّصة', items:['ملخص شامل (جنسيات، مسارات، تقديرات، غياب، إخفاق)','ملخص التقديرات فقط (بدون غائب أو إخفاق)','تقرير الأسابيع (الطلاب والمسار والتقديرات)','الجنسيات التي أكملت البرنامج كاملاً','الجنسيات حسب نتيجة التقييم','ملخص عام (معلمون، مشاركون، أيام، أسابيع، ساعات، إداريون، عمال)']},
   ];
   cats.push({title:'تقارير التحضير والرواتب', items:Object.keys(AT)});
@@ -5694,7 +5699,7 @@ function openWaModal(ids, title){
   document.getElementById('waClose').onclick = closeModal;
   if(single) document.getElementById('waSend').onclick = ()=>{
     const s = list[0]; if(!waPhone(s.phone)){ toast('لا يوجد رقم جوال لهذا الطالب'); return; }
-    window.open(link(s, txt()), '_blank', 'noopener'); markSent(s); closeModal();
+    window.open(link(s, waFill(txt(), s)), '_blank', 'noopener'); markSent(s); closeModal();
   };
   else {
     document.getElementById('waCopy').onclick = ()=>copyPhones(ids);
@@ -6091,7 +6096,9 @@ function shellRefresh(view){
 }
 let gformChecked = false;
 function shellAfterRender(view){
+  if(tomorrowToasted!==todayIso()){ tomorrowToasted = todayIso(); setTimeout(()=>{ try{ const d = tomorrowIso(); if(programDays.length && !programDays.includes(d)) return; const n = narratorsOn(d).filter(x=>!(x.waSent && x.waSent.reminder && Date.now()-x.waSent.reminder < 36*3600e3)).length; if(n) toast(`🔔 غداً ${dayLabel(d)}: ${n} طالب لم يصلهم تذكير — من لوحة التحكم «إرسال التذكير للجميع»`); }catch(e){} }, 2500); }
   if(!gformChecked && branding.gformAuto && branding.gformUrl){ gformChecked = true; setTimeout(()=>gformPull(true), 4000); }
+  if(view==='dashboard') bindTomorrow();
   if(view==='dashboard'){ const b=document.getElementById('dashAssign'); if(b) b.onclick = ()=>openTeacherBoardModal(); const ar=document.getElementById('dashAgeRep'); if(ar) ar.onclick = ()=>openReportModal(AGE_REP_NAME); }
   if(view==='students'){
     document.querySelectorAll('[data-strack]').forEach(b=>b.onclick=()=>{ sFilters.track = b.dataset.strack; render('students'); });
@@ -7100,6 +7107,189 @@ function openDistPlanModal(week){
   };
 }
 
+/* ===== أدوات تاريخ مشتركة ===== */
+const isoDay = d=>{ const p = n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+const todayIso = ()=> isoDay(new Date());
+const tomorrowIso = ()=>{ const d = new Date(); d.setDate(d.getDate()+1); return isoDay(d); };
+const teacherByName = n=> teachers.find(t=>t.name===n);
+
+/* ===== (8) غياب المعلم: تسكين معلم احتياط مكانه ===== */
+const isReserveTeacher = t=> t.role==='معلم' && (t.reserve || !circlesOfTeacherName(t.name).filter(c=>c.id!==0).length);
+function subOn(c, date){ return (c.subs||[]).find(x=>x.date===date); }
+function subPill(c){ const t = todayIso(); const up = (c.subs||[]).filter(x=>!x.date || x.date>=t).sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0]; return up ? `<div style="margin-top:3px"><span class="pill st-new" title="غياب ${H(up.absent)}">بديل ${up.date?H(dayLabel(up.date)):''}: ${H(up.sub)}</span></div>` : ''; }
+function substituteCandidates(c, date){
+  const cd = circleDays(c), dn = date ? dowName(date) : null, wk = date ? weekOf(date) : null;
+  const busy = new Set(circles.filter(x=>x.id!==c.id && x.id!==0).filter(x=>{ if(dn) return circleDays(x).includes(dn) || (subOn(x,date)||{}).sub; return daysOverlap(circleDays(x), cd); }).map(x=> date && subOn(x,date) ? subOn(x,date).sub : x.teacher));
+  return teachers.filter(t=>t.role==='معلم' && t.name!==c.teacher).map(t=>{
+    const td = teacherDays(t), tw = teacherWeeks(t);
+    const dayOk = dn ? (!td.length || td.includes(dn)) : (!td.length || !cd.length || cd.every(d=>td.includes(d)));
+    const weekOk = !wk || !tw.length || tw.includes(wk);
+    const free = !busy.has(t.name);
+    const kind = t.reserve ? 'معلم احتياط' : isReserveTeacher(t) ? 'بلا حلقة' : 'لديه حلقة في يوم آخر';
+    const score = (t.reserve?0:isReserveTeacher(t)?10:30) + (dayOk?0:100) + (weekOk?0:100) + (free?0:1000) + circlesOfTeacherName(t.name).length;
+    return {t, dayOk, weekOk, free, kind, score};
+  }).sort((a,b)=>a.score-b.score);
+}
+function openTeacherAbsentModal(cid){
+  const c = circles.find(x=>x.id===cid); if(!c) return;
+  const days = programDays.filter(d=>!circleDays(c).length || circleDays(c).includes(dowName(d))).sort();
+  const t0 = todayIso(); const def = days.find(d=>d>=t0) || days[days.length-1] || '';
+  const draw = (date, mode)=>{
+    const cands = substituteCandidates(c, date), ok = cands.filter(x=>x.free && x.dayOk && x.weekOk);
+    const ids = c.assigned.filter(id=>{ const st = students.find(y=>y.id===id); return st && (!date || st.week===weekOf(date)); });
+    const sameTrack = circles.filter(x=>x.id!==0 && x.id!==c.id && x.track===c.track && (!date || circleDays(x).includes(dowName(date))));
+    const seats = sameTrack.reduce((a,x)=>a+Math.max(0, circleCapacity(x)-circleLoad(x, date?weekOf(date):undefined)),0);
+    openModal(`غياب معلم — ${H(circleShort(c))}`, `
+      <div class="note-box" style="margin-bottom:10px">المعلم الحالي: <b>${H(hasTeacher(c)?c.teacher:'— بدون معلم')}</b> · أيام الحلقة: ${H(circleDayText(c))} · الطلاب: ${ids.length}</div>
+      <div class="field-row">
+        <div class="field"><label>يوم الغياب</label><select id="taDate"><option value="">— بدون تاريخ محدد —</option>${days.map(d=>`<option value="${d}" ${d===date?'selected':''}>${H(dayLabel(d))} · أسبوع ${H(weekOf(d))}</option>`).join('')}</select></div>
+        <div class="field"><label>نوع التسكين</label><select id="taMode"><option value="temp" ${mode==='temp'?'selected':''}>بديل مؤقت لهذا اليوم فقط</option><option value="perm" ${mode==='perm'?'selected':''}>استبدال دائم للحلقة</option></select></div>
+        <div class="field"><label>تسجيل المعلم الغائب في التحضير</label><select id="taAbs"><option value="e">غائب بعذر</option><option value="a">غائب</option><option value="">لا تسجّل</option></select></div>
+      </div>
+      <h4 style="margin:6px 0">المعلمون المقترحون (${ok.length} متاح)</h4>
+      <p class="muted" style="margin:0 0 6px;font-size:12.5px">الترتيب: معلمو الاحتياط أولاً، ثم من ليست لهم حلقة، ثم من لهم حلقات في أيام أخرى. ومن عنده حلقة في نفس اليوم لا يُقترح.</p>
+      <div style="max-height:36vh;overflow:auto"><table class="dq-table"><thead><tr><th>المعلم</th><th>النوع</th><th>الأيام المتاحة</th><th>الحالة</th><th></th></tr></thead><tbody>
+      ${cands.slice(0,30).map(x=>{ const bad = !x.free?'مشغول في حلقة أخرى بنفس اليوم':!x.dayOk?'غير متاح في هذا اليوم':!x.weekOk?'غير متاح في هذا الأسبوع':''; return `<tr style="${bad?'opacity:.5':''}"><td><b>${H(x.t.name)}</b><div class="muted tnum" style="font-size:12px">${H(x.t.phone||'')}</div></td>
+        <td><span class="pill ${x.kind==='معلم احتياط'?'st-confirmed':x.kind==='بلا حلقة'?'st-new':''}">${x.kind}</span></td><td style="font-size:12px">${H(daysLabel(teacherDays(x.t)))}</td>
+        <td style="font-size:12px">${bad||'<span style="color:var(--ok)">متاح ✓</span>'}</td><td>${bad?'':`<button type="button" class="qbtn" data-tasub="${H(x.t.name)}">تسكينه مكانه</button>`}</td></tr>`; }).join('') || '<tr><td colspan="5"><div class="empty">لا يوجد معلمون</div></td></tr>'}
+      </tbody></table></div>
+      ${!ok.length?`<div class="note-box" style="margin-top:10px;background:var(--warn-bg);border-color:var(--warn-bd)"><b>لا يوجد معلم متاح.</b> حلقات المسار نفسه في هذا اليوم: ${sameTrack.length}، والمقاعد الشاغرة فيها: <b>${seats}</b>${seats>=ids.length&&ids.length?` — تكفي لدمج طلاب الحلقة. <button type="button" class="qbtn" id="taMerge">دمج الطلاب في حلقات المسار</button>`:' — لا تكفي للدمج؛ أضف معلم احتياط من صفحة المدرّسين.'}</div>`:''}`,
+      `<button class="pill-btn ghost" type="button" id="taNo">إغلاق</button>`, 900);
+    document.getElementById('taNo').onclick = ()=>{ closeModal(); render(currentView); };
+    document.getElementById('taDate').onchange = e=>draw(e.target.value, document.getElementById('taMode').value);
+    document.getElementById('taMode').onchange = e=>draw(document.getElementById('taDate').value, e.target.value);
+    document.querySelectorAll('[data-tasub]').forEach(b=>b.onclick = ()=>{
+      if(!perm.moveTeachers && !perm.editCircles){ toast('لا تملك صلاحية تعديل المعلمين'); return; }
+      const name = b.dataset.tasub, absV = document.getElementById('taAbs').value, absent = c.teacher; const at = teacherByName(absent), nt = teacherByName(name);
+      if(document.getElementById('taMode').value==='perm' || !date){
+        c.teacher = name; c.conflict = false; logActivity('teacher', null, `استبدال دائم في ${circleShort(c)}: ${absent} ← ${name}`);
+        toast(`أصبح «${name}» معلم ${circleShort(c)}`);
+      } else {
+        c.subs = (c.subs||[]).filter(x=>x.date!==date).concat({date, sub:name, absent, at:Date.now(), by:currentUser()});
+        if(at && absV) setAtt(at.id, date, 0, absV); if(nt) setAtt(nt.id, date, 0, 'p');
+        logActivity('teacher', null, `بديل مؤقت يوم ${dayLabel(date)} في ${circleShort(c)}: ${name} بدلاً من ${absent}`);
+        toast(`سُكّن «${name}» مكان «${absent}» يوم ${dayLabel(date)}`);
+      }
+      if(ids.length){
+        openModal('إبلاغ الطلاب؟', `<p>هل تريد إرسال رسالة لطلاب الحلقة (${ids.length}) بأن السرد سيكون مع <b>${H(name)}</b>${date?' يوم '+H(dayLabel(date)):''}؟</p>`, `<button class="pill-btn ghost" type="button" id="taNoMsg">لا</button><button class="pill-btn gold" type="button" id="taMsg">${ICON('wa')} نعم، إرسال</button>`);
+        document.getElementById('taNoMsg').onclick = ()=>{ closeModal(); render(currentView); };
+        document.getElementById('taMsg').onclick = ()=>{ openWaModal(ids, 'إبلاغ الطلاب بالمعلم البديل'); const ta = document.getElementById('waText'); ta.value = `السلام عليكم {الاسم}،\nنفيدكم أن سرد حلقتكم${date?' يوم '+dayLabel(date):''} سيكون بإذن الله مع ${name}${absent&&!absent.includes('بدون')?' بدلاً من '+absent:''}.\nنسأل الله لكم التوفيق.`; ta.dispatchEvent(new Event('input')); };
+      } else { closeModal(); render(currentView); }
+    });
+    const mg = document.getElementById('taMerge'); if(mg) mg.onclick = ()=>{
+      let moved = 0; ids.forEach(id=>{ const st = students.find(y=>y.id===id); const tgt = sameTrack.filter(x=>circleLoad(x, st.week) < circleCapacity(x)).sort((a,b)=>circleLoad(a,st.week)-circleLoad(b,st.week))[0]; if(!tgt) return; c.assigned = c.assigned.filter(i=>i!==id); tgt.assigned.push(id); logActivity('transfer', st, `دمج بسبب غياب المعلم: ${circleShort(c)} → ${circleShort(tgt)}`); moved++; });
+      closeModal(); toast(`دُمج ${moved} طالب في حلقات المسار`); render(currentView);
+    };
+  };
+  draw(def, 'temp');
+}
+
+/* ===== (1) مرشحو الإقراء ===== */
+const isFullTrack = t=> categoryOf(t)==='قرآن كامل' || trackIdx(t)===0;
+function ijazahCandidates(){
+  const map = new Map();
+  const key = (ph, nm)=> normPhone(ph).length>=8 ? 'p'+normPhone(ph) : 'n'+normAr(nm);
+  const add = (o)=>{ const k = key(o.phone, o.name); const e = map.get(k) || Object.assign({programs:[]}, o); e.programs.push(o.program+' ('+o.grade+')'); if(!e.phone && o.phone) e.phone = o.phone; map.set(k, e); };
+  students.filter(x=>x.status==='done' && certEligible(x) && /ممتاز/.test(x.grade||'') && isFullTrack(x.track)).forEach(x=>add({name:x.name, phone:x.phone, nat:x.nat, nid:x.nationalId, program:brandProgramName(), grade:x.grade}));
+  pastRecords.filter(r=>r.kind!=='teacher' && /ممتاز/.test(r.grade||'') && isFullTrack(r.track)).forEach(r=>add({name:r.name, phone:r.phone, nat:r.nat, nid:r.nid, program:r.program||'نسخة سابقة', grade:r.grade}));
+  return [...map.values()].map(e=>Object.assign(e, {teacher: teachers.find(t=>(normPhone(t.phone).length>=8 && normPhone(t.phone)===normPhone(e.phone)) || normAr(t.name)===normAr(e.name))}));
+}
+function openIjazahModal(){
+  const list = ijazahCandidates();
+  openModal(`مرشحو الإقراء (${list.length})`, `
+    <p class="muted" style="margin-top:0">من أتمّوا سرد <b>القرآن الكريم كاملاً بتقدير ممتاز</b> في هذه النسخة أو في النسخ السابقة. يمكن الاستعانة بهم معلمين أو مسمّعين احتياطاً في النسخ القادمة.</p>
+    ${list.length?`<div style="max-height:56vh;overflow:auto"><table class="dq-table"><thead><tr><th>الاسم</th><th>الجوال</th><th>الجنسية</th><th>النسخ</th><th></th></tr></thead><tbody>
+    ${list.map((e,i)=>`<tr><td><b>${H(e.name)}</b></td><td class="tnum">${H(e.phone||'—')}</td><td>${H(e.nat||'—')}</td><td style="font-size:12px">${e.programs.map(H).join('<br>')}</td>
+      <td style="white-space:nowrap">${e.teacher?`<span class="pill st-confirmed">${e.teacher.reserve?'معلم احتياط':'ضمن المعلمين'}</span>`:`<button type="button" class="qbtn" data-ijadd="${i}">إضافة كمعلم احتياط</button>`}
+      ${waPhone(e.phone)?` <a class="qa wa" target="_blank" rel="noopener" href="https://wa.me/${waPhone(e.phone)}?text=${encodeURIComponent(`السلام عليكم ${e.name}،\nبارك الله فيك على إتمامك سرد القرآن الكريم كاملاً بتقدير ممتاز في ${brandProgramName()}.\nنرغب في الاستعانة بك معلماً/مسمّعاً في النسخ القادمة بإذن الله، فهل يناسبك ذلك؟`)}">${ICON('wa')} دعوة</a>`:''}</td></tr>`).join('')}
+    </tbody></table></div>`:'<div class="empty" style="padding:24px">لا يوجد مرشحون بعد — يظهر هنا من يُتمّ القرآن كاملاً بتقدير ممتاز</div>'}`,
+    `<button class="pill-btn ghost" type="button" id="ijClose">إغلاق</button>`, 900);
+  document.getElementById('ijClose').onclick = ()=>{ closeModal(); render(currentView); };
+  document.querySelectorAll('[data-ijadd]').forEach(b=>b.onclick = ()=>{
+    const e = list[+b.dataset.ijadd]; const t = {id:genId(teachers), name:e.name, nat:e.nat||'', phone:e.phone||'', pid:e.nid||'', role:'معلم', reserve:true, fromIjazah:true, days:[], weeks:[], perms:[]};
+    teachers.push(t); logActivity('teacher', null, `إضافة «${e.name}» معلم احتياط من مرشحي الإقراء`); toast(`أُضيف «${e.name}» معلم احتياط`); openIjazahModal();
+  });
+}
+
+/* ===== (2) تقرير أداء المعلمين ===== */
+const TPERF_NAME = 'أداء المعلمين';
+const GRADE_PTS = {'ممتاز':4,'جيد جداً':3,'جيد':2,'مقبول':1};
+function teacherPerfReport(){
+  const stat = list=>{ const done = list.filter(x=>x.status==='done'), ns = list.filter(x=>x.status==='noshow'), pass = done.filter(certEligible), g = done.map(x=>GRADE_PTS[x.grade]).filter(v=>v);
+    return {n:list.length, done:done.length, ns:ns.length, pass:pass.length, passP: done.length?Math.round(pass.length/done.length*100):null, attP:(done.length+ns.length)?Math.round(done.length/(done.length+ns.length)*100):null, avg: g.length?(g.reduce((a,b)=>a+b,0)/g.length):null}; };
+  const lbl = v=> v===null?'—':v>=3.5?'ممتاز':v>=2.5?'جيد جداً':v>=1.5?'جيد':'مقبول';
+  const all = stat(students.filter(x=>{ const c = circleOf(x.id); return c && c.id!==0; }));
+  const rows = teachers.filter(t=>t.role==='معلم').map(t=>{
+    const cs = circlesOfTeacherName(t.name).filter(c=>c.id!==0); const st = stat(cs.flatMap(c=>c.assigned).map(id=>students.find(x=>x.id===id)).filter(Boolean));
+    const days = recordedDays(); const pres = days.filter(d=>dayStatus(t.id,d)==='present').length, abs = days.filter(d=>['absent','excused'].includes(dayStatus(t.id,d))).length;
+    const subsAbs = circles.reduce((a,c)=>a+(c.subs||[]).filter(x=>x.absent===t.name).length,0), subsDid = circles.reduce((a,c)=>a+(c.subs||[]).filter(x=>x.sub===t.name).length,0);
+    const cmp = (st.passP===null||all.passP===null)?'—':st.passP>=all.passP?`أعلى بـ ${st.passP-all.passP}٪`:`أقل بـ ${all.passP-st.passP}٪`;
+    return [t.name, cs.length, st.n, st.done, st.pass, st.passP===null?'—':st.passP+'٪', cmp, st.avg===null?'—':lbl(st.avg)+' ('+st.avg.toFixed(2)+')', st.attP===null?'—':st.attP+'٪', pres+' / '+abs, subsAbs, subsDid];
+  }).filter(r=>r[1]||r[10]||r[11]).sort((a,b)=>(parseInt(b[5])||0)-(parseInt(a[5])||0));
+  rows.push(['متوسط البرنامج', circles.filter(c=>c.id!==0&&hasTeacher(c)).length, all.n, all.done, all.pass, all.passP===null?'—':all.passP+'٪', '—', all.avg===null?'—':lbl(all.avg)+' ('+all.avg.toFixed(2)+')', all.attP===null?'—':all.attP+'٪', '—', '—', '—']);
+  return {title:TPERF_NAME, columns:['المعلم','الحلقات','الطلاب','أتمّوا السرد','اجتازوا','نسبة الاجتياز','مقارنة بالبرنامج','متوسط التقدير','حضور الطلاب','حضوره / غيابه (أيام)','غاب وسُكّن بديل','سُكّن بديلاً'], rows};
+}
+
+/* ===== (3) توقع الاحتياج من الحلقات والمعلمين ===== */
+function forecastNeeds(){
+  const pend = ['new','noreply'], conf = ['confirmed','distributed','awaiting-distribution','reserve-c','done','noshow'], neg = ['apology','excluded'];
+  const rateOf = list=>{ const c = list.filter(x=>conf.includes(x.status)).length, a = list.filter(x=>neg.includes(x.status)).length; return (c+a)>=8 ? c/(c+a) : null; };
+  const global = rateOf(students) ?? 0.7;
+  const groups = {};
+  students.filter(x=>!x.blocked && ![...neg].includes(x.status)).forEach(x=>{ const d = parseDays(x.day)[0] || '—'; const k = x.track+'|'+d; (groups[k] = groups[k]||[]).push(x); });
+  return Object.entries(groups).map(([k, list])=>{
+    const [track, day] = k.split('|'); const r = rateOf(students.filter(x=>x.track===track)) ?? global;
+    const firm = list.filter(x=>conf.includes(x.status)).length, pending = list.filter(x=>pend.includes(x.status)).length, reserve = list.filter(x=>x.status==='reserve').length;
+    const expected = Math.round(firm + pending*r);
+    const cap = Math.max(1, trackCap(track)); const need = Math.ceil(expected/cap);
+    const have = circles.filter(c=>c.id!==0 && !c.conflict && c.track===track && (day==='—' || circleDays(c).includes(day)));
+    return {track, day, firm, pending, reserve, rate:Math.round(r*100), expected, need, have:have.length, withT:have.filter(hasTeacher).length};
+  }).filter(f=>f.expected||f.have).sort((a,b)=> trackIdx(a.track)-trackIdx(b.track) || String(a.day).localeCompare(String(b.day)));
+}
+function openForecastModal(){
+  const F = forecastNeeds(); const short = F.filter(f=>f.need>f.have), tShort = F.reduce((a,f)=>a+Math.max(0, f.need-f.withT),0);
+  const freeT = teachers.filter(isReserveTeacher).length;
+  openModal('توقع الاحتياج من الحلقات والمعلمين', `
+    <p class="muted" style="margin-top:0">العدد المتوقع = المؤكدون + (من لم يُتواصل معهم أو لم يردوا × نسبة التأكيد في مسارهم). تُحسب النسبة من حالات هذه النسخة، وإذا كانت الحالات قليلة يُعتمد المتوسط العام.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="pill ${short.length?'st-apology':'st-confirmed'}">${short.length?`ينقص ${short.reduce((a,f)=>a+f.need-f.have,0)} حلقة`:'الحلقات كافية ✓'}</span><span class="pill ${tShort>freeT?'st-apology':'st-confirmed'}">معلمون مطلوبون: ${tShort} · المتاح بلا حلقة: ${freeT}</span></div>
+    <div style="max-height:50vh;overflow:auto"><table class="dq-table"><thead><tr><th>المسار</th><th>اليوم</th><th>مؤكدون</th><th>بانتظار الرد</th><th>نسبة التأكيد</th><th>المتوقع</th><th>حلقات مطلوبة</th><th>الموجودة</th><th>بمعلم</th></tr></thead><tbody>
+    ${F.map(f=>`<tr><td>${H(f.track)}</td><td>${H(f.day)}</td><td class="tnum">${f.firm}</td><td class="tnum">${f.pending}</td><td class="tnum">${f.rate}٪</td><td class="tnum"><b>${f.expected}</b></td><td class="tnum">${f.need}</td>
+      <td class="tnum" style="${f.have<f.need?'color:var(--err);font-weight:600':''}">${f.have}${f.have<f.need?` (−${f.need-f.have})`:''}</td><td class="tnum" style="${f.withT<f.need?'color:var(--warn)':''}">${f.withT}</td></tr>`).join('')}
+    </tbody></table></div>`,
+    `<button class="pill-btn ghost" type="button" id="fcNo">إغلاق</button>${short.length?`<button class="pill-btn gold" type="button" id="fcOpen">فتح الحلقات الناقصة (${short.reduce((a,f)=>a+f.need-f.have,0)})</button>`:''}`, 960);
+  document.getElementById('fcNo').onclick = closeModal;
+  const fo = document.getElementById('fcOpen'); if(fo) fo.onclick = ()=>{
+    if(!perm.editCircles){ toast('لا تملك صلاحية تعديل الحلقات'); return; }
+    let k = 0; short.forEach(f=>{ for(let i=0;i<f.need-f.have;i++){ const nc = {id:genId(circles), no:nextCircleNo(), name:'', track:f.track, teacher:'— بدون معلم', sup:'—', days:f.day==='—'?'—':f.day, assigned:[], conflict:false}; nc.name = circleBaseName(nc); circles.push(nc); k++; } });
+    logActivity('circle', null, `فتح ${k} حلقة حسب توقع الاحتياج`); closeModal(); toast(`تم فتح ${k} حلقة — استخدم «خطة توزيع ذكية» لإسناد المعلمين والطلاب`); render('distribution');
+  };
+}
+
+/* ===== (5) تنبيه قبل الموعد بيوم ===== */
+function narratorsOn(date){
+  const dn = dowName(date), wk = weekOf(date);
+  return students.filter(x=>['confirmed','distributed'].includes(x.status) && !x.blocked && x.week===wk && (()=>{ const c = circleOf(x.id); const cd = c && c.id!==0 ? circleDays(c) : []; return cd.length ? cd.includes(dn) : parseDays(x.day).includes(dn); })());
+}
+function tomorrowCard(){
+  const d = tomorrowIso(); if(programDays.length && !programDays.includes(d)) return '';
+  const list = narratorsOn(d); if(!list.length) return '';
+  const sent = list.filter(x=>x.waSent && x.waSent.reminder && Date.now()-x.waSent.reminder < 36*3600e3).length;
+  const cs = [...new Set(list.map(x=>circleOf(x.id)).filter(c=>c && c.id!==0))];
+  const noT = cs.filter(c=>!hasTeacher(c) && !subOn(c,d));
+  return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--info-bg,#EFF8FF);border:1px solid var(--info-bd,#B2DDFF);border-radius:10px;padding:12px 16px;margin-bottom:16px">
+    <span style="font-size:20px">🔔</span>
+    <div style="flex:1;min-width:200px"><b style="font-weight:600">غداً ${H(dayLabel(d))}: ${list.length} طالب لديهم سرد في ${cs.length} حلقة</b>
+      <div class="muted">أُرسل التذكير إلى ${sent} من ${list.length}${noT.length?` · <span style="color:var(--err)">${noT.length} حلقة بلا معلم غداً</span>`:''}</div></div>
+    ${sent<list.length?`<button type="button" class="pill-btn gold" id="tmrRemind">${ICON('wa')} إرسال التذكير للجميع</button>`:'<span class="pill st-confirmed">أُرسل التذكير للجميع ✓</span>'}
+    ${noT.length?`<button type="button" class="pill-btn ghost" id="tmrNoT">معالجة الحلقات بلا معلم</button>`:''}
+  </div>`;
+}
+function bindTomorrow(){
+  const b = document.getElementById('tmrRemind'); if(b) b.onclick = ()=>{ const ids = narratorsOn(tomorrowIso()).map(x=>x.id); openWaModal(ids, `تذكير سرد الغد — ${ids.length} طالب`); const sel = document.getElementById('waTpl'); if(sel && waTemplates.reminder){ sel.value = 'reminder'; sel.onchange(); } };
+  const n = document.getElementById('tmrNoT'); if(n) n.onclick = ()=>{ const d = tomorrowIso(); const c = [...new Set(narratorsOn(d).map(x=>circleOf(x.id)).filter(c=>c && c.id!==0 && !hasTeacher(c) && !subOn(c,d)))][0]; if(c) openTeacherAbsentModal(c.id); };
+}
+let tomorrowToasted = '';
+
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
 let currentView = 'dashboard';
 let reportsTab = 'reports';
@@ -7221,6 +7411,8 @@ function bind(view){
     document.getElementById('distWeekSel').onchange = e=>{ distWeek = e.target.value; render('distribution'); };
     document.getElementById('openCircleBtn').onclick = openOpenCircleModal;
     document.getElementById('distPlanBtn').onclick = ()=>openDistPlanModal(distWeek);
+    document.getElementById('forecastBtn').onclick = openForecastModal;
+    document.querySelectorAll('[data-tabsent]').forEach(b=>b.onclick = ()=>openTeacherAbsentModal(+b.dataset.tabsent));
     document.getElementById('migrateStudentsBtn').onclick = ()=>{
       const {moved, waiting, toReserve, reserveMoved} = migrateConfirmedToCircles(distWeek);
       if(!moved && !waiting && !toReserve && !reserveMoved){ toast(`لا يوجد طلاب بانتظار الترحيل في أسبوع «${distWeek}» حالياً`); return; }
@@ -7319,6 +7511,7 @@ function bind(view){
 
   if(view==='teachers'){
     document.querySelectorAll('[data-tsub]').forEach(b=>b.onclick=()=>{ teacherSubView = b.dataset.tsub; render('teachers'); });
+    const ij = document.getElementById('ijazahChip'); if(ij) ij.onclick = openIjazahModal;
     if(teacherSubView==='directory' || teacherSubView==='staff' || teacherSubView==='free'){
       const on = (id,ev,fn)=>{ const el=document.getElementById(id); if(el) el[ev]=fn; };
       on('migrateTeachersBtn','onclick',openMigrateTeachersModal);
