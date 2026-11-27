@@ -624,7 +624,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.0</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.1</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -948,6 +948,10 @@ let pastRecords = [];
 let pastVer = 0;
 let pastFlags = ['تغيّب عن السرد','بلوك','لا يرد على الاتصال','أخذ موعداً ولم يحضر ولم يستأذن','انسحب من البرنامج','اعتذر بعد التأكيد','ملتزم ومتميز'];
 let closedEditions = [];
+/* ترقيم الشهادات: {السنة} {البرنامج} {المسار} {الرقم} */
+let certSerial = {pattern:'{السنة}-{الرقم}', start:1, pad:3, next:1, year:'', perTrack:false, counters:{}};
+/* قواعد المشاركين السابقين عند التسجيل في النسخة الجديدة */
+let pastRules = {passed:'none', medium:'warn', weak:'postpone', auto:false};
 let programs = [
   {name:'برنامج الصيف القرآني 1447', status:'مفتوح', weeks:8, students:212, circles:14, fill:78},
   {name:'برنامج الإجازة المتوسطة', status:'مغلق', weeks:3, students:95, circles:6, fill:100},
@@ -1913,7 +1917,7 @@ function renderStudents(){
     const teacherCell = c && c.id!==0 ? (hasTeacher(c) ? H(c.teacher) : '<span class="pill st-apology">بلا معلم</span>') : '<span class="muted">—</span>';
     return `<tr class="${sel?'row-sel':''}">
       <td class="td-chk"><input type="checkbox" class="chk" data-sel="${s.id}" aria-label="تحديد ${H(s.name)}" ${sel?'checked':''}></td>
-      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${H(s.track)}${s.nat?' · '+H(s.nat):''}</div>${pastBadge(s)?`<div style="margin-top:3px">${pastBadge(s)}</div>`:''}</div></div></td>
+      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${H(s.track)}${s.nat?' · '+H(s.nat):''}</div>${pastBadge(s)||pastRuleBadge(s)?`<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</div>`:''}</div></div></td>
       <td class="tnum nowrap" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td>
       <td>${circleCell}</td>
       <td class="c-teacher">${teacherCell}</td>
@@ -3513,7 +3517,7 @@ function compactRow(s, kind, cardFn){
   const sel = kind==='c' ? coordSelected.has(s.id) : selected.has(s.id);
   return `<div class="crow ${open?'open':''}" data-expand="${s.id}">
     <input type="checkbox" class="chk" aria-label="تحديد ${H(s.name)}" ${kind==='c'?'data-cosel':'data-sel'}="${s.id}" ${sel?'checked':''}>
-    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}</span>${pastBadge(s)?`<span style="margin-top:2px">${pastBadge(s)}</span>`:''}</span></div>
+    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}</span>${pastBadge(s)||pastRuleBadge(s)?`<span style="margin-top:2px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</span>`:''}</span></div>
     <div class="cc c-track"><span>${s.track}</span>${c&&c.id?`<span class="muted" style="font-size:12px;width:100%">${circleShort(c)}</span>`:''}</div>
     <div class="cc c-week">${wkChip(s.week)}</div>
     <div class="cc c-day">${dayChip(s.day)}${s.dayPinned?'<span class="pill st-new" title="يوم مثبّت">📌</span>':''}</div>
@@ -3894,6 +3898,7 @@ const defaultCertTemplate = ()=>({
     mid:    {label:'نص المسار',      text:'لإتمامه مسار «{المسار}» بتقدير',               x:50,y:65,size:16,color:'#555555',bold:false,show:true},
     grade:  {label:'التقدير',        text:'{التقدير}',                                    x:50,y:75,size:26,color:'#8A6111',bold:true, show:true},
     issued: {label:'حررت بتاريخ',   text:'حررت بتاريخ: {الهجري} — الموافق: {الميلادي} م', x:50,y:84,size:14,color:'#555555',bold:false,show:true},
+    serial: {label:'رقم الشهادة',    text:'رقم الشهادة: {رقم_الشهادة}',                  x:14,y:8, size:13,color:'#555555',bold:true, show:true},
     footer: {label:'السطر السفلي',   text:'الجنسية: {الجنسية} — الأسبوع: {الأسبوع} — تاريخ الإصدار: {التاريخ}', x:50,y:90,size:12,color:'#888888',bold:false,show:true}
   }
 });
@@ -3902,7 +3907,7 @@ const certFill = (txt, s, tpl)=>{
   tpl = tpl || certTemplate;
   const iso = tpl.issuedGreg || new Date().toISOString().slice(0,10);
   const prog = (programs.find(p=>p.status==='مفتوح')||{}).name || 'برنامج تحفيظ القرآن الكريم';
-  const map = {'الاسم':s.name,'المسار':s.track,'التقدير':s.grade||'—','الجنسية':s.nat||'—','الأسبوع':s.week||'—','التاريخ':new Date().toLocaleDateString('ar'),'البرنامج':prog,'الهجري':(tpl.issuedHijri||fmtHijri(iso)),'الميلادي':fmtGreg(iso).replace(/\s*م$/,'')};
+  const map = {'رقم_الشهادة':certNoOf(s)||'—', 'الاسم':s.name,'المسار':s.track,'التقدير':s.grade||'—','الجنسية':s.nat||'—','الأسبوع':s.week||'—','التاريخ':new Date().toLocaleDateString('ar'),'البرنامج':prog,'الهجري':(tpl.issuedHijri||fmtHijri(iso)),'الميلادي':fmtGreg(iso).replace(/\s*م$/,'')};
   return String(txt).replace(/\{([^}]+)\}/g,(m,k)=> k in map ? map[k] : m);
 };
 const escH = t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -3926,7 +3931,7 @@ function readImageFile(file, maxW, asPng){
   });
 }
 async function openCertificatePreview(s){
-  await ensureQRs([s]);
+  assignCertNumbers([s]); await ensureQRs([s]);
   const body = `<div style="overflow:auto"><div style="zoom:.62">${certificateCardHtml(s)}</div></div>`;
   openModal(`معاينة شهادة — ${s.name}`, body, `<button class="pill-btn ghost" id="cpClose" type="button">إغلاق</button><button class="pill-btn ghost" id="cpPdf" type="button">⇩ PDF</button><button class="pill-btn gold" id="cpPrint" type="button">🖨 طباعة</button>`);
   document.getElementById('cpClose').onclick = closeModal;
@@ -3934,7 +3939,7 @@ async function openCertificatePreview(s){
   document.getElementById('cpPdf').onclick = ()=>downloadCertPdfs([s],'combined');
 }
 async function printCertificates(list){
-  list = list.filter(certEligible);
+  list = list.filter(certEligible); assignCertNumbers(list);
   if(!list.length){ toast('لا توجد شهادات صالحة للطباعة — من لم يحقق المطلوب لا تصدر له شهادة'); return; }
   const w0 = window.open('', '_blank');
   if(w0) w0.document.write('<p style="font-family:sans-serif;text-align:center;margin-top:60px">جارٍ تجهيز الشهادات…</p>');
@@ -3986,7 +3991,7 @@ async function certToCanvas(s){
 function newCertPdf(){ const {jsPDF} = window.jspdf; return new jsPDF({orientation:'landscape', unit:'px', format:[CERT_W,CERT_H], compress:true}); }
 // mode: combined | separate | zip
 async function downloadCertPdfs(list, mode){
-  list = list.filter(certEligible);
+  list = list.filter(certEligible); assignCertNumbers(list);
   if(!list.length){ toast('لا توجد شهادات صالحة — من لم يحقق المطلوب لا تصدر له شهادة'); return; }
   toast(`جارٍ تجهيز ${list.length} شهادة PDF…`);
   try{
@@ -4155,6 +4160,7 @@ function renderCertificates(){
     <p class="muted" style="margin-top:0">اجتازوا السرد الأول ولم يحققوا المطلوب في الثاني. تُمنح شهادة نصف القرآن بتقدير الأول متى حُدّد النصف.</p>
     <table><tr><th>الطالب</th><th>تقدير السرد الأول</th><th>نتيجة السرد الثاني</th><th>الشهادة</th></tr>
     ${fullFail.map(s=>`<tr><td style="font-weight:700">${s.name}</td><td>${gDisp(s.week1Grade)}</td><td>${s.fail2Grade?gDisp(s.fail2Grade):gDisp(NO_CERT_GRADE)}</td><td>${s.halfCertFromFull&&certEligible(s)?`<span class="pill st-confirmed">شهادة ${s.track} — ${s.grade}</span>`:'<span class="pill st-apology">لا شهادة (أُنهي البرنامج)</span>'}</td></tr>`).join('')}</table></div>` : ''}
+  ${certSerialCard()}
   <div class="toolbar">
     <input class="search" id="certSearch" placeholder="بحث بالاسم أو الجوال..." value="${certFilter.q}">
     <select class="sel" id="certTrack"><option value="">الجميع</option>${tracks.map(t=>`<option ${certFilter.track===t?'selected':''}>${t}</option>`).join('')}</select>
@@ -4163,13 +4169,14 @@ function renderCertificates(){
   </div>
   <div class="card" style="padding:0">
     <table>
-      <tr><th><input type="checkbox" class="chk" id="certAll"></th><th>الاسم</th><th>الجنسية</th><th>المسار</th><th>التقدير</th><th>إجراءات</th></tr>
+      <tr><th><input type="checkbox" class="chk" id="certAll"></th><th>رقم الشهادة</th><th>الاسم</th><th>الجنسية</th><th>المسار</th><th>التقدير</th><th>إجراءات</th></tr>
       ${list.map(s=>`<tr>
         <td><input type="checkbox" class="chk" data-certsel="${s.id}"></td>
+        <td class="tnum nowrap">${s.certNo?`<b>${H(s.certNo)}</b>`:'<span class="muted">يُرقَّم عند الطباعة</span>'}</td>
         <td style="font-weight:700">${s.name}</td><td>${s.nat||''}</td><td>${s.track}${s.halfCertFromFull?'<div class="muted" style="font-size:11.5px">من القرآن كاملاً — لم يجتز النصف الثاني (تقدير السرد الأول)</div>':''}</td>
         <td><span class="pill st-confirmed">${s.grade}</span></td>
         <td><button class="qbtn" data-certview="${s.id}">👁 معاينة</button></td>
-      </tr>`).join('') || `<tr><td colspan="6"><div class="empty">لا يوجد طلاب جاهزون لإصدار الشهادة بعد</div></td></tr>`}
+      </tr>`).join('') || `<tr><td colspan="7"><div class="empty">لا يوجد طلاب جاهزون لإصدار الشهادة بعد</div></td></tr>`}
     </table>
   </div>`;
 }
@@ -5348,6 +5355,7 @@ const ICONS = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   wa:'<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
   plug:'<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+  hash:'<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
   archive:'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'
 };
@@ -5536,7 +5544,7 @@ function certQrHtml(s, tpl){
 function publicDocs(){
   const cfg = {program:brandProgramName(), ministry:branding.ministryName||'', intro:branding.intro||'', logo:branding.programLogo||'', open:!!regOpen,
     tracks:trackDefs.map(t=>({name:t.name, category:t.category})), days:narrDays(), weeks:weekOptions.map(w=>({name:w, dates:weekDates[w]||''}))};
-  const list = {}; students.filter(certEligible).forEach(s=>{ list[certCode(s)] = {n:s.name, t:s.track, g:s.grade, w:s.week, h:!!s.halfCertFromFull}; });
+  const list = {}; students.filter(certEligible).forEach(s=>{ list[certCode(s)] = {n:s.name, t:s.track, g:s.grade, w:s.week, h:!!s.halfCertFromFull, no:s.certNo||''}; });
   return {'noor-pub-config':JSON.stringify(cfg), 'noor-pub-verify':JSON.stringify({program:cfg.program, ministry:cfg.ministry, logo:cfg.logo, list})};
 }
 
@@ -5806,7 +5814,7 @@ async function startVerifyPage(code){
   const r = data.list && data.list[code];
   root.innerHTML = pubShell(data, 'التحقق من الشهادة', r ? `
     <div style="text-align:center"><div style="display:inline-flex;align-items:center;gap:8px;background:#E4F1E6;color:#2E7D46;border-radius:30px;padding:8px 18px;font-weight:800">${ICON('check')} شهادة صحيحة وصادرة من البرنامج</div></div>
-    <table style="margin-top:16px"><tr><th>الاسم</th><td><b>${H(r.n)}</b></td></tr><tr><th>المسار</th><td>${H(r.t)}${r.h?' <span class="muted">(من مسار القرآن الكريم كاملاً)</span>':''}</td></tr><tr><th>التقدير</th><td>${H(r.g)}</td></tr><tr><th>الأسبوع</th><td>${H(r.w||'—')}</td></tr><tr><th>رمز الشهادة</th><td dir="ltr" style="text-align:right">${H(code)}</td></tr></table>`
+    <table style="margin-top:16px">${r.no?`<tr><th>رقم الشهادة</th><td><b>${H(r.no)}</b></td></tr>`:''}<tr><th>الاسم</th><td><b>${H(r.n)}</b></td></tr><tr><th>المسار</th><td>${H(r.t)}${r.h?' <span class="muted">(من مسار القرآن الكريم كاملاً)</span>':''}</td></tr><tr><th>التقدير</th><td>${H(r.g)}</td></tr><tr><th>الأسبوع</th><td>${H(r.w||'—')}</td></tr><tr><th>رمز الشهادة</th><td dir="ltr" style="text-align:right">${H(code)}</td></tr></table>`
     : `<div style="text-align:center;line-height:2"><div style="display:inline-flex;align-items:center;gap:8px;background:#FBEAEA;color:var(--rose);border-radius:30px;padding:8px 18px;font-weight:800">${ICON('x')} لم يُعثر على شهادة بهذا الرمز</div><p class="muted">الرمز: <span dir="ltr">${H(code||'—')}</span><br>تأكد من مسح الرمز كاملاً، أو تواصل مع إدارة البرنامج.</p></div>`);
 }
 
@@ -5863,6 +5871,7 @@ function shellAfterRender(view){
   }
   if(view==='settings') buildSettingsLayout();
   if(view==='archive') bindArchive();
+  if(view==='certificates') bindCertSerial();
 }
 /* الإعدادات: قائمة داخلية للأقسام */
 let setSec = '';
@@ -6138,15 +6147,18 @@ function renderArchive(){
   const tab = (k,l,n)=>`<button type="button" class="filter-chip ${archTab===k?'active':''}" data-atab="${k}">${l} <span class="muted">(${n})</span></button>`;
   const flagsHtml = r=> [...(r.flags||[]).map(f=>`<span class="pill ${NEG_FLAGS.includes(f)?'st-apology':'st-confirmed'}">${H(f)}</span>`), r.notes && detectFlags(r.notes).join()!==(r.flags||[]).join()?`<div class="muted" style="font-size:12px">${H(r.notes)}</div>`:''].join(' ') || '<span class="muted">—</span>';
   const resPill = r=>{ const c = {'اجتاز':'st-confirmed','لم يجتز':'st-new','غاب':'st-apology','بلوك':'st-apology','انسحب':'st-apology','اعتذر':'st-noreply'}[r.result]||'st-noreply'; return r.result?`<span class="pill ${c}">${H(r.result)}</span>`:'<span class="muted">—</span>'; };
-  const menu = r=>`<div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ar${r.id}" aria-label="إجراءات">⋮</button><div class="ov-menu" id="ovmenu-ar${r.id}">
+  const menu = r=> isLockedProgram(r.program) ? `<span class="muted" title="النسخة مقفلة — افتح القفل من تبويب «النسخ المغلقة»">${ICON('lock')}</span>` : `<div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ar${r.id}" aria-label="إجراءات">⋮</button><div class="ov-menu" id="ovmenu-ar${r.id}">
       <button type="button" data-aedit="${r.id}">✎ تعديل</button>
       ${r.kind==='teacher'?`<button type="button" data-ateach="${r.id}">➕ إضافة إلى طاقم النسخة الحالية</button>`:''}
       <div class="ov-sep"></div><button type="button" class="danger" data-adel="${r.id}">🗑 حذف السجل</button></div></div>`;
   const PAGE = 50; const shown = list.slice(0, archShow);
   let body = '';
-  if(archTab==='closed'){
-    body = closedEditions.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table"><thead><tr><th>النسخة</th><th>تاريخ الإغلاق</th><th>بواسطة</th><th>الطلاب</th><th>أتمّوا السرد</th><th>الشهادات</th><th>الطاقم</th><th style="text-align:left">التقرير</th></tr></thead><tbody>
+  if(archTab==='compare') body = compareHtml();
+  else if(archTab==='rules') body = rulesHtml();
+  else if(archTab==='closed'){
+    body = closedEditions.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table"><thead><tr><th>النسخة</th><th>تاريخ الإغلاق</th><th>بواسطة</th><th>الطلاب</th><th>أتمّوا السرد</th><th>الشهادات</th><th>الطاقم</th><th>القفل</th><th style="text-align:left">التقرير</th></tr></thead><tbody>
       ${closedEditions.slice().reverse().map((e,i)=>`<tr><td class="ct-title">${H(e.name)}</td><td class="tnum">${H(e.date||'')}</td><td>${H(e.by||'')}</td><td class="tnum">${e.students||0}</td><td class="tnum">${e.passed||0}</td><td class="tnum">${e.certs||0}</td><td class="tnum">${e.staff||0}</td>
+        <td>${e.locked!==false?`<span class="pill st-noreply">${ICON('lock')} مقفلة</span>`:'<span class="pill st-new">مفتوحة للتعديل</span>'}${(typeof TAuth!=='undefined'&&TAuth.isAdmin&&TAuth.isAdmin())?` <button type="button" class="qbtn" data-alock="${H(e.name)}">${e.locked!==false?'فتح القفل':'قفل'}</button>`:''}</td>
         <td><div class="ct-acts"><button type="button" class="qbtn" data-arep="${H(e.key||'')}">${ICON('download')} تنزيل النسخة المؤرشفة</button></div></td></tr>`).join('')}
       </tbody></table></div></div>` : '<div class="empty">لم تُغلق أي نسخة بعد. عند انتهاء البرنامج اضغط «إغلاق النسخة الحالية».</div>';
   } else if(archTab==='teachers'){
@@ -6168,8 +6180,8 @@ function renderArchive(){
     <button type="button" class="pill-btn ghost" id="archAdd">+ إضافة سجل</button>
     <button type="button" class="pill-btn" id="archClose">${ICON('archive')} إغلاق النسخة الحالية ورفع التقرير</button>
   </div>
-  <div class="tabs-main" role="tablist">${tab('students','الطلاب السابقون',studs.length)}${tab('teachers','المعلمون السابقون',tchs.length)}${tab('closed','النسخ المغلقة',closedEditions.length)}</div>
-  ${archTab==='closed'?'':`<div class="toolbar">
+  <div class="tabs-main" role="tablist">${tab('students','الطلاب السابقون',studs.length)}${tab('teachers','المعلمون السابقون',tchs.length)}${tab('closed','النسخ المغلقة',closedEditions.length)}${tab('compare','مقارنة النسخ',editionStats().length)}${tab('rules','قواعد التسجيل',['passed','medium','weak'].filter(k=>pastRules[k]!=='none').length)}</div>
+  ${['closed','compare','rules'].includes(archTab)?'':`<div class="toolbar">
     <select class="sel" id="archProg"><option value="">كل البرامج</option>${progs.map(p=>`<option ${archProg===p?'selected':''}>${H(p)}</option>`).join('')}</select>
     ${archTab==='students'?`<select class="sel" id="archRes"><option value="">كل النتائج والملاحظات</option><optgroup label="النتيجة">${PAST_RESULTS.map(x=>`<option ${archRes===x?'selected':''}>${x}</option>`).join('')}</optgroup><optgroup label="الملاحظات">${pastFlags.map(x=>`<option ${archRes===x?'selected':''}>${H(x)}</option>`).join('')}</optgroup></select>`:''}
   </div>`}
@@ -6190,6 +6202,11 @@ function bindArchive(){
   document.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{ const r = pastRecords.find(x=>x.id===+b.dataset.adel); if(!r || !confirm(`حذف سجل «${r.name}» من «${r.program}»؟`)) return; pastRecords.splice(pastRecords.indexOf(r),1); pastVer++; toast('تم حذف السجل'); render('archive'); });
   document.querySelectorAll('[data-ateach]').forEach(b=>b.onclick=()=>{ const r = pastRecords.find(x=>x.id===+b.dataset.ateach); if(!r) return; openAddTeacherModal(null, ['معلم','مشرف','إداري'].includes(r.role)?r.role:'معلم'); setTimeout(()=>{ const f=(sel,v)=>{ const el=document.querySelector(sel); if(el && v) el.value=v; }; f('#tfName', r.name); f('#tfPhone', r.phone); }, 60); });
   document.querySelectorAll('[data-sfile]').forEach(b=>b.onclick=()=>openStudentFile(+b.dataset.sfile));
+  document.querySelectorAll('[data-alock]').forEach(b=>b.onclick=()=>{ const e = closedEditions.find(x=>x.name===b.dataset.alock); if(!e) return; e.locked = e.locked===false; logActivity('edit', {name:'—'}, `${e.locked?'قفل':'فتح قفل'} النسخة «${e.name}»`); toast(e.locked?'قُفلت النسخة':'فُتح قفل النسخة للتعديل'); render('archive'); });
+  if(q('cmpExport')) q('cmpExport').onclick = ()=>exportReportExcel('مقارنة النسخ', ['النسخة','المسجلون','اجتازوا','نسبة الاجتياز %','لم يجتازوا','غابوا','نسبة الغياب %','اعتذروا','بلوك/انسحاب','ممتاز','ملاحظات سلبية','الطاقم'], editionStats().map(o=>[o.name,o.reg,o.passed,pctOf(o.passed,o.reg),o.failed,o.absent,pctOf(o.absent,o.reg),o.apology,o.blocked,o.excellent,o.neg,o.staff]));
+  if(q('prSaveRules')){ const rd = ()=>{ pastRules.passed=q('prPassed').value; pastRules.medium=q('prMedium').value; pastRules.weak=q('prWeak').value; pastRules.auto=q('prAuto').checked; };
+    q('prSaveRules').onclick = ()=>{ rd(); toast('تم حفظ القواعد'); render('archive'); };
+    q('prApplyNow').onclick = ()=>{ rd(); const r = applyPastRules(true); toast(`تم التطبيق: تأجيل ${r.post} إلى الاحتياط، وأولوية لـ ${r.pri}`); render('archive'); }; }
   document.querySelectorAll('[data-arep]').forEach(b=>b.onclick=async ()=>{
     if(!b.dataset.arep){ toast('لا توجد نسخة سحابية لهذه النسخة'); return; }
     try{ const t = await Sync.pubRead(b.dataset.arep); saveBlob(new Blob([t],{type:'application/json'}), b.dataset.arep); toast('تم تنزيل النسخة المؤرشفة'); }catch(e){ toast('تعذّر تنزيل النسخة المؤرشفة'); }
@@ -6236,6 +6253,7 @@ function openPastRecordModal(id, kind){
   document.getElementById('prSave').onclick = ()=>{
     const v = id=>document.getElementById(id).value.trim();
     if(!v('prProg')){ toast('اكتب اسم البرنامج'); return; } if(!v('prName')){ toast('اكتب الاسم'); return; }
+    if(isLockedProgram(v('prProg'))){ toast('هذه النسخة مقفلة — افتح قفلها أولاً من تبويب «النسخ المغلقة»'); return; }
     const flags = [...document.querySelectorAll('.prFlag:checked')].map(x=>x.value);
     const notes = v('prNotes'); detectFlags(notes).forEach(f=>{ if(!flags.includes(f)) flags.push(f); });
     const rec = Object.assign(id ? r : {id:newPastId(), at:Date.now(), by:currentUser()}, {kind:kindSel.value, program:v('prProg'), name:v('prName'), phone:v('prPhone'), track:v('prTrack'), flags, notes});
@@ -6307,6 +6325,7 @@ function openPastImportModal(){
   go.onclick = ()=>{
     const prog = document.getElementById('piProg').value.trim(), kind = document.getElementById('piKind').value;
     if(!prog){ toast('اكتب اسم البرنامج أولاً'); return; }
+    if(isLockedProgram(prog)){ toast('هذه النسخة مقفلة — افتح قفلها أولاً من تبويب «النسخ المغلقة»'); return; }
     let added = 0, updated = 0;
     parsed.forEach(o=>{
       const dup = pastRecords.find(r=>r.program===prog && r.kind===kind && ((normPhone(o.phone).length>=8 && normPhone(r.phone)===normPhone(o.phone)) || normAr(r.name)===normAr(o.name)));
@@ -6336,14 +6355,14 @@ function studentToPast(x, prog){
   const notes = [x.blockInfo&&x.blockInfo.reason?('سبب البلوك: '+x.blockInfo.reason):'', x.endedReason||'', x.trackNote||'', x.notes||''].filter(Boolean).join(' — ');
   detectFlags(notes).forEach(f=>{ if(!flags.includes(f)) flags.push(f); });
   return {kind:'student', program:prog, srcId:x.id, name:x.name, phone:x.phone||'', nid:x.nationalId||'', nat:x.nat||'', track:x.track, teacher:c&&hasTeacher(c)?c.teacher:'',
-    result, grade:x.grade||'', cert:certEligible(x)?(x.halfCertFromFull?'شهادة نصف القرآن':'شهادة '+x.track):'', flags, notes};
+    result, grade:x.grade||'', cert:certEligible(x)?((x.certNo?x.certNo+' — ':'')+(x.halfCertFromFull?'شهادة نصف القرآن':'شهادة '+x.track)):'', flags, notes};
 }
 function fullEditionReport(prog){
   const base = CL[CL_NAME]();
   const st = students.map((x,i)=>{ const c=circleOf(x.id); return [i+1, x.name, x.phone||'', x.nationalId||'', x.nat||'', x.track, c?(c.id===0?'حلقة الاحتياط':circleShort(c)):'—', c&&hasTeacher(c)?c.teacher:'—', x.week||'', parseDays(x.day).join(' / '), (statusMap[x.status]||{l:x.status}).l, x.week1Grade||'', x.grade||'', x.err||'', x.stut||'', certEligible(x)?'نعم':'—', [x.blockInfo&&x.blockInfo.reason, x.endedReason, x.trackNote].filter(Boolean).join(' — ')]; });
   const sheets = base.sheets.concat([
     {name:'الطلاب والنتائج', tables:[{columns:['م','الاسم','الجوال','الرقم الشخصي','الجنسية','المسار','الحلقة','المعلم','الأسبوع','اليوم','الحالة','تقدير السرد الأول','التقدير النهائي','الأخطاء','التلعثم','شهادة','ملاحظات'], rows:st}]},
-    {name:'الشهادات', tables:[{columns:['م','الاسم','المسار','التقدير','نوع الشهادة'], rows:students.filter(certEligible).map((x,i)=>[i+1,x.name,x.track,x.grade,x.halfCertFromFull?'شهادة نصف القرآن':'شهادة '+x.track])}]},
+    {name:'الشهادات', tables:[{columns:['م','رقم الشهادة','الاسم','المسار','التقدير','نوع الشهادة'], rows:students.filter(certEligible).map((x,i)=>[i+1,x.certNo||'',x.name,x.track,x.grade,x.halfCertFromFull?'شهادة نصف القرآن':'شهادة '+x.track])}]},
     {name:'المعلمون والطاقم', tables:[{columns:['م','الاسم','الجوال','الصفة','الحلقات'], rows:teachers.map((t,i)=>[i+1,t.name,t.phone||'',t.role||'',circles.filter(c=>c.teacher===t.name).map(circleShort).join('، ')])}]},
     {name:'الحلقات', tables:[{columns:['الحلقة','المسار','الأيام','المعلم','عدد الطلاب'], rows:circles.filter(c=>c.id!==0).map(c=>[circleShort(c), c.track, circleDayText(c), hasTeacher(c)?c.teacher:'بدون معلم', c.assigned.length])}]},
     {name:'البلوك والملاحظات', tables:[{columns:['الاسم','الجوال','الحالة','السبب'], rows:students.filter(x=>x.blocked||x.blockInfo||x.status==='noshow').map(x=>[x.name,x.phone||'',(statusMap[x.status]||{l:x.status}).l,(x.blockInfo&&x.blockInfo.reason)||x.endedReason||''])}]},
@@ -6376,6 +6395,7 @@ function openCloseEditionModal(){
     const name = document.getElementById('ceName').value.trim() || prog; const ck = id=>document.getElementById(id).checked;
     e.target.disabled = true; e.target.textContent = 'جارٍ الأرشفة…';
     let ns = 0, nt = 0;
+    { const pe = closedEditions.find(x=>x.name===name); if(pe) pe.locked = false; }
     if(ck('ceStud')) students.forEach(x=>{ const rec = studentToPast(x, name); const old = pastRecords.find(r=>r.program===name && r.kind==='student' && (r.srcId===x.id || (normPhone(r.phone).length>=8 && normPhone(r.phone)===normPhone(x.phone))));
       if(old){ const keepFlags = old.flags||[]; Object.assign(old, rec, {flags:[...new Set([...keepFlags, ...rec.flags])]}); } else pastRecords.push(Object.assign({id:newPastId()+ns, at:Date.now(), by:currentUser()}, rec)); ns++; });
     if(ck('ceTeach')) teachers.forEach(t=>{ const rec = {kind:'teacher', program:name, srcId:t.id, name:t.name, phone:t.phone||'', role:t.role||'معلم', track:circles.filter(c=>c.teacher===t.name).map(circleShort).join('، '), flags:[], notes:t.task||''};
@@ -6387,11 +6407,144 @@ function openCloseEditionModal(){
       try{ await Sync.pubWrite(key, JSON.stringify({app:'tamkeen', archive:true, name, at:new Date().toISOString(), by:currentUser(), state:Sync.exportState()})); }catch(err){ key=''; toast('تعذّر حفظ النسخة في السحابة — ستكتمل الأرشفة محلياً'); } }
     if(ck('ceStatus')){ ensureProgramName(name); programs.forEach(p=>{ if(p.name===name || p.status==='مفتوح' && p.name===(currentProgram()||{}).name) p.status='مغلق'; }); }
     const d = new Date(); const p2 = n=>String(n).padStart(2,'0');
-    closedEditions.push({name, key, date:`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`, by:currentUser(), students:students.length, passed:students.filter(x=>x.status==='done').length, certs:students.filter(certEligible).length, staff:teachers.length});
+    const prevE = closedEditions.find(x=>x.name===name); if(prevE) closedEditions.splice(closedEditions.indexOf(prevE),1);
+    closedEditions.push({name, key, locked:true, date:`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`, by:currentUser(), students:students.length, passed:students.filter(x=>x.status==='done').length, certs:students.filter(certEligible).length, staff:teachers.length});
     logActivity('edit', {name:'—'}, `إغلاق النسخة «${name}» وأرشفة ${ns} طالب و${nt} من الطاقم`);
     if(ck('ceReport')){ try{ exportReportN(fullEditionReport(name)); }catch(err){ console.warn(err); } }
     closeModal(); toast(`أُغلقت النسخة «${name}» وأُرشف ${ns} طالب و${nt} من الطاقم`); archTab = 'closed'; render('archive');
   };
+}
+
+/* =====================================================================
+   9.1: ترقيم الشهادات، قفل النسخ المغلقة، مقارنة النسخ، قواعد المشاركين السابقين
+   ===================================================================== */
+function serialYear(){ if(certSerial.year) return certSerial.year; const m = String(brandProgramName()||'').match(/1[34]\d\d/); return m ? m[0] : String(new Date().getFullYear()); }
+function formatCertNo(n, track){
+  const num = String(n).padStart(Math.max(1, +certSerial.pad||1), '0');
+  const tShort = (trackDefs.find(t=>t.name===track)||{}).code || String(track||'').split(' ').map(w=>w[0]).join('');
+  return String(certSerial.pattern||'{الرقم}').replace(/\{السنة\}/g, serialYear()).replace(/\{البرنامج\}/g, brandProgramName()||'').replace(/\{المسار\}/g, tShort).replace(/\{الرقم\}/g, num);
+}
+function certNoOf(s){ return s && s.certNo ? s.certNo : ''; }
+/* يُعطي كل شهادة صالحة رقماً ثابتاً مرة واحدة فقط (لا يتغير عند إعادة الطباعة) */
+function assignCertNumbers(list){
+  let changed = 0;
+  const order = (list||[]).filter(x=>certEligible(x) && !x.certNo).sort((a,b)=> (a.track||'').localeCompare(b.track||'','ar') || (a.name||'').localeCompare(b.name||'','ar'));
+  order.forEach(x=>{
+    if(certSerial.perTrack){ const c = certSerial.counters[x.track] || +certSerial.start || 1; x.certNo = formatCertNo(c, x.track); certSerial.counters[x.track] = c+1; }
+    else { const c = Math.max(+certSerial.next||1, +certSerial.start||1); x.certNo = formatCertNo(c, x.track); certSerial.next = c+1; }
+    changed++;
+  });
+  if(changed) logActivity('edit', {name:'—'}, `ترقيم ${changed} شهادة (حتى ${order[order.length-1].certNo})`);
+  return changed;
+}
+function certSerialCard(){
+  const numbered = students.filter(x=>certEligible(x) && x.certNo).length, ready = students.filter(certEligible).length;
+  const ex = formatCertNo(Math.max(+certSerial.next||1, +certSerial.start||1), (trackDefs[0]||{}).name);
+  return `<div class="card" style="margin-bottom:16px" id="serialCard">
+    <h3>${ICON('hash')} ترقيم الشهادات <span class="muted" style="font-weight:400">${numbered} من ${ready} شهادة مرقّمة</span></h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">
+      <div class="field" style="margin:0"><label>صيغة الرقم</label><input id="csPattern" value="${H(certSerial.pattern)}"></div>
+      <div class="field" style="margin:0"><label>السنة</label><input id="csYear" value="${H(certSerial.year||'')}" placeholder="تلقائي: ${H(serialYear())}"></div>
+      <div class="field" style="margin:0"><label>يبدأ من</label><input id="csStart" type="number" min="1" value="${+certSerial.start||1}"></div>
+      <div class="field" style="margin:0"><label>عدد الخانات</label><input id="csPad" type="number" min="1" max="6" value="${+certSerial.pad||3}"></div>
+      <div class="field" style="margin:0"><label>الرقم التالي</label><input id="csNext" type="number" min="1" value="${+certSerial.next||1}"></div>
+      <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="csPerTrack" ${certSerial.perTrack?'checked':''}> تسلسل مستقل لكل مسار</label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px">
+      <span class="muted">مثال: <b class="tnum" style="color:var(--text)" dir="ltr">${H(ex)}</b> — الرموز المتاحة: {السنة} {الرقم} {المسار} {البرنامج}</span>
+      <span style="flex:1"></span>
+      <button type="button" class="pill-btn ghost" id="csSave">حفظ الإعداد</button>
+      <button type="button" class="pill-btn" id="csAssign">ترقيم الشهادات الجاهزة (${ready-numbered})</button>
+      <button type="button" class="pill-btn ghost" id="csReset">إعادة الترقيم من البداية</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">يظهر الرقم على الشهادة في الحقل «رقم الشهادة»؛ غيّر مكانه وحجمه من «تعديل القالب (النصوص والمواضع)». يُعطى الرقم مرة واحدة ولا يتغير عند إعادة الطباعة، ويظهر في صفحة التحقق برمز QR.</p>
+  </div>`;
+}
+function bindCertSerial(){
+  const q = id=>document.getElementById(id); if(!q('csSave')) return;
+  const read = ()=>{ certSerial.pattern = q('csPattern').value.trim() || '{الرقم}'; certSerial.year = q('csYear').value.trim(); certSerial.start = Math.max(1, +q('csStart').value||1); certSerial.pad = Math.min(6, Math.max(1, +q('csPad').value||3)); certSerial.next = Math.max(1, +q('csNext').value||1); certSerial.perTrack = q('csPerTrack').checked; };
+  q('csSave').onclick = ()=>{ read(); toast('تم حفظ إعداد الترقيم'); render('certificates'); };
+  q('csAssign').onclick = ()=>{ read(); const n = assignCertNumbers(students.filter(certEligible)); toast(n ? `تم ترقيم ${n} شهادة` : 'كل الشهادات الجاهزة مرقّمة'); render('certificates'); };
+  q('csReset').onclick = ()=>{ if(!confirm('سيُحذف ترقيم كل الشهادات الحالية ويُعاد ترقيمها من رقم البداية. الشهادات المطبوعة سابقاً ستختلف أرقامها. متابعة؟')) return;
+    read(); students.forEach(x=>{ delete x.certNo; }); certSerial.next = certSerial.start; certSerial.counters = {}; const n = assignCertNumbers(students.filter(certEligible)); toast(`أُعيد ترقيم ${n} شهادة`); render('certificates'); };
+}
+
+/* ---------- قفل النسخ المغلقة ---------- */
+function isLockedProgram(name){ const e = closedEditions.find(x=>x.name===name); return !!(e && e.locked!==false); }
+function canEditPast(r){ return !isLockedProgram(r.program) || (typeof TAuth!=='undefined' && TAuth.isAdmin && TAuth.isAdmin() && !isLockedProgram(r.program)); }
+
+/* ---------- مقارنة النسخ ---------- */
+function editionStats(){
+  const by = {};
+  pastRecords.filter(r=>r.kind!=='teacher').forEach(r=>{ const p = r.program||'—'; const o = by[p] = by[p] || {name:p, reg:0, passed:0, failed:0, absent:0, apology:0, blocked:0, excellent:0, neg:0, staff:0};
+    o.reg++; if(r.result==='اجتاز') o.passed++; if(r.result==='لم يجتز') o.failed++; if(r.result==='غاب') o.absent++; if(r.result==='اعتذر') o.apology++; if(['بلوك','انسحب'].includes(r.result)) o.blocked++;
+    if(r.grade==='ممتاز') o.excellent++; if((r.flags||[]).some(f=>NEG_FLAGS.includes(f))) o.neg++; });
+  pastRecords.filter(r=>r.kind==='teacher').forEach(r=>{ const p = r.program||'—'; (by[p] = by[p] || {name:p, reg:0, passed:0, failed:0, absent:0, apology:0, blocked:0, excellent:0, neg:0, staff:0}).staff++; });
+  const cur = brandProgramName();
+  if(cur && !by[cur] && students.length){ by[cur] = {name:cur+' (الحالية)', reg:students.length, passed:students.filter(certEligible).length, failed:students.filter(x=>x.status==='done'&&!certEligible(x)).length, absent:students.filter(x=>x.status==='noshow').length, apology:students.filter(x=>x.status==='apology').length, blocked:students.filter(x=>x.blocked).length, excellent:students.filter(x=>x.grade==='ممتاز').length, neg:0, staff:teachers.length}; }
+  return Object.values(by);
+}
+const pctOf = (a,b)=> b ? Math.round(a/b*100) : 0;
+function compareHtml(){
+  const rows = editionStats();
+  if(!rows.length) return '<div class="empty">لا توجد نسخ للمقارنة بعد — أضف سجلات النسخ السابقة أولاً.</div>';
+  const bar = (p,c)=>`<div style="display:flex;align-items:center;gap:6px"><div class="occ-bar" style="width:70px"><div class="occ-fill" style="width:${p}%;background:${c}"></div></div><span class="tnum">${p}٪</span></div>`;
+  return `<div class="card tbl-card"><div class="tbl-top"><b style="font-weight:600">مقارنة النسخ</b><button type="button" class="pill-btn ghost" id="cmpExport">${ICON('download')} تصدير Excel</button></div>
+    <div class="tbl-scroll"><table class="st-table"><thead><tr><th>النسخة</th><th>المسجلون</th><th>اجتازوا</th><th>نسبة الاجتياز</th><th>لم يجتازوا</th><th>غابوا</th><th>نسبة الغياب</th><th>اعتذروا</th><th>بلوك/انسحاب</th><th>ممتاز</th><th>ملاحظات سلبية</th><th>الطاقم</th></tr></thead><tbody>
+    ${rows.map(o=>`<tr><td class="ct-title">${H(o.name)}</td><td class="tnum">${o.reg}</td><td class="tnum">${o.passed}</td><td>${bar(pctOf(o.passed,o.reg),'#067647')}</td><td class="tnum">${o.failed}</td><td class="tnum">${o.absent}</td><td>${bar(pctOf(o.absent,o.reg),'#B42318')}</td><td class="tnum">${o.apology}</td><td class="tnum">${o.blocked}</td><td class="tnum">${o.excellent}</td><td class="tnum">${o.neg}</td><td class="tnum">${o.staff}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+}
+
+/* ---------- قواعد المشاركين السابقين ---------- */
+function pastCategory(s){
+  const h = historyFor(s); if(!h.length) return null;
+  const cm = commitmentOf(h); const passed = h.some(r=>r.result==='اجتاز');
+  return {weak: cm.l==='التزام ضعيف', medium: cm.l==='التزام متوسط', passed, hist:h};
+}
+function pastDecision(s){
+  const c = pastCategory(s); if(!c) return null;
+  const acts = [];
+  if(c.weak) acts.push(['weak', pastRules.weak]); if(c.medium) acts.push(['medium', pastRules.medium]); if(c.passed) acts.push(['passed', pastRules.passed]);
+  const a = acts.map(x=>x[1]);
+  if(a.includes('postpone')) return {act:'postpone', why: acts.find(x=>x[1]==='postpone')[0]};
+  if(a.includes('priority')) return {act:'priority', why:'passed'};
+  if(a.includes('warn')) return {act:'warn', why: acts.find(x=>x[1]==='warn')[0]};
+  return null;
+}
+const WHY_TXT = {weak:'التزام ضعيف في نسخة سابقة', medium:'التزام متوسط في نسخة سابقة', passed:'اجتاز في نسخة سابقة'};
+/* يطبّق القواعد على الطلاب الجدد فقط (حالة «جديد») — لا يمس المؤكدين */
+function applyPastRules(force){
+  let post = 0, pri = 0;
+  students.filter(x=>x.status==='new' && (force || !x.pastRuleDone)).forEach(x=>{
+    const d = pastDecision(x); x.pastRuleDone = true; if(!d) return;
+    if(d.act==='postpone'){ x.status = 'reserve'; x.pastPostponed = WHY_TXT[d.why]; logActivity('status', x, `تأجيل إلى الاحتياط تلقائياً: ${WHY_TXT[d.why]}`); post++; }
+    else if(d.act==='priority' && !x.pastPriority){ x.pastPriority = true; logActivity('edit', x, 'أولوية: اجتاز في نسخة سابقة'); pri++; }
+  });
+  return {post, pri};
+}
+function pastRuleBadge(s){
+  if(s.pastPostponed) return `<span class="pill st-reserve" title="${H(s.pastPostponed)}">مؤجَّل: ${H(s.pastPostponed.split(' في ')[0])}</span>`;
+  if(s.pastPriority) return '<span class="pill st-confirmed">أولوية</span>';
+  const d = s.status==='new' ? pastDecision(s) : null;
+  if(d && d.act==='warn') return `<span class="pill st-new" title="${H(WHY_TXT[d.why])}">⚠ ${H(WHY_TXT[d.why].split(' في ')[0])}</span>`;
+  return '';
+}
+function rulesHtml(){
+  const opt = (k, v, l)=>`<option value="${v}" ${pastRules[k]===v?'selected':''}>${l}</option>`;
+  const newOnes = students.filter(x=>x.status==='new');
+  const prev = {postpone:0, priority:0, warn:0}; newOnes.forEach(x=>{ const d = pastDecision(x); if(d) prev[d.act]++; });
+  return `<div class="card" style="max-width:820px">
+    <h3>${ICON('users')} قواعد المشاركين السابقين عند التسجيل</h3>
+    <p class="muted" style="margin-top:0">تُطبَّق على الطلاب الجدد فقط (حالة «جديد») حسب سجلهم في النسخ السابقة. التأجيل ينقل الطالب إلى «احتياط» ويبقى قرارك النهائي في التنسيق المباشر.</p>
+    <table class="st-table" style="margin-bottom:12px"><thead><tr><th>الفئة</th><th>كيف تُعرف</th><th style="width:240px">الإجراء</th></tr></thead><tbody>
+      <tr><td><b>اجتاز سابقاً</b></td><td class="muted">نتيجته «اجتاز» في أي نسخة سابقة</td><td><select class="sel" id="prPassed" style="width:100%">${opt('passed','none','بدون إجراء')}${opt('passed','priority','أولوية في التسجيل')}${opt('passed','postpone','تأجيل إلى الاحتياط (لإتاحة الفرصة لغيره)')}${opt('passed','warn','تنبيه فقط')}</select></td></tr>
+      <tr><td><b>التزام متوسط</b></td><td class="muted">ملاحظة سلبية واحدة (غياب، لا يرد، موعد بلا استئذان…)</td><td><select class="sel" id="prMedium" style="width:100%">${opt('medium','none','بدون إجراء')}${opt('medium','warn','تنبيه فقط')}${opt('medium','postpone','تأجيل إلى الاحتياط')}</select></td></tr>
+      <tr><td><b>التزام ضعيف</b></td><td class="muted">ملاحظتان سلبيتان أو أكثر، أو غياب/بلوك/انسحاب</td><td><select class="sel" id="prWeak" style="width:100%">${opt('weak','none','بدون إجراء')}${opt('weak','warn','تنبيه فقط')}${opt('weak','postpone','تأجيل إلى الاحتياط')}</select></td></tr>
+    </tbody></table>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="prAuto" ${pastRules.auto?'checked':''}> تطبيق تلقائي على كل تسجيل جديد</label>
+    <div class="note-box" style="margin-bottom:12px">الطلاب الجدد الآن: <b>${newOnes.length}</b> — سيُؤجَّل <b>${prev.postpone}</b>، وأولوية لـ <b>${prev.priority}</b>، وتنبيه على <b>${prev.warn}</b>.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill-btn ghost" id="prSaveRules">حفظ القواعد</button><button type="button" class="pill-btn" id="prApplyNow">حفظ وتطبيق على الطلاب الجدد الآن</button></div>
+  </div>`;
 }
 
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
@@ -6411,6 +6564,7 @@ function render(view){
     if(bm){ if(branding.programLogo){ bm.style.background='#fff'; bm.style.padding='2px'; bm.innerHTML=`<img src="${branding.programLogo}" alt="" style="width:100%;height:100%;object-fit:contain">`; } else { bm.style.background=''; bm.style.padding=''; bm.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.mushaf}</svg>`; } }
     if(tm){ if(branding.ministryLogo){ tm.src=branding.ministryLogo; tm.style.display=''; } else tm.style.display='none'; } }
   document.getElementById('viewTitle').textContent = titles[view];
+  if(pastRules.auto && pastRecords.length && ['dashboard','students','coordination'].includes(view)){ try{ const r = applyPastRules(false); if(r.post||r.pri) setTimeout(()=>toast(`قواعد المشاركين السابقين: تأجيل ${r.post} إلى الاحتياط، وأولوية لـ ${r.pri}`), 300); }catch(e){ console.warn(e); } }
   shellRefresh(view);
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.view===view));
   const c = document.getElementById('content');
@@ -7410,6 +7564,8 @@ const Sync = (()=>{
     pastRecords.forEach(r=>m.set('h:'+r.id, JSON.stringify(r)));
     m.set('m:pastFlags', JSON.stringify(pastFlags));
     m.set('m:closedEditions', JSON.stringify(closedEditions));
+    m.set('m:certSerial', JSON.stringify(certSerial));
+    m.set('m:pastRules', JSON.stringify(pastRules));
     Object.keys(attendance).forEach(k=>m.set('a:'+k, JSON.stringify(attendance[k])));
     m.set('m:trackDefs', JSON.stringify(trackDefs));
     m.set('m:capacityEnforced', JSON.stringify(capacityEnforced));
@@ -7509,6 +7665,8 @@ const Sync = (()=>{
       case 'waCC': waCC = val; break;
       case 'pastFlags': pastFlags = val; break;
       case 'closedEditions': closedEditions = val; break;
+      case 'certSerial': certSerial = Object.assign({pattern:'{السنة}-{الرقم}', start:1, pad:3, next:1, year:'', perTrack:false, counters:{}}, val); break;
+      case 'pastRules': pastRules = Object.assign({passed:'none', medium:'warn', weak:'postpone', auto:false}, val); break;
       case 'waTemplates': waTemplates = Object.assign(JSON.parse(JSON.stringify(WA_DEFAULTS)), val); break;
     }
   }
