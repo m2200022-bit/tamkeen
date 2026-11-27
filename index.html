@@ -623,7 +623,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 8.3</span>
+        <span class="ver-tag" id="verTag">الإصدار 8.4</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -5937,9 +5937,10 @@ function buildSettingsLayout(){
    النسخ الاحتياطي التلقائي: يُختار مكان الحفظ مرة واحدة، وتُحدَّث النسخة عند كل فتح للنظام
    ===================================================================== */
 const AutoBackup = (()=>{
-  const LS_MODE = 'tamkeen.bk.mode', LS_LAST = 'tamkeen.bk.last', LS_FOLDER = 'tamkeen.bk.folder';
+  const LS_MODE = 'tamkeen.bk.mode', LS_LAST = 'tamkeen.bk.last', LS_NAME = 'tamkeen.bk.folder', LS_CLOUD = 'tamkeen.bk.cloud';
   const ls = {get:k=>{ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }, set:(k,v)=>{ try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} }};
-  const supported = ()=> typeof window.showDirectoryPicker==='function' && window.isSecureContext;
+  const canFile = ()=> typeof window.showSaveFilePicker==='function' && window.isSecureContext;
+  const canDir = ()=> typeof window.showDirectoryPicker==='function' && window.isSecureContext;
   let busy = false;
   function idb(mode, fn){
     return new Promise((res,rej)=>{
@@ -5954,86 +5955,100 @@ const AutoBackup = (()=>{
   const putHandle = h=> idb('readwrite', st=>st.put(h,'dir'));
   const delHandle = ()=> idb('readwrite', st=>st.delete('dir')).catch(()=>{});
   const p2 = n=>String(n).padStart(2,'0');
+  const ymd = d=> `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
   const stamp = d=> `${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()} الساعة ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  const fileName = d=> `تمكين-نسخة-تلقائية-${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.json`;
   const payload = ()=> JSON.stringify({app:'tamkeen', v:1, auto:true, at:new Date().toISOString(), by:currentUser(), program:brandProgramName(), state:Sync.exportState()});
   const allowed = ()=> APP_MODE!=='teacher' && typeof TAuth!=='undefined' && TAuth.isAdmin && TAuth.isAdmin();
-  function done(){
+  function done(where){
     const d = new Date(); ls.set(LS_LAST, d.toISOString()); hideBanner();
-    toast(`تم تحديث النسخة الاحتياطية بتاريخ ${stamp(d)}`);
+    toast(`تم تحديث النسخة الاحتياطية بتاريخ ${stamp(d)}${where?' — '+where:''}`);
     try{ localStorage.setItem('noor.lastBackup', String(Date.now())); }catch(e){}
     if(currentView==='settings') render('settings');
   }
-  async function writeFolder(h){
-    const data = payload(); const d = new Date();
-    for(const name of [fileName(d), 'تمكين-آخر-نسخة.json']){
-      const fh = await h.getFileHandle(name, {create:true}); const w = await fh.createWritable(); await w.write(data); await w.close();
-    }
+  async function writeTo(h, data){
+    if(h.kind==='directory'){ // الطريقة القديمة (مجلد): ملف ثابت واحد داخل المجلد
+      const fh = await h.getFileHandle('تمكين-نسخة-احتياطية.json', {create:true}); const w = await fh.createWritable(); await w.write(data); await w.close();
+    } else { const w = await h.createWritable(); await w.write(data); await w.close(); }
+  }
+  // نسخة سحابية صامتة في Firebase — لا تطلب أي إذن
+  async function cloud(data){
+    try{ await Sync.cloudBackup(data, ymd(new Date())); ls.set(LS_CLOUD, new Date().toISOString()); return true; }
+    catch(e){ console.warn('cloud backup', e); return false; }
   }
   async function run(interactive){
-    if(busy || !allowed()) return; const mode = ls.get(LS_MODE); if(!mode) return;
-    busy = true;
+    if(busy || !allowed()) return; busy = true;
     try{
-      if(mode==='folder'){
+      const data = payload(); const mode = ls.get(LS_MODE);
+      const cloudOk = await cloud(data);
+      if(mode==='file' || mode==='folder'){
         const h = await getHandle();
-        if(!h){ if(interactive) toast('اختر مجلد الحفظ من «الإعدادات ← النسخ الاحتياطي»'); return; }
+        if(!h){ if(cloudOk) done('في السحابة'); return; }
         let p = await h.queryPermission({mode:'readwrite'});
-        if(p!=='granted'){ if(!interactive){ showBanner(); return; } p = await h.requestPermission({mode:'readwrite'}); }
-        if(p!=='granted'){ toast('لم يُسمح بالكتابة في مجلد النسخ الاحتياطي'); return; }
-        await writeFolder(h); done();
+        if(p!=='granted'){
+          if(!interactive){ if(cloudOk) done('في السحابة'); showBanner(); return; }
+          p = await h.requestPermission({mode:'readwrite'});
+        }
+        if(p!=='granted'){ toast('لم يُسمح بالكتابة في ملف النسخة الاحتياطية'); return; }
+        await writeTo(h, data); done(`في الملف «${ls.get(LS_NAME)}»${cloudOk?' وفي السحابة':''}`);
       } else if(mode==='download'){
-        saveBlob(new Blob([payload()], {type:'application/json'}), fileName(new Date())); done();
-      }
-    }catch(e){ console.warn('autobackup', e); toast('تعذّر تحديث النسخة الاحتياطية: '+((e&&e.message)||e)); if(!interactive && ls.get(LS_MODE)==='folder') showBanner(); }
+        saveBlob(new Blob([data], {type:'application/json'}), `تمكين-نسخة-احتياطية-${ymd(new Date())}.json`); done(cloudOk?'وفي السحابة':'');
+      } else if(cloudOk) done('في السحابة');
+    }catch(e){ console.warn('autobackup', e); toast('تعذّر تحديث النسخة الاحتياطية: '+((e&&e.message)||e)); }
     finally{ busy = false; }
   }
   function showBanner(){
     if(document.getElementById('bkBanner')) return;
     const b = document.createElement('div'); b.id='bkBanner'; b.className='bk-banner'; b.setAttribute('role','status');
-    b.innerHTML = `${ICON('save')}<div><b>تحديث النسخة الاحتياطية</b><span class="muted">المتصفح يطلب إذنك مرة في كل جلسة للكتابة في مجلد «${H(ls.get(LS_FOLDER)||'النسخ')}».</span><div class="act"><button type="button" class="pill-btn" id="bkNow">تحديث النسخة الآن</button><button type="button" class="pill-btn ghost" id="bkLater">لاحقاً</button></div></div>`;
+    b.innerHTML = `${ICON('save')}<div><b>تحديث النسخة في ملفك</b><span class="muted">اضغط «تحديث الآن» ثم اختر <b>«السماح في كل زيارة»</b> ليُحدَّث الملف تلقائياً بعد ذلك دون أن يُطلب منك مرة أخرى.</span><div class="act"><button type="button" class="pill-btn" id="bkNow">تحديث الآن</button><button type="button" class="pill-btn ghost" id="bkLater">لاحقاً</button></div></div>`;
     document.body.appendChild(b);
     document.getElementById('bkNow').onclick = ()=>run(true);
     document.getElementById('bkLater').onclick = hideBanner;
   }
   function hideBanner(){ const b=document.getElementById('bkBanner'); if(b) b.remove(); }
-  async function chooseFolder(){
-    if(!supported()){ toast('هذا المتصفح لا يدعم اختيار مجلد — استخدم Chrome أو Edge على الكمبيوتر، أو اختر «تنزيل تلقائي»'); return; }
-    let h; try{ h = await window.showDirectoryPicker({id:'tamkeen-backup', mode:'readwrite'}); }catch(e){ return; }
-    await putHandle(h); ls.set(LS_MODE, 'folder'); ls.set(LS_FOLDER, h.name);
+  async function chooseFile(){
+    if(!canFile()){ toast('هذا المتصفح لا يدعم الحفظ في ملف محدد — استخدم Chrome أو Edge على الكمبيوتر'); return; }
+    let h; try{ h = await window.showSaveFilePicker({id:'tamkeen-backup', suggestedName:'تمكين-نسخة-احتياطية.json', types:[{description:'نسخة احتياطية', accept:{'application/json':['.json']}}]}); }catch(e){ return; }
+    await putHandle(h); ls.set(LS_MODE, 'file'); ls.set(LS_NAME, h.name);
+    // طلب إذن دائم مرة واحدة (يظهر في Chrome/Edge خيار «السماح في كل زيارة»)
+    try{ await h.requestPermission({mode:'readwrite'}); }catch(e){}
     await run(true);
     if(currentView==='settings') render('settings');
   }
+  async function cloudDownload(){
+    try{ const t = await Sync.cloudBackupRead(); saveBlob(new Blob([t], {type:'application/json'}), 'تمكين-آخر-نسخة-سحابية.json'); toast('تم تنزيل آخر نسخة سحابية'); }
+    catch(e){ toast('لا توجد نسخة سحابية بعد'); }
+  }
   function settingsCard(){
-    const mode = ls.get(LS_MODE), last = ls.get(LS_LAST), folder = ls.get(LS_FOLDER);
-    const lastTxt = last ? stamp(new Date(last)) : 'لم تُحدَّث بعد';
+    const mode = ls.get(LS_MODE), last = ls.get(LS_LAST), name = ls.get(LS_NAME), cl = ls.get(LS_CLOUD);
+    const modeTxt = mode==='file' ? `ملف: ${H(name||'—')}` : mode==='folder' ? `مجلد: ${H(name||'—')}` : mode==='download' ? 'تنزيل تلقائي' : 'السحابة فقط';
     return `<div class="card" style="margin-bottom:16px" id="bkCard">
       <h3>${ICON('save')} النسخ الاحتياطي</h3>
-      <p class="muted" style="margin-top:0">اختر مكان الحفظ مرة واحدة، وسيُحدّث النظام النسخة الاحتياطية تلقائياً في كل مرة تفتحه فيها، ثم تظهر رسالة «تم تحديث النسخة الاحتياطية بتاريخ…». تُحفظ نسخة لكل يوم، وملف «تمكين-آخر-نسخة.json» بأحدث نسخة دائماً.</p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg);margin-bottom:14px">
-        <span class="pill ${mode?'st-confirmed':'st-noreply'}">${mode==='folder'?'مفعّل — مجلد على الجهاز':mode==='download'?'مفعّل — تنزيل تلقائي':'غير مفعّل'}</span>
-        ${mode==='folder'?`<span class="muted">المجلد: <b style="color:var(--text)">${H(folder||'—')}</b></span>`:''}
-        <span class="muted">آخر تحديث: <b class="tnum" style="color:var(--text)">${lastTxt}</b></span>
+      <p class="muted" style="margin-top:0">عند كل فتح للنظام تُحفظ نسخة كاملة تلقائياً في مكانين: <b>السحابة</b> (Firebase، دون أي طلب، ويُحتفظ بآخر 14 يوماً)، و<b>ملف تختاره مرة واحدة على جهازك</b> يُستبدل محتواه بأحدث نسخة.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);margin-bottom:12px;font-size:13px">
+        <span class="pill st-confirmed">${modeTxt}</span>
+        <span class="muted">آخر تحديث: <b class="tnum" style="color:var(--text)">${last?stamp(new Date(last)):'لم يُحدَّث بعد'}</b></span>
+        <span class="muted">آخر نسخة سحابية: <b class="tnum" style="color:var(--text)">${cl?stamp(new Date(cl)):'—'}</b></span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="pill-btn" id="bkChoose">${ICON('folder')} ${mode==='folder'?'تغيير مجلد الحفظ':'اختيار مجلد الحفظ'}</button>
-        ${mode?`<button type="button" class="pill-btn ghost" id="bkRunNow">${ICON('refresh')} تحديث النسخة الآن</button>`:''}
-        ${mode!=='download'?`<button type="button" class="pill-btn ghost" id="bkDlMode">${ICON('download')} تنزيل تلقائي بدل المجلد</button>`:''}
-        ${mode?`<button type="button" class="pill-btn ghost" id="bkOff">إيقاف التلقائي</button>`:''}
-        <button type="button" class="pill-btn ghost" id="bkManual">${ICON('upload')} تنزيل يدوي واسترجاع</button>
+        <button type="button" class="pill-btn" id="bkChooseFile">${ICON('file')} ${mode==='file'?'تغيير ملف النسخة':'اختيار ملف النسخة'}</button>
+        <button type="button" class="pill-btn ghost" id="bkRunNow">${ICON('refresh')} تحديث النسخة الآن</button>
+        <button type="button" class="pill-btn ghost" id="bkCloudDl">${ICON('download')} تنزيل آخر نسخة سحابية</button>
+        ${mode?`<button type="button" class="pill-btn ghost" id="bkOff">إيقاف الملف المحلي</button>`:''}
+        <button type="button" class="pill-btn ghost" id="bkManual">${ICON('upload')} استرجاع من ملف</button>
       </div>
-      ${supported()?'':'<div class="note-box" style="margin-top:12px">هذا المتصفح لا يدعم الحفظ في مجلد تختاره. على الكمبيوتر استخدم Chrome أو Edge. على الجوال اختر «تنزيل تلقائي» فيُنزَّل ملف النسخة إلى مجلد التنزيلات عند كل فتح.</div>'}
+      <div class="note-box" style="margin-top:12px">عند أول تحديث بعد اختيار الملف يعرض المتصفح سؤال إذن: اختر <b>«السماح في كل زيارة» (Allow on every visit)</b> فلا يُطلب منك مرة أخرى. ${canFile()?'':'<br>هذا المتصفح لا يدعم الحفظ في ملف محدد؛ النسخ السحابي التلقائي يعمل فيه.'}</div>
     </div>`;
   }
   function bindSettings(){
     const q = id=>document.getElementById(id);
-    if(q('bkChoose')) q('bkChoose').onclick = chooseFolder;
+    if(q('bkChooseFile')) q('bkChooseFile').onclick = chooseFile;
     if(q('bkRunNow')) q('bkRunNow').onclick = ()=>run(true);
-    if(q('bkDlMode')) q('bkDlMode').onclick = async ()=>{ ls.set(LS_MODE,'download'); await run(true); render('settings'); };
-    if(q('bkOff')) q('bkOff').onclick = async ()=>{ ls.set(LS_MODE,null); ls.set(LS_FOLDER,null); await delHandle(); hideBanner(); toast('تم إيقاف النسخ الاحتياطي التلقائي'); render('settings'); };
+    if(q('bkCloudDl')) q('bkCloudDl').onclick = cloudDownload;
+    if(q('bkOff')) q('bkOff').onclick = async ()=>{ ls.set(LS_MODE,null); ls.set(LS_NAME,null); await delHandle(); hideBanner(); toast('أُوقف الحفظ في الملف المحلي — النسخ السحابي مستمر'); render('settings'); };
     if(q('bkManual')) q('bkManual').onclick = openBackupModal;
   }
-  function onOpen(){ if(!ls.get(LS_MODE)) return; setTimeout(()=>run(false), 2000); }
-  return {onOpen, run, settingsCard, bindSettings, chooseFolder};
+  function onOpen(){ setTimeout(()=>run(false), 2500); }
+  return {onOpen, run, settingsCard, bindSettings, chooseFile};
 })();
 
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
@@ -7554,6 +7569,12 @@ const Sync = (()=>{
     exportState:()=>{ const o = {}; liveEntries().forEach((v,k)=>{ o[k] = v; }); return o; },
     importState, undo, undoInfo:()=> (booted && undoStack.length) ? undoStack[undoStack.length-1].label : '',
     pubRead:n=>fbStore(FB_CFG).read(n), pubWrite:(n,t)=>fbStore(FB_CFG).write(n,t),
+    // نسخة احتياطية سحابية: آخر نسخة + نسخة لكل يوم (يُحتفظ بآخر 14 يوماً)
+    cloudBackup: async (text, day)=>{ if(!booted || !store) throw new Error('غير متصل');
+      const st = fbStore(FB_CFG); await st.write('noor-backup-latest.json', text); await st.write('noor-backup-'+day+'.json', text);
+      const old = (await st.list('noor-backup-')).filter(x=>/^noor-backup-\d{4}-\d{2}-\d{2}\.json$/.test(x.name)).sort((a,b)=> a.name<b.name ? 1 : -1).slice(14);
+      for(const it of old){ try{ await st.remove(it.name); }catch(e){} } },
+    cloudBackupRead: ()=>fbStore(FB_CFG).read('noor-backup-latest.json'),
     regFileName:()=> FILE_PREFIX+'reg-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.json' };
 })();
 
