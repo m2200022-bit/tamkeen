@@ -159,6 +159,7 @@
 
   /* بطاقة إحصاء */
   .kpi{padding:18px 20px;}
+  body.no-prog .nav-step, body.no-prog .nav-badge{display:none!important}
   .rp-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;background:var(--panel,#fff)}
   .rp-bar.past{background:#FFF8EC;border-color:#F1DDB8}.rp-t{font-weight:700;font-size:14px}.rp-bar .sel{min-width:320px}
   .rp-note{flex-basis:100%;font-size:12.5px;color:#7a5a20}
@@ -690,7 +691,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.4</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -4604,7 +4605,7 @@ function renderPrograms(){
         <div class="prog-stats"><div><b>${p.students}</b><span class="muted">طالب</span></div><div><b>${p.circles}</b><span class="muted">حلقة</span></div><div><b>${p.weeks}</b><span class="muted">أسابيع</span></div></div>
         <div class="occ-bar" style="margin-top:14px"><div class="occ-fill" style="width:${p.fill}%"></div></div>
         <div class="muted" style="margin-top:6px">${p.fill}٪ امتلاء الحلقات</div>
-        <button class="qbtn" data-editprog="${i}" style="margin-top:12px;width:100%;justify-content:center">✎ تعديل / فتح أو إغلاق البرنامج</button>
+        <div style="display:flex;gap:6px;margin-top:12px"><button class="qbtn" data-editprog="${i}" style="flex:1;justify-content:center">✎ تعديل / فتح أو إغلاق</button>${isAdminUser()?`<button class="qbtn" data-delprog="${i}" style="color:var(--err)" title="حذف البرنامج">🗑 حذف</button>`:''}</div>
       </div>
     </div>`).join('')}
   </div>
@@ -6264,7 +6265,8 @@ function shellAfterRender(view){
   if(tomorrowToasted!==todayIso() && smartCfg().tomorrow){ tomorrowToasted = todayIso(); setTimeout(()=>{ try{ const d = tomorrowIso(); if(programDays.length && !programDays.includes(d)) return; const n = narratorsOn(d).filter(x=>!(x.waSent && x.waSent.reminder && Date.now()-x.waSent.reminder < 36*3600e3)).length; if(n) toast(`🔔 غداً ${dayLabel(d)}: ${n} طالب لم يصلهم تذكير — من لوحة التحكم «إرسال التذكير للجميع»`); }catch(e){} }, 2500); }
   if(!gformChecked && branding.gformAuto && branding.gformUrl){ gformChecked = true; setTimeout(()=>gformPull(true), 4000); }
   try{ if(enforceClosedPrograms()) setTimeout(()=>render(currentView), 0); }catch(e){}
-  if(view==='dashboard' && !currentProgram()){ const c = document.getElementById('content'); if(c && !document.getElementById('nopOpen')){ c.insertAdjacentHTML('afterbegin', noProgramBanner()); document.getElementById('nopOpen').onclick = ()=>openProgramModal(); } }
+  document.body.classList.toggle('no-prog', !currentProgram());
+  if(['dashboard','students','coordination','distribution','teachers','results','certificates'].includes(view) && !currentProgram()){ const c = document.getElementById('content'); if(c && !document.getElementById('nopOpen')){ c.insertAdjacentHTML('afterbegin', noProgramBanner()); document.getElementById('nopOpen').onclick = ()=>openProgramModal(); const cl = document.getElementById('nopClean'); if(cl) cl.onclick = openCleanupModal; } }
   if(view==='dashboard') bindTomorrow();
   if(view==='dashboard'){ const b=document.getElementById('dashAssign'); if(b) b.onclick = ()=>openTeacherBoardModal(); const ar=document.getElementById('dashAgeRep'); if(ar) ar.onclick = ()=>openReportModal(AGE_REP_NAME); }
   if(view==='students'){
@@ -8430,7 +8432,7 @@ function resetForNewProgram(){
   logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
 }
 
-/* ===================== الإصدار 10.4: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
+/* ===================== الإصدار 10.5: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
 /* ---- (1) النقر على أي بطاقة/أيقونة يعرض بياناتها فقط ---- */
 let coordSt = '';
 let goLabel = null;
@@ -8558,7 +8560,7 @@ function repCustomSlide(x){
   return {t:'list', title:x.title, items:repLines(x.body)};
 }
 
-/* ===================== الإصدار 10.4: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
+/* ===================== الإصدار 10.5: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
 /* ---- (1) لا برنامج مفتوح = لا طلاب ولا معلمون جدد حتى فتح برنامج جديد ---- */
 function requireOpenProgram(silent){
   if(currentProgram()) return true;
@@ -8587,7 +8589,7 @@ function enforceClosedPrograms(){
 function noProgramBanner(){
   return `<div class="card" style="margin-bottom:16px;border-color:var(--warn-bd);background:var(--warn-bg)"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
     <div style="font-size:26px">⏸</div><div style="flex:1;min-width:220px"><b style="font-size:15.5px">لا يوجد برنامج مفتوح حالياً</b><div class="muted" style="margin-top:4px">أُغلق البرنامج السابق وأُرشف طلابه ومعلموه. النظام فارغ حتى تفتح برنامجاً جديداً بطلاب ومعلمين جدد حسب المسارات.</div></div>
-    <button type="button" class="pill-btn gold" id="nopOpen">＋ فتح برنامج جديد</button></div></div>`;
+    ${programLeftovers()?`<button type="button" class="pill-btn ghost" id="nopClean">🧹 تصفير بقايا البرنامج السابق (${programLeftovers()})</button>`:''}<button type="button" class="pill-btn gold" id="nopOpen">＋ فتح برنامج جديد</button></div></div>`;
 }
 
 /* ---- (2) تقرير مرشحي الإقراء / الحاصلين على ممتاز ---- */
@@ -8762,7 +8764,7 @@ function openMigratePlan(week, view, ex){
   };
 }
 
-/* ===================== الإصدار 10.4: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
+/* ===================== الإصدار 10.5: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
 let repProg = ''; // '' = البرنامج الحالي، وإلا اسم نسخة مؤرشفة
 const _numOrNull = v=> (v===undefined||v===null||v===''||isNaN(+v)) ? null : +v;
 function pastAsLive(prog){
@@ -8824,6 +8826,48 @@ function resetAllProgramData(){
   if(Array.isArray(customStats)) customStats.splice(0, customStats.length);
   certSerial.next = certSerial.start || 1; certSerial.counters = {};
   try{ lastCoordIds = []; lastExcluded = []; coordSt = ''; sFilters.flag = ''; activeFilter = 'all'; }catch(e){}
+}
+
+/* ===================== الإصدار 10.5: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
+function programLeftovers(){
+  return students.length + teachers.length + circles.filter(c=>c.id!==0).length + ((circles.find(c=>c.id===0)||{assigned:[]}).assigned.length)
+    + Object.keys(attendance).length + transferLog.length + programDays.length + Object.keys(weekDates).length + (Array.isArray(customStats)?customStats.length:0)
+    + (activityLog.length>1 ? activityLog.length-1 : 0);
+}
+function openDeleteProgramModal(i){
+  if(!isAdminUser()){ toast('حذف البرامج للمدير فقط'); return; }
+  const p = programs[i]; if(!p) return;
+  const isOpen = p.status==='مفتوح';
+  const ns = pastRecords.filter(r=>r.program===p.name && r.kind!=='teacher').length, nt = pastRecords.filter(r=>r.program===p.name && r.kind==='teacher').length;
+  if(isOpen && (students.length || teachers.length)){
+    openModal('لا يمكن حذف برنامج مفتوح فيه بيانات', `<div style="line-height:2">البرنامج «<b>${H(p.name)}</b>» مفتوح وفيه ${students.length} طالب و${teachers.length} من الطاقم.<br>أغلقه أولاً من «النسخ السابقة ← إغلاق النسخة» (تُحفظ بياناته في الأرشيف ويُصفَّر النظام)، ثم احذفه إن أردت.</div>`,
+      `<button class="pill-btn ghost" type="button" id="dpNo">إغلاق</button><button class="pill-btn gold" type="button" id="dpClose">إغلاق النسخة الآن</button>`);
+    document.getElementById('dpNo').onclick = closeModal; document.getElementById('dpClose').onclick = ()=>{ closeModal(); openCloseEditionModal(); };
+    return;
+  }
+  openModal(`حذف البرنامج «${p.name}»`, `
+    <div class="note-box" style="margin-bottom:10px;background:var(--warn-bg);border-color:var(--warn-bd)">سيُحذف البرنامج من قائمة البرامج. ${ns+nt?`أرشيفه يحتوي <b>${ns}</b> طالب و<b>${nt}</b> من الطاقم.`:'لا توجد له سجلات في الأرشيف.'}</div>
+    ${ns+nt?`<label style="display:flex;gap:8px;align-items:center;margin-bottom:10px;color:var(--err)"><input type="checkbox" id="dpArch"> حذف سجلاته من الأرشيف أيضاً (لا يمكن التراجع إلا بنسخة احتياطية)</label>`:''}
+    <div class="field"><label>للتأكيد اكتب اسم البرنامج كما هو</label><input id="dpName" placeholder="${H(p.name)}"></div>`,
+    `<button class="pill-btn ghost" type="button" id="dpNo">إلغاء</button><button class="pill-btn" type="button" id="dpGo" style="background:var(--err);color:#fff">🗑 حذف البرنامج</button>`);
+  document.getElementById('dpNo').onclick = closeModal;
+  document.getElementById('dpGo').onclick = ()=>{
+    if(document.getElementById('dpName').value.trim()!==p.name){ toast('الاسم غير مطابق'); return; }
+    const arch = document.getElementById('dpArch') && document.getElementById('dpArch').checked;
+    programs.splice(programs.indexOf(p), 1);
+    if(arch){ for(let k=pastRecords.length-1;k>=0;k--) if(pastRecords[k].program===p.name) pastRecords.splice(k,1); pastVer++;
+      for(let k=closedEditions.length-1;k>=0;k--) if(closedEditions[k].name===p.name) closedEditions.splice(k,1); }
+    else { const e = closedEditions.find(x=>x.name===p.name); if(e) e.deleted = true; }
+    logActivity('delete', {name:'—'}, `حذف البرنامج «${p.name}»${arch?` مع ${ns+nt} سجل من الأرشيف`:''}`);
+    closeModal(); toast(`حُذف البرنامج «${p.name}»`); render(currentView);
+  };
+}
+function openCleanupModal(){
+  const n = programLeftovers();
+  openModal('تصفير بقايا البرنامج المغلق', `<div style="line-height:2">لا يوجد برنامج مفتوح، لكن ما زالت في النظام بيانات من البرنامج السابق (${n} عنصر: طلاب أو معلمون أو حلقات أو تحضير أو سجلات أو أيام).<br>هذه البيانات محفوظة في الأرشيف — سيتم تصفيرها ليصبح النظام كبرنامج جديد.</div>`,
+    `<button class="pill-btn ghost" type="button" id="clNo">إلغاء</button><button class="pill-btn gold" type="button" id="clGo">تصفير الآن</button>`);
+  document.getElementById('clNo').onclick = closeModal;
+  document.getElementById('clGo').onclick = ()=>{ resetForNewProgram(); closeModal(); toast('صُفّر النظام — جاهز لبرنامج جديد'); render(currentView); };
 }
 
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
@@ -9330,6 +9374,7 @@ function bind(view){
 
   if(view==='programs'){
     document.querySelectorAll('[data-editprog]').forEach(b=>b.onclick=()=>openEditProgramModal(+b.dataset.editprog));
+    document.querySelectorAll('[data-delprog]').forEach(b=>b.onclick=()=>openDeleteProgramModal(+b.dataset.delprog));
     const gs = document.querySelector('[data-goto-settings]'); if(gs) gs.onclick = ()=>render('settings');
   }
 
