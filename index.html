@@ -629,7 +629,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.9</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.9.1</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -6433,7 +6433,9 @@ function ensureProgramName(name){
   programs.push({name, status:'مؤرشف', weeks:0, students:pastRecords.filter(r=>r.program===name && r.kind!=='teacher').length, circles:0, fill:0});
 }
 function currentMatch(r){ const p = normPhone(r.phone), nm = normAr(r.name); return students.find(x=>(p.length>=8 && normPhone(x.phone)===p) || (nm && normAr(x.name)===nm)); }
-function newPastId(){ return Date.now()*100 + Math.floor(Math.random()*100); }
+let _lastPastId = 0;
+/* معرّف فريد متزايد دائماً — يمنع تصادم المعرفات عند استيراد آلاف السجلات في اللحظة نفسها */
+function newPastId(){ const base = Date.now()*100 + Math.floor(Math.random()*100); _lastPastId = Math.max(_lastPastId + 1, base, ...(_lastPastId ? [] : pastRecords.map(r=>+r.id||0).filter(x=>x<9e15).map(x=>x+1))); return _lastPastId; }
 function detectFlags(text){
   const t = normAr(text||''), out = [];
   if(/تغيب|غياب|غاب/.test(t)) out.push('تغيّب عن السرد');
@@ -6667,7 +6669,7 @@ function openPastImportModal(){
       if(kind==='teacher'){ rec.role = o.role || 'معلم'; ['nid','nat','iban','emp','day','circle','area','mosque'].forEach(k=>{ if(o[k]) rec[k] = o[k]; }); }
       else { Object.assign(rec, {nid:o.nid||'', nat:o.nat||'', grade:o.grade||'', result:normResult(o.result) || (o.grade && o.grade!==NO_CERT_GRADE ? 'اجتاز' : ''), cert:o.cert||'', teacher:o.teacher||''}); ['date','err','stm'].forEach(k=>{ if(o[k]!==undefined && o[k]!=='') rec[k] = o[k]; }); }
       if(dup){ Object.assign(dup, rec, {flags:[...new Set([...(dup.flags||[]), ...flags])]}); updated++; }
-      else { pastRecords.push(Object.assign({id:newPastId()+added, at:Date.now(), by:currentUser()}, rec)); added++; }
+      else { pastRecords.push(Object.assign({id:newPastId(), at:Date.now(), by:currentUser()}, rec)); added++; }
     });
     progsIn.forEach(p=>ensureProgramName(p));
     progMeta.forEach(m=>{ ensureProgramName(m.name); const p = programs.find(x=>x.name===m.name); if(p){ if(m.code) p.code = m.code; if(m.start) p.start = m.start; if(m.end) p.end = m.end; if(m.note) p.note = m.note; p.students = pastRecords.filter(r=>r.program===m.name && r.kind!=='teacher').length; p.teachers = pastRecords.filter(r=>r.program===m.name && r.kind==='teacher').length; } });
@@ -6733,10 +6735,10 @@ function openCloseEditionModal(){
     let ns = 0, nt = 0;
     { const pe = closedEditions.find(x=>x.name===name); if(pe) pe.locked = false; }
     if(ck('ceStud')) students.forEach(x=>{ const rec = studentToPast(x, name); const old = pastRecords.find(r=>r.program===name && r.kind==='student' && (r.srcId===x.id || (normPhone(r.phone).length>=8 && normPhone(r.phone)===normPhone(x.phone))));
-      if(old){ const keepFlags = old.flags||[]; Object.assign(old, rec, {flags:[...new Set([...keepFlags, ...rec.flags])]}); } else pastRecords.push(Object.assign({id:newPastId()+ns, at:Date.now(), by:currentUser()}, rec)); ns++; });
+      if(old){ const keepFlags = old.flags||[]; Object.assign(old, rec, {flags:[...new Set([...keepFlags, ...rec.flags])]}); } else pastRecords.push(Object.assign({id:newPastId(), at:Date.now(), by:currentUser()}, rec)); ns++; });
     if(ck('ceTeach')) teachers.forEach(t=>{ const rec = {kind:'teacher', program:name, srcId:t.id, name:t.name, phone:t.phone||'', role:t.role||'معلم', track:circles.filter(c=>c.teacher===t.name).map(circleShort).join('، '), flags:[], notes:t.task||''};
       const old = pastRecords.find(r=>r.program===name && r.kind==='teacher' && (r.srcId===t.id || normAr(r.name)===normAr(t.name)));
-      if(old) Object.assign(old, rec); else pastRecords.push(Object.assign({id:newPastId()+5000+nt, at:Date.now(), by:currentUser()}, rec)); nt++; });
+      if(old) Object.assign(old, rec); else pastRecords.push(Object.assign({id:newPastId(), at:Date.now(), by:currentUser()}, rec)); nt++; });
     pastVer++;
     let key = '';
     if(ck('ceCloud')){ key = 'noor-archive-' + Date.now() + '.json';
