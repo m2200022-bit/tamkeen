@@ -624,7 +624,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 9.2</span>
+        <span class="ver-tag" id="verTag">الإصدار 9.3</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1312,6 +1312,44 @@ function openProgramModal(){
 }
 document.getElementById('openProgramBtn').onclick = openProgramModal;
 
+
+/* ===== العمر: من تاريخ الميلاد، أو العمر المدخل، أو من الرقم الشخصي القطري ===== */
+function parseBirth(v){
+  const t = String(v||'').trim().replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!t) return null;
+  if(/^\d{5}(\.\d+)?$/.test(t)){ const d = new Date(Math.round((+t-25569)*86400000)); return isNaN(d) ? null : d; } // رقم تاريخ Excel
+  const n = t.match(/\d+/g); if(!n || n.length<3) { const y = t.match(/(19|20)\d\d/); return y ? new Date(+y[0], 6, 1) : null; }
+  let y, m, d;
+  if(n[0].length===4){ [y,m,d] = [+n[0], +n[1], +n[2]]; }
+  else if(n[2].length===4 || n[2].length===2){ y = +n[2]; if(y<100) y += (y>30?1900:2000); const a=+n[0], b=+n[1]; if(a>12){ d=a; m=b; } else if(b>12){ m=a; d=b; } else { d=a; m=b; } }
+  else return null;
+  if(y<1300 || y>2100) return null;
+  if(y<1500){ y = Math.round(y*0.97 + 622); } // تاريخ هجري تقريبي
+  const dt = new Date(y, Math.max(0,(m||1)-1), d||1); return isNaN(dt) ? null : dt;
+}
+function yearsBetween(dt){ const now = new Date(); let a = now.getFullYear()-dt.getFullYear(); if(now.getMonth()<dt.getMonth() || (now.getMonth()===dt.getMonth() && now.getDate()<dt.getDate())) a--; return a; }
+/* الرقم الشخصي القطري (11 خانة): الخانة الأولى 2 = مواليد 1900+، 3 = مواليد 2000+، والخانتان التاليتان سنة الميلاد */
+function qidBirthYear(nid){ const t = String(nid||'').replace(/\D/g,''); if(t.length!==11 || !/^[23]/.test(t)) return null; return (t[0]==='2'?1900:2000) + (+t.slice(1,3)); }
+function ageInfo(s){
+  if(!s) return null;
+  const b = parseBirth(s.birthDate); if(b){ const a = yearsBetween(b); if(a>=3 && a<=100) return {age:a, src:'تاريخ الميلاد'}; }
+  if(s.age!==undefined && s.age!=='' && +s.age>0 && +s.age<110) return {age:+s.age, src:'العمر المدخل'};
+  const y = qidBirthYear(s.nationalId); if(y){ const a = new Date().getFullYear() - y; if(a>=3 && a<=100) return {age:a, src:'الرقم الشخصي'}; }
+  return null;
+}
+const ageOf = s=>{ const a = ageInfo(s); return a ? a.age : null; };
+const ageTxt = s=>{ const a = ageInfo(s); return a ? `${a.age} سنة` : ''; };
+/* وقت التسجيل من نماذج Google (Timestamp) */
+function parseRegTs(v){
+  const t = String(v||'').trim().replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!t) return NaN;
+  if(/^\d{5}(\.\d+)?$/.test(t)) return Math.round((+t-25569)*86400000);
+  const n = t.match(/\d+/g); if(!n || n.length<3) return NaN;
+  let y, m, d; const rest = n.slice(3).map(Number);
+  if(n[0].length===4){ [y,m,d] = [+n[0], +n[1], +n[2]]; } else { y = +n[2]; if(y<100) y+=2000; const a=+n[0], b=+n[1]; if(a>12){ d=a; m=b; } else { m=a; d=b; } }
+  let [h=0, mi=0, se=0] = rest; if(/م|PM|pm|مساء/.test(t) && h<12) h += 12; if(/ص|AM|am|صباح/.test(t) && h===12) h = 0;
+  const dt = new Date(y, m-1, d, h, mi, se); return isNaN(dt) ? NaN : dt.getTime();
+}
+const regOrder = s=> (s.regAt && isFinite(s.regAt)) ? s.regAt : (s.regNo ? 1e15 + s.regNo : 2e15 + s.id);
+
 /* ---- import excel modal ---- */
 function openImportChoiceModal(){
   const body = `
@@ -1344,10 +1382,30 @@ function stripLeadingIndexColumn(rows){
   const secondLooksText = rows.every(r=>{ const v=String(r[1]||'').trim(); return v!=='' && !/^\d+$/.test(v); });
   return (looksSerial && secondLooksText) ? rows.map(r=>r.slice(1)) : rows;
 }
+const IMP_FIELDS = [['name','الاسم'],['phone','الجوال'],['nationalId','الرقم الشخصي'],['birthDate','تاريخ الميلاد'],['age','العمر'],['nat','الجنسية'],['track','المسار'],['day','يوم السرد'],['dayFull','يوم القرآن كاملاً (الجمعة/السبت)'],['week','الأسبوع'],['memLevel','مستوى الحفظ'],['email','البريد الإلكتروني'],['ts','وقت التسجيل'],['notes','ملاحظات']];
+function impClassify(h){
+  const t = String(h||'').trim(); if(!t) return null; const n = normAr(t);
+  if(/طابع زمني|الطابع الزمني|timestamp|وقت التسجيل|تاريخ التسجيل|تاريخ ووقت/i.test(t)) return 'ts';
+  if(/ولي الامر|ولي امر|والد|الاب|الام/.test(n)) return null;
+  if(/البريد|email|e-mail|ايميل/i.test(t)) return 'email';
+  if(/الجنسيه|nationality/i.test(n)) return 'nat';
+  if(/الرقم الشخصي|رقم شخصي|رقم الهويه|الهويه|البطاقه|qid/i.test(n)) return 'nationalId';
+  if(/الميلاد|birth/i.test(n)) return 'birthDate';
+  if(/^العمر|^السن$|age/i.test(n)) return 'age';
+  if(/جوال|هاتف|موبايل|رقم التواصل|واتس|phone|mobile/i.test(n)) return 'phone';
+  if(/الجمعه او السبت|كاملا/.test(n)) return 'dayFull';
+  if(/المسار|مسار|track/i.test(n)) return 'track';
+  if(/يوم|جلسه السرد|بقيه المسار/.test(n)) return 'day';
+  if(/الاسبوع|week/i.test(n)) return 'week';
+  if(/مستوى الحفظ|مقدار الحفظ|كم تحفظ|الحفظ/.test(n)) return 'memLevel';
+  if(/ملاحظ/.test(n)) return 'notes';
+  if(/^(الاسم|اسم الطالب|اسم المتسابق|اسم المشارك|اسمك|الاسم الثلاثي|الاسم الرباعي|الاسم الكامل|name|full name|student name)/i.test(n) || n==='اسم') return 'name';
+  return null;
+}
 function openImportModal(){
   const cols = ['اسم الطالب','الجنسية','الرقم الشخصي','تاريخ الميلاد','رقم الجوال','اختر المسار الذي ستشارك فيه','اختر يوم الجمعة أو السبت (ويكون للقرآن الكريم كاملاً)','بقية المسار: اختر يوم جلسة السرد'];
   const body = `
-    <p class="muted">يقرأ النظام <b>كل صفوف الملف وكل أوراقه</b>. يجب أن يحتوي ملف الإكسل على الأعمدة التالية بنفس الترتيب (صف العناوين اختياري ويُكتشف تلقائياً):</p>
+    <p class="muted">يقرأ النظام <b>كل صفوف الملف وكل أوراقه</b>، ويقبل ملف ردود <b>نماذج Google</b> كما هو: يتعرّف على الأعمدة من عناوينها مهما كان ترتيبها (ومنها «الطابع الزمني» لوقت التسجيل)، ويدمج الأعمدة المتكررة لكل مسار، ويسألك عن أي عمود لا يعرفه. بدون صف عناوين يُعتمد الترتيب التالي:</p>
     <div class="import-cols">${cols.map(c=>`<span>${c}</span>`).join('')}</div>
     <div class="field"><label>اختر ملف Excel (.xlsx) أو CSV</label><input type="file" id="impFile" accept=".xlsx,.xls,.csv"></div>
     <div id="impStatus" class="muted" style="margin-top:6px"></div>
@@ -1373,97 +1431,108 @@ function openImportModal(){
     reader.onerror = ()=>{ statusEl.innerHTML = '⚠ تعذّرت قراءة الملف من القرص — أعد المحاولة بملف آخر.'; };
     const isCsv = /\.csv$/i.test(file.name);
     reader.onload = (evt)=>{
-      let rows;
+      let sheets = [];
       try{
         const wb = isCsv ? XLSX.read(evt.target.result, {type:'string'}) : XLSX.read(new Uint8Array(evt.target.result), {type:'array'});
-        rows = [];
-        wb.SheetNames.forEach((nm,si)=>{ // قراءة كل الأوراق وكل الصفوف
-          let part = XLSX.utils.sheet_to_json(wb.Sheets[nm], {header:1, defval:'', raw:false}).filter(r=>r.some(c=>String(c).trim()!==''));
-          if(si>0 && part.length && part[0].some(c=>/اسم|الجنسية|الجوال/.test(String(c)))) part = part.slice(1); // حذف صف عناوين مكرر
-          rows = rows.concat(part);
-        });
+        wb.SheetNames.forEach(nm=>{ const part = XLSX.utils.sheet_to_json(wb.Sheets[nm], {header:1, defval:'', raw:false}).filter(r=>r.some(c=>String(c).trim()!=='')); if(part.length) sheets.push({nm, rows:part}); });
       } catch(err){
         statusEl.innerHTML = `⚠ تعذّر قراءة الملف — تأكد أنه بصيغة Excel (.xlsx) أو CSV سليمة وغير محمية بكلمة مرور. (${err && err.message ? err.message : 'خطأ غير معروف'})`;
         return;
       }
-      rows = (rows||[]).filter(r=>r.some(c=>String(c).trim()!==''));
-      if(!rows.length){ statusEl.innerHTML = '⚠ الملف لا يحتوي على أي بيانات قابلة للقراءة.'; return; }
-      const headerHints = ['اسم','الاسم','الجنسية','المسار','الجوال','اليوم','الميلاد','الشخصي','جلسة','السرد'];
-      const looksLikeHeader = rows[0].some(c=>headerHints.some(h=>String(c).includes(h)));
-      const fieldDefs = [
-        {key:'name', keywords:['اسم الطالب','الاسم','اسم']},
-        {key:'nat', keywords:['الجنسية']},
-        {key:'nationalId', keywords:['الرقم الشخصي','رقم شخصي','رقم الهوية','الهوية']},
-        {key:'birthDate', keywords:['تاريخ الميلاد','الميلاد']},
-        {key:'phone', keywords:['رقم الجوال','الجوال','جوال','هاتف']},
-        {key:'track', keywords:['المسار','مسار']},
-        {key:'dayFull', keywords:['الجمعة أو السبت','الجمعة او السبت','كاملا','كاملاً']},
-        {key:'day', keywords:['بقية المسار','جلسة السرد','يوم','اليوم']},
-      ];
-      let colIdx;
-      if(looksLikeHeader){
-        colIdx = mapColumnsByHeader(rows[0], fieldDefs);
-        if(colIdx.dayFull!==-1 && colIdx.day===colIdx.dayFull){ colIdx.day = mapColumnsByHeader(rows[0],[{key:'day',keywords:['بقية المسار','جلسة السرد']}]).day; }
-        rows = rows.slice(1);
-      } else {
-        rows = stripLeadingIndexColumn(rows);
-        colIdx = rows.some(r=>r.length>=8) ? {name:0, nat:1, nationalId:2, birthDate:3, phone:4, track:5, dayFull:6, day:7} : {name:0, nat:1, nationalId:2, birthDate:3, phone:4, track:5, day:6};
-      }
-      rows = rows.filter(r=>r.some(c=>String(c).trim()!==''));
-      if(!rows.length){ statusEl.innerHTML = '⚠ لم يتبقَّ أي صف بيانات بعد استبعاد صف العناوين.'; return; }
-      const getCell = (r,key)=> (colIdx[key]!==undefined && colIdx[key]!==-1) ? String(r[colIdx[key]]===undefined?'':r[colIdx[key]]).trim() : '';
-
-      const seenP = new Set(), seenN = new Set();
-      parsedRows = rows.map(r=>{
-        const name=getCell(r,'name'), nat=getCell(r,'nat'), nationalId=getCell(r,'nationalId'),
-              birthDate=getCell(r,'birthDate'), phone=getCell(r,'phone'), track=getCell(r,'track'); let day=getCell(r,'day'); const dayFull=getCell(r,'dayFull');
-        const blocking = [], notes = [];
-        if(!name) blocking.push('لا يوجد اسم — لن يُحفظ هذا السطر');
-        if(!phone) notes.push('جوال فارغ');
-        if(!nationalId) notes.push('رقم شخصي فارغ');
-        let finalTrack = track;
-        { const rt = resolveTrack(track);
-          if(rt.note==='empty'){ notes.push(`مسار فارغ — استُخدم «${trackDefs[0].name}»`); finalTrack = trackDefs[0].name; }
-          else { finalTrack = rt.track; if(rt.note) notes.push(rt.note); } }
-        { const isFull = categoryOf(finalTrack)==='قرآن كامل';
-          day = isFull ? (dayFull||day) : (day||dayFull);
-          const pd = parseDays(day); if(pd.length) day = pd.join('/');
-          if(isFull && day && !pd.every(d=>d==='الجمعة'||d==='السبت')) notes.push('القرآن الكريم كاملاً: اليوم يجب أن يكون الجمعة أو السبت'); }
-        const dupPhone = phone && (students.some(s=>s.phone===phone) || seenP.has(phone));
-        const dupNid = nationalId && (students.some(s=>s.nationalId===nationalId) || seenN.has(nationalId));
-        if(dupPhone || dupNid) blocking.push(`مكرر — ${dupNid?'الرقم الشخصي':'الجوال'} مسجل مسبقاً (لن يُستورد)`);
-        if(phone) seenP.add(phone); if(nationalId) seenN.add(nationalId);
-        const blockHit = nationalId && students.find(s=>s.blockInfo && s.nationalId===nationalId);
-        return {name,nat,nationalId,birthDate,phone,track:finalTrack,day,week:weekOptions[0],status:'new',blocking,notes,blockHit};
+      if(!sheets.length){ statusEl.innerHTML = '⚠ الملف لا يحتوي على أي بيانات قابلة للقراءة.'; return; }
+      // كل ورقة تُقرأ بعناوينها الخاصة؛ الأعمدة المتكررة لنفس الحقل (أقسام المسارات في نماذج Google) تُدمج: يؤخذ أول خانة غير فارغة
+      const blocks = sheets.map(sh=>{
+        const hi = sh.rows.slice(0,6).findIndex(r=>r.filter(c=>impClassify(c)).length>=2);
+        if(hi>=0) return {nm:sh.nm, head:sh.rows[hi].map(c=>String(c).trim()), rows:sh.rows.slice(hi+1)};
+        return {nm:sh.nm, head:null, rows:stripLeadingIndexColumn(sh.rows)};
       });
-      const blockedCount = parsedRows.filter(r=>r.blocking.length).length;
-      statusEl.innerHTML = `تم قراءة <b>${parsedRows.length}</b> صف من الملف «${file.name}»${looksLikeHeader?' (تم اكتشاف صف عناوين واستُخدم لمطابقة الأعمدة تلقائياً)':' (لا يوجد صف عناوين — استُخدم ترتيب الأعمدة الافتراضي)'}.
-      <p class="muted" style="margin-top:4px">تأكد من مطابقة الاسم والجوال والجنسية في المعاينة أدناه لملفك — إن كانت الأعمدة غير متطابقة، أضف صف عناوين بنفس أسماء الحقول (اسم الطالب، الجنسية، ...) في أول الملف وأعد المحاولة.</p>`;
-      wrapEl.innerHTML = `<div style="max-height:300px;overflow:auto"><table><tr><th>الاسم</th><th>الجنسية</th><th>الرقم الشخصي</th><th>الميلاد</th><th>الجوال</th><th>المسار</th><th>اليوم</th><th>ملاحظات</th></tr>
-        ${parsedRows.map(r=>`<tr style="${r.blocking.length?'background:#FDF4F4':(r.notes.length?'background:#FFFBF0':'')}">
-          <td>${r.name||'—'}</td><td>${r.nat||'—'}</td><td>${r.nationalId||'—'}</td><td>${r.birthDate||'—'}</td><td>${r.phone||'—'}</td><td>${r.track}</td><td>${r.day||'—'}</td>
-          <td style="color:${r.blocking.length?'var(--rose)':'var(--ink-soft)'}">${[...r.blocking,...r.notes].join(' · ')}${r.blockHit?' ⚠ محظور سابقاً':''}</td>
-        </tr>`).join('')}
-      </table></div>
-      <p class="muted" style="margin-top:8px">سيُحفظ <b>${parsedRows.length-blockedCount}</b> من أصل ${parsedRows.length} صف. الصفوف الحمراء (بلا اسم أو مكررة) لن تُحفظ؛ الصفراء ستُحفظ لكنها تحتاج مراجعة.</p>`;
-      document.getElementById('impConfirm').style.display = '';
+      const unknown = {};
+      blocks.forEach(bk=>{ if(!bk.head) return; bk.head.forEach((h,i)=>{ if(!h || impClassify(h)) return; const filled = bk.rows.filter(r=>String(r[i]||'').trim()!=='').length; if(!filled) return;
+        const u = unknown[h] = unknown[h] || {count:0, sample:''}; u.count += filled; if(!u.sample) u.sample = String((bk.rows.find(r=>String(r[i]||'').trim()!=='')||[])[i]||'').slice(0,40); }); });
+      const choice = {}; Object.keys(unknown).forEach(h=>choice[h] = 'extra');
+      let includeDup = false;
+      const build = ()=>{
+        const seenP = new Set(), seenN = new Set(); const out = []; let order = 0;
+        blocks.forEach(bk=>{
+          let cols = {}; // field -> [indices]
+          if(bk.head){ bk.head.forEach((h,i)=>{ const f = impClassify(h) || (choice[h] && choice[h]!=='ignore' ? choice[h] : null); if(f) (cols[f] = cols[f] || []).push(i); }); }
+          else { const fixed = bk.rows.some(r=>r.length>=8) ? {name:0, nat:1, nationalId:2, birthDate:3, phone:4, track:5, dayFull:6, day:7} : {name:0, nat:1, nationalId:2, birthDate:3, phone:4, track:5, day:6}; Object.keys(fixed).forEach(k=>cols[k]=[fixed[k]]); }
+          bk.rows.forEach(r=>{
+            const get = f=> (cols[f]||[]).map(i=>String(r[i]===undefined?'':r[i]).trim()).find(v=>v!=='') || '';
+            const extra = {}; if(bk.head) bk.head.forEach((h,i)=>{ if(choice[h]==='extra'){ const v = String(r[i]||'').trim(); if(v) extra[h] = v; } });
+            let name = get('name'); const nat = get('nat'), nationalId = get('nationalId').replace(/\s/g,''), birthDate = get('birthDate'), phone = get('phone').replace(/[\s\-]/g,''), track = get('track');
+            let day = get('day'); const dayFull = get('dayFull'); const tsRaw = get('ts');
+            const blocking = [], notes = [];
+            if(!name && !phone && !nationalId) return; // سطر فارغ فعلياً
+            if(!name){ name = 'بدون اسم'; notes.push('الاسم فارغ — أُضيف باسم «بدون اسم»'); }
+            if(!phone) notes.push('جوال فارغ');
+            let finalTrack = track;
+            { const rt = resolveTrack(track);
+              if(rt.note==='empty'){ notes.push(`مسار فارغ — استُخدم «${trackDefs[0].name}»`); finalTrack = trackDefs[0].name; }
+              else { finalTrack = rt.track; if(rt.note) notes.push(rt.note); } }
+            { const isFull = categoryOf(finalTrack)==='قرآن كامل';
+              day = isFull ? (dayFull||day) : (day||dayFull);
+              const pd = parseDays(day); if(pd.length) day = pd.join('/');
+              if(isFull && day && !pd.every(d=>d==='الجمعة'||d==='السبت')) notes.push('القرآن الكريم كاملاً: اليوم يجب أن يكون الجمعة أو السبت'); }
+            let week = weekOptions[0]; { const w = get('week'); if(w){ const hit = weekOptions.find(x=>normAr(w).includes(normAr(x))); if(hit) week = hit; else notes.push(`أسبوع غير معروف «${w}»`); } }
+            const dupPhone = phone && (students.some(s=>normPhone(s.phone)===normPhone(phone)) || seenP.has(normPhone(phone)));
+            const dupNid = nationalId && (students.some(s=>s.nationalId===nationalId) || seenN.has(nationalId));
+            if((dupPhone || dupNid) && !includeDup) blocking.push(`مكرر — ${dupNid?'الرقم الشخصي':'الجوال'} مسجل مسبقاً`);
+            else if(dupPhone || dupNid) notes.push('مكرر (مستورد بناءً على اختيارك)');
+            if(phone) seenP.add(normPhone(phone)); if(nationalId) seenN.add(nationalId);
+            const regAt = parseRegTs(tsRaw);
+            const row = {name,nat,nationalId,birthDate,phone,track:finalTrack,day,week,status:'new',blocking,notes, email:get('email'), age:get('age'), memLevel:get('memLevel'), userNotes:get('notes'),
+              regAt: isFinite(regAt) ? regAt : null, regAtText: tsRaw, order: order++, extra};
+            row.blockHit = nationalId && students.find(s=>s.blockInfo && s.nationalId===nationalId);
+            out.push(row);
+          });
+        });
+        return out;
+      };
+      const redraw = ()=>{
+        parsedRows = build();
+        const blockedCount = parsedRows.filter(r=>r.blocking.length).length;
+        const withTs = parsedRows.filter(r=>r.regAt).length, withAge = parsedRows.filter(r=>ageOf(r)!==null).length;
+        const unkKeys = Object.keys(unknown);
+        const fieldOpts = IMP_FIELDS.map(f=>`<option value="${f[0]}">${f[1]}</option>`).join('');
+        statusEl.innerHTML = `تمت قراءة <b>${parsedRows.length}</b> متسابق من «${H(file.name)}» (${blocks.length} ورقة). وقت التسجيل معروف لـ <b>${withTs}</b>، والعمر معروف لـ <b>${withAge}</b>.`;
+        wrapEl.innerHTML = `
+          ${unkKeys.length ? `<div class="mm-sec" style="background:var(--warn-bg);border-color:var(--warn-bd)"><h4>${ICON('alert')} أعمدة لا يعرفها النظام (${unkKeys.length}) — اختر أين تُدرج</h4>
+            <table><tr><th>اسم العمود في الملف</th><th>مثال</th><th>عدد القيم</th><th style="width:230px">الإجراء</th></tr>
+            ${unkKeys.map(h=>`<tr><td><b>${H(h)}</b></td><td class="muted">${H(unknown[h].sample)}</td><td class="tnum">${unknown[h].count}</td><td><select class="sel imp-unk" data-h="${H(h)}" style="width:100%"><option value="extra">حفظه معلومة إضافية في ملف الطالب</option><option value="ignore">تجاهله</option><optgroup label="إدراجه في حقل">${fieldOpts}</optgroup></select></td></tr>`).join('')}
+            </table></div>` : '<p class="muted">كل الأعمدة معروفة للنظام.</p>'}
+          <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="impDup" ${includeDup?'checked':''}> استيراد المكررين أيضاً (المسجلين مسبقاً بنفس الجوال أو الرقم الشخصي)</label>
+          <div style="max-height:300px;overflow:auto"><table><tr><th>#</th><th>وقت التسجيل</th><th>الاسم</th><th>الجوال</th><th>الرقم الشخصي</th><th>العمر</th><th>المسار</th><th>اليوم</th><th>ملاحظات</th></tr>
+            ${parsedRows.map((r,i)=>`<tr style="${r.blocking.length?'background:#FEF3F2':(r.notes.length?'background:#FFFCF5':'')}">
+              <td class="tnum">${i+1}</td><td class="tnum" style="font-size:12px">${H(r.regAtText||'—')}</td><td>${H(r.name)}</td><td class="tnum">${H(r.phone||'—')}</td><td class="tnum">${H(r.nationalId||'—')}</td><td class="tnum">${ageTxt(r)||'—'}</td><td>${H(r.track)}</td><td>${H(r.day||'—')}</td>
+              <td style="font-size:12px;color:${r.blocking.length?'var(--err)':'var(--muted)'}">${[...r.blocking,...r.notes].join(' · ')}${r.blockHit?' ⚠ محظور سابقاً':''}${Object.keys(r.extra).length?` · ${Object.keys(r.extra).length} معلومة إضافية`:''}</td></tr>`).join('')}
+          </table></div>
+          <p class="muted" style="margin-top:8px">سيُستورد <b>${parsedRows.length-blockedCount}</b> من ${parsedRows.length} متسابق${blockedCount?` — ${blockedCount} مكرر لن يُستورد إلا بتفعيل الخيار أعلاه`:''}. لا يُحذف أي متسابق بسبب نقص بياناته؛ الصفوف الصفراء تُستورد مع ملاحظة للمراجعة.</p>`;
+        wrapEl.querySelectorAll('.imp-unk').forEach(sel=>{ sel.value = choice[sel.dataset.h]; sel.onchange = ()=>{ choice[sel.dataset.h] = sel.value; redraw(); }; });
+        document.getElementById('impDup').onchange = e=>{ includeDup = e.target.checked; redraw(); };
+        document.getElementById('impConfirm').style.display = '';
+      };
+      redraw();
     };
     if(isCsv) reader.readAsText(file, 'UTF-8'); else reader.readAsArrayBuffer(file);
   };
 
   document.getElementById('impConfirm').onclick = ()=>{
-    const valid = parsedRows.filter(r=>r.blocking.length===0);
+    const valid = parsedRows.filter(r=>r.blocking.length===0).sort((a,b)=> (a.regAt||Infinity)-(b.regAt||Infinity) || a.order-b.order);
     if(!valid.length){ toast('لا توجد صفوف صالحة للاستيراد — يلزم اسم على الأقل في كل صف'); return; }
     let nid = 0;
     valid.forEach(r=>{
       nid = genId(students);
-      const st = {id:nid, name:r.name, phone:r.phone, nationalId:r.nationalId, birthDate:r.birthDate, nat:r.nat, memLevel:'', track:r.track, day:r.day, week:r.week,
-        status:r.status, stage:1, notes: r.notes.length?('يحتاج مراجعة: '+r.notes.join('، ')):'', distributionAttempts:0, blocked:false};
+      const st = {id:nid, name:r.name, phone:r.phone, nationalId:r.nationalId, birthDate:r.birthDate, nat:r.nat, memLevel:r.memLevel||'', track:r.track, day:r.day, week:r.week,
+        status:r.status, stage:1, notes: [r.userNotes, r.notes.length?('يحتاج مراجعة: '+r.notes.join('، ')):''].filter(Boolean).join(' — '), distributionAttempts:0, blocked:false};
+      if(r.regAt) st.regAt = r.regAt; if(r.regAtText) st.regAtText = r.regAtText; if(r.email) st.email = r.email; if(r.age) st.age = r.age;
+      if(Object.keys(r.extra||{}).length) st.extra = r.extra;
       students.push(st);
       logActivity('add', st, 'إضافة عبر استيراد ملف Excel/CSV');
     });
     closeModal();
-    toast(`تم استيراد ${valid.length} طالباً من أصل ${parsedRows.length} صف`+(parsedRows.length>valid.length?` — تم تجاهل ${parsedRows.length-valid.length} (مكرر أو بلا اسم)`:''));
+    try{ assignRegNos(); }catch(e){}
+    toast(`تم استيراد ${valid.length} متسابقاً من أصل ${parsedRows.length}`+(parsedRows.length>valid.length?` — لم يُستورد ${parsedRows.length-valid.length} مكرر`:''));
     render(currentView);
   };
 }
@@ -1932,7 +2001,7 @@ function renderStudents(){
     const teacherCell = c && c.id!==0 ? (hasTeacher(c) ? H(c.teacher) : '<span class="pill st-apology">بلا معلم</span>') : '<span class="muted">—</span>';
     return `<tr class="${sel?'row-sel':''}">
       <td class="td-chk"><input type="checkbox" class="chk" data-sel="${s.id}" aria-label="تحديد ${H(s.name)}" ${sel?'checked':''}></td>
-      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${s.regNo?`<span class="tnum">#${s.regNo}</span> · `:''}${H(s.track)}${s.nat?' · '+H(s.nat):''}</div>${pastBadge(s)||pastRuleBadge(s)?`<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</div>`:''}</div></div></td>
+      <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${s.regNo?`<span class="tnum">#${s.regNo}</span> · `:''}${H(s.track)}${s.nat?' · '+H(s.nat):''}${ageOf(s)!==null?' · '+ageTxt(s):''}</div>${pastBadge(s)||pastRuleBadge(s)?`<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</div>`:''}</div></div></td>
       <td class="tnum nowrap" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td>
       <td>${circleCell}</td>
       <td class="c-teacher">${teacherCell}</td>
@@ -2098,10 +2167,11 @@ function studentFileHtml(s){
   const acts = activityLog.filter(a=>a.student===s.name);
   const trs = transferLog.filter(t=>String(t.student).includes(s.name));
   return `<div class="sf">
-    ${sec('البيانات الشخصية', kv([['رقم الطالب', s.regNo?`<b>${s.regNo}</b>`:''],['رقم الشهادة', s.certNo||''],['الاسم',`<b>${s.name}</b>`],['الجوال',s.phone],['رقم الهوية',s.nationalId],['الجنسية',s.nat],['مستوى الحفظ',s.memLevel]]))}
+    ${sec('البيانات الشخصية', kv([['رقم الطالب', s.regNo?`<b>${s.regNo}</b>`:''],['وقت التسجيل', s.regAtText || (s.regAt?new Date(s.regAt).toLocaleString('ar'):'')],['العمر', (a=>a?`${a.age} سنة <span class="muted">(من ${a.src})</span>`:'')(ageInfo(s))],['رقم الشهادة', s.certNo||''],['الاسم',`<b>${s.name}</b>`],['الجوال',s.phone],['رقم الهوية',s.nationalId],['الجنسية',s.nat],['مستوى الحفظ',s.memLevel]]))}
     ${sec('التسجيل والمسار', kv([['المسار الحالي',s.track+(s.regTrack?` <span class="muted">(المسجَّل: ${s.regTrack})</span>`:'')],['الأسبوع',s.week],['يوم السرد المفضل',s.day],['حالة الطالب',st.l],['المرحلة',isFull?(s.stage===2?'السرد الثاني':'السرد الأول'):'—'],['ملاحظات',s.notes]]))}
     ${sec('الحلقة والمعلم', kv([['الحلقة',c?c.name:'غير موزّع'],['المعلم',c&&hasTeacher(c)?c.teacher:'—'],['المشرف',c?c.sup:'—'],['أيام الحلقة',c?c.days:'—']]))}
     ${sec('السرد والنتيجة', (narr.length ? `<table class="sf-tbl"><tr><th>المرحلة</th><th>التاريخ</th><th>التقدير</th><th>الأخطاء</th><th>التلعثم</th></tr>${narr.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>` : '<p class="muted">لم تُدخل نتيجة بعد</p>') + kv([['حالة النتيجة',rs.t],['التقدير النهائي',s.grade?gDisp(s.grade):'—'],['الشهادة',certEligible(s)?'جاهزة للإصدار':(s.status==='done'?'لا تصدر':'لم تصدر بعد')]]))}
+    ${s.extra&&Object.keys(s.extra).length?sec('معلومات إضافية من التسجيل', kv(Object.entries(s.extra).map(([k,v])=>[H(k),H(v)]))):''}
     ${sec('المشاركات السابقة', pastHistoryTable(historyFor(s)))}
     ${s.blocked&&s.blockInfo?sec('البلوك', kv([['السبب',s.blockInfo.reason],['البرنامج',s.blockInfo.program],['التاريخ',s.blockInfo.date]])):''}
     ${s.programEnded?sec('إنهاء البرنامج', kv([['السبب',s.endedReason],['الأسبوع',s.endedWeek]])):''}
@@ -3312,6 +3382,7 @@ function renderCoordination(){
   if(coordDay && !narrDays().includes(coordDay)) coordDay = '';
   const weekStudents = coordDay ? weekStudentsAll.filter(s=>parseDays(s.day).includes(coordDay)) : weekStudentsAll; // ثم اليوم المحدد
   const tabStatuses = COORD_TABS[coordTab].statuses;
+  let pickRes = {list:[], hidden:0, why:{}};
   let list = weekStudents.filter(s=>{
     const okQ = !cFilters.q || s.name.includes(cFilters.q) || s.phone.includes(cFilters.q) || (s.nationalId&&s.nationalId.includes(cFilters.q));
     const okStatus = !cFilters.status || s.status===cFilters.status;
@@ -3319,6 +3390,7 @@ function renderCoordination(){
     const okTab = coordTab==='noCircle' ? isNoCircleStudent(s) : coordTab==='stage2' ? isStage2(s) : tabStatuses.includes(s.status);
     return okQ && okStatus && okTrackF && okTab;
   });
+  pickRes = applyCoordPicks(list); list = pickRes.list;
 
   const liveStats = {
     total: weekStudents.length,
@@ -3364,6 +3436,7 @@ function renderCoordination(){
   return `
   ${tabBar}
   ${coordSlotBar(workWeek, weekStudentsAll)}
+  ${coordPickBar(pickRes)}
   <div class="toolbar">
     <input class="search" id="coordSearch" placeholder="بحث بالطالب أو الجوال أو الرقم الشخصي..." value="${cFilters.q}">
     <select class="sel" id="coTrack"><option value="">كل المسارات</option>${tracks.map(t=>`<option ${cFilters.track===t?'selected':''}>${t}</option>`).join('')}</select>
@@ -3532,7 +3605,7 @@ function compactRow(s, kind, cardFn){
   const sel = kind==='c' ? coordSelected.has(s.id) : selected.has(s.id);
   return `<div class="crow ${open?'open':''}" data-expand="${s.id}">
     <input type="checkbox" class="chk" aria-label="تحديد ${H(s.name)}" ${kind==='c'?'data-cosel':'data-sel'}="${s.id}" ${sel?'checked':''}>
-    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}</span>${pastBadge(s)||pastRuleBadge(s)?`<span style="margin-top:2px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</span>`:''}</span></div>
+    <div class="cc who">${avatarHtml(s.name)}<span style="display:flex;flex-direction:column;min-width:0;line-height:1.35"><b class="cn">${s.name}</b><span class="muted tnum" style="font-size:12px">${s.phone||''}${ageOf(s)!==null?` · ${ageTxt(s)}`:''}</span>${pastBadge(s)||pastRuleBadge(s)?`<span style="margin-top:2px;display:flex;gap:4px;flex-wrap:wrap">${pastBadge(s)}${pastRuleBadge(s)}</span>`:''}</span></div>
     <div class="cc c-track"><span>${s.track}</span>${c&&c.id?`<span class="muted" style="font-size:12px;width:100%">${circleShort(c)}</span>`:''}</div>
     <div class="cc c-week">${wkChip(s.week)}</div>
     <div class="cc c-day">${dayChip(s.day)}${s.dayPinned?'<span class="pill st-new" title="يوم مثبّت">📌</span>':''}</div>
@@ -4593,6 +4666,7 @@ function generateReport(name){
   if(AT[name]) return AT[name]();
   if(CL[name]) return CL[name]();
   if(ST[name]) return ST[name]();
+  if(name===AGE_REP_NAME) return ageReport();
   const gradeRank = ['ممتاز','جيد جداً','جيد','مقبول','لم يحقق المطلوب'];
   const studentCols = ['الاسم','الجوال','الجنسية','المسار','الأسبوع','الحالة','الحلقة'];
   const studentRow = s=>{ const c=circleOf(s.id); return [s.name, s.phone||'—', s.nat||'—', s.track, s.week, statusMap[s.status]?statusMap[s.status].l:s.status, c?c.name:'—']; };
@@ -5011,7 +5085,7 @@ function renderReports(){
   const cats = [
     {title:'تقارير تمكين (حسب الملف المرفق — كل الأوراق)', items:[TK_ALL_NAME].concat(Object.keys(TK).filter(k=>k!==TK_ALL_NAME))},
     {title:'تقرير الإحصائيات (حسب الملف المرفق)', items:[ST_ALL_NAME].concat(Object.keys(ST).filter(k=>k!==ST_ALL_NAME))},
-    {title:'تقارير الطلاب', items:['جميع الطلاب','المؤكدون','الاحتياط','المعتذرون','حسب الجنسية','حسب المسار']},
+    {title:'تقارير الطلاب', items:['جميع الطلاب','المؤكدون','الاحتياط','المعتذرون','حسب الجنسية','حسب المسار',AGE_REP_NAME]},
     {title:'تقارير الإسناد (الطالب · الحلقة · المعلم)', items:['بيان الطلاب: الجنسية والمسار ويوم السرد والحلقة والمعلم','جميع الطلاب — مرتّب حسب المسار','جميع الطلاب — مرتّب حسب الجنسية','كشف الحلقات: المعلم والطلاب','كشف الحلقات: المعلم والطلاب مع الدرجة','تقرير الحلقات والمعلمين والإسناد حسب يوم السرد (المؤكدون)']},
     {title:'تقارير الحلقات', items:['كشف الحلقة','كشف المعلم','كشف المشرف']},
     {title:'تقارير النتائج', items:['الناجحون','الراسبون','أعلى الدرجات','نسبة النجاح']},
@@ -5379,6 +5453,7 @@ const ICONS = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   wa:'<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
   plug:'<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+  filter:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
   hash:'<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
   archive:'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'
@@ -5896,6 +5971,7 @@ function shellAfterRender(view){
   if(view==='settings') buildSettingsLayout();
   if(view==='archive') bindArchive();
   if(view==='certificates') bindCertSerial();
+  if(view==='coordination') bindCoordPicks();
 }
 /* الإعدادات: قائمة داخلية للأقسام */
 let setSec = '';
@@ -6612,6 +6688,71 @@ function offerReplacement(s, fromCircle, backView){
     logActivity('status', r, `بديل عن «${s.name}» المعتذر: ${statusMap[prev]?statusMap[prev].l:prev} → ${statusMap[r.status].l}${fromCircle&&fromCircle.id?' في '+circleShort(fromCircle):''}`);
     closeModal(); toast(`اعتُمد «${r.name}» بديلاً عن «${s.name}»`); render(backView);
   });
+}
+
+/* ===== التنسيق المباشر: ترتيب واستبعاد من قائمة (لكل مستخدم) ===== */
+let coordPicks = (()=>{ try{ return Object.assign({order:'', exGraded:false, exPassed:false, exWeak:false, ageMax:'', ageMin:'', exNoAge:false}, JSON.parse(localStorage.getItem('tamkeen.coordPicks')||'{}')); }catch(e){ return {order:'', exGraded:false, exPassed:false, exWeak:false, ageMax:'', ageMin:'', exNoAge:false}; } })();
+const savePicks = ()=>{ try{ localStorage.setItem('tamkeen.coordPicks', JSON.stringify(coordPicks)); }catch(e){} };
+function applyCoordPicks(list){
+  const P = coordPicks, why = {};
+  const out = list.filter(s=>{
+    const h = (P.exGraded||P.exPassed||P.exWeak) ? historyFor(s) : [];
+    if(P.exGraded && h.some(r=>r.grade && r.grade!==NO_CERT_GRADE)){ why.graded=(why.graded||0)+1; return false; }
+    if(P.exPassed && h.some(r=>r.result==='اجتاز')){ why.passed=(why.passed||0)+1; return false; }
+    if(P.exWeak && h.length && commitmentOf(h).l==='التزام ضعيف'){ why.weak=(why.weak||0)+1; return false; }
+    const a = ageOf(s);
+    if(P.ageMax!=='' && a!==null && a>=+P.ageMax){ why.old=(why.old||0)+1; return false; }
+    if(P.ageMin!=='' && a!==null && a<+P.ageMin){ why.young=(why.young||0)+1; return false; }
+    if(P.exNoAge && a===null){ why.noage=(why.noage||0)+1; return false; }
+    return true;
+  });
+  const ord = P.order;
+  if(ord==='first') out.sort((a,b)=>regOrder(a)-regOrder(b));
+  else if(ord==='last') out.sort((a,b)=>regOrder(b)-regOrder(a));
+  else if(ord==='young') out.sort((a,b)=>(ageOf(a)??999)-(ageOf(b)??999));
+  else if(ord==='old') out.sort((a,b)=>(ageOf(b)??-1)-(ageOf(a)??-1));
+  else if(ord==='past') out.sort((a,b)=> (historyFor(a).length?1:0)-(historyFor(b).length?1:0) || regOrder(a)-regOrder(b));
+  return {list:out, hidden:list.length-out.length, why};
+}
+function coordPickBar(r){
+  const P = coordPicks, on = P.order || P.exGraded || P.exPassed || P.exWeak || P.ageMax!=='' || P.ageMin!=='' || P.exNoAge;
+  const lab = {graded:'حصلوا على تقدير سابقاً', passed:'اجتازوا سابقاً', weak:'التزام ضعيف', old:`عمرهم ${P.ageMax}+`, young:`أقل من ${P.ageMin}`, noage:'بلا عمر معروف'};
+  return `<div class="card" style="margin-bottom:12px;padding:10px 14px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px">
+      <b style="font-weight:600">${ICON('filter')} اختيار من قائمة:</b>
+      <select class="sel" id="cpOrder" style="min-width:170px"><option value="">الترتيب الافتراضي</option><option value="first" ${P.order==='first'?'selected':''}>أول من سجّل أولاً</option><option value="last" ${P.order==='last'?'selected':''}>آخر من سجّل أولاً</option><option value="young" ${P.order==='young'?'selected':''}>الأصغر سناً أولاً</option><option value="old" ${P.order==='old'?'selected':''}>الأكبر سناً أولاً</option><option value="past" ${P.order==='past'?'selected':''}>الجدد (بلا مشاركة سابقة) أولاً</option></select>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk" id="cpGraded" ${P.exGraded?'checked':''}> استبعاد من حصل على تقدير في نسخة سابقة</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk" id="cpPassed" ${P.exPassed?'checked':''}> استبعاد من اجتاز سابقاً</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk" id="cpWeak" ${P.exWeak?'checked':''}> استبعاد ضعيفي الالتزام</label>
+      <label style="display:flex;gap:6px;align-items:center">استبعاد من عمره <input type="number" id="cpAgeMax" min="1" max="99" value="${H(P.ageMax)}" placeholder="40" style="width:64px;height:34px;border:1px solid var(--border-input);border-radius:7px;padding:0 6px"> سنة فأكثر</label>
+      <label style="display:flex;gap:6px;align-items:center">أو أقل من <input type="number" id="cpAgeMin" min="1" max="99" value="${H(P.ageMin)}" style="width:64px;height:34px;border:1px solid var(--border-input);border-radius:7px;padding:0 6px"></label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk" id="cpNoAge" ${P.exNoAge?'checked':''}> استبعاد من لا يُعرف عمره</label>
+      ${on?`<button type="button" class="qbtn" id="cpReset">إلغاء الاختيار</button>`:''}
+    </div>
+    ${r.hidden?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="pill st-new">مستبعد من العرض: ${r.hidden}</span>${Object.entries(r.why).map(([k,v])=>`<span class="pill">${lab[k]}: ${v}</span>`).join('')}<span class="muted" style="font-size:12px">الاستبعاد للعرض فقط ولا يغيّر حالة أي طالب</span></div>`:''}
+  </div>`;
+}
+function bindCoordPicks(){
+  const q = id=>document.getElementById(id); if(!q('cpOrder')) return;
+  const upd = ()=>{ coordPicks = {order:q('cpOrder').value, exGraded:q('cpGraded').checked, exPassed:q('cpPassed').checked, exWeak:q('cpWeak').checked, ageMax:q('cpAgeMax').value, ageMin:q('cpAgeMin').value, exNoAge:q('cpNoAge').checked}; savePicks(); render('coordination'); };
+  ['cpOrder','cpGraded','cpPassed','cpWeak','cpNoAge'].forEach(id=>q(id).onchange = upd);
+  ['cpAgeMax','cpAgeMin'].forEach(id=>q(id).onchange = upd);
+  if(q('cpReset')) q('cpReset').onclick = ()=>{ coordPicks = {order:'', exGraded:false, exPassed:false, exWeak:false, ageMax:'', ageMin:'', exNoAge:false}; savePicks(); render('coordination'); };
+}
+
+/* ===== تقرير الأعمار حسب المسار ===== */
+const AGE_REP_NAME = 'أعمار المتسابقين حسب المسار';
+const AGE_BUCKETS = [['أقل من 10',0,9],['10 – 14',10,14],['15 – 19',15,19],['20 – 29',20,29],['30 – 39',30,39],['40 – 49',40,49],['50 فأكثر',50,200]];
+function ageReport(){
+  const tr = trackDefs.map(t=>t.name);
+  const per = tr.map(t=>{ const l = students.filter(x=>x.track===t); const ag = l.map(ageOf).filter(a=>a!==null);
+    return [t, l.length, ag.length, ag.length?Math.round(ag.reduce((a,b)=>a+b,0)/ag.length):'—', ag.length?Math.min(...ag):'—', ag.length?Math.max(...ag):'—', ...AGE_BUCKETS.map(([,lo,hi])=>ag.filter(a=>a>=lo&&a<=hi).length), l.length-ag.length]; });
+  const all = students.map(ageOf).filter(a=>a!==null);
+  per.push(['الإجمالي', students.length, all.length, all.length?Math.round(all.reduce((a,b)=>a+b,0)/all.length):'—', all.length?Math.min(...all):'—', all.length?Math.max(...all):'—', ...AGE_BUCKETS.map(([,lo,hi])=>all.filter(a=>a>=lo&&a<=hi).length), students.length-all.length]);
+  const detail = students.slice().sort((a,b)=>tr.indexOf(a.track)-tr.indexOf(b.track) || (ageOf(a)??999)-(ageOf(b)??999)).map((x,i)=>{ const a = ageInfo(x); return [i+1, x.name, x.track, x.nat||'—', x.birthDate||'—', x.nationalId||'—', a?a.age:'—', a?a.src:'غير معروف', (statusMap[x.status]||{l:x.status}).l]; });
+  return {title:AGE_REP_NAME, sheets:[
+    {name:'الأعمار حسب المسار', tables:[{title:'توزيع الأعمار في كل مسار', columns:['المسار','المتسابقون','معروف العمر','متوسط العمر','الأصغر','الأكبر',...AGE_BUCKETS.map(b=>b[0]),'غير معروف'], rows:per}]},
+    {name:'تفصيل الأعمار', tables:[{columns:['م','الاسم','المسار','الجنسية','تاريخ الميلاد','الرقم الشخصي','العمر','مصدر العمر','الحالة'], rows:detail}]}]};
 }
 
 const titles = {dashboard:'لوحة التحكم', students:'الطلاب والحلقات', distribution:'الحلقات والتوزيع', teachers:'المدرّسون', coordination:'التنسيق المباشر', results:'إدخال النتائج', certificates:'الشهادات', reports:'التقارير والمسارات', notes:'ملاحظات البرامج القادمة', archive:'النسخ السابقة والأرشيف', programs:'البرامج والمسارات', settings:'الإعدادات', tportal:'بوابة المعلم'};
