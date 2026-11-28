@@ -694,7 +694,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.9</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.10</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -8052,7 +8052,7 @@ function openFinalReportModal(pre){
 const formKind = track=> (categoryOf(track)==='قرآن كامل' || /كامل|نصف/.test(track||'')) ? 'B' : 'A';
 function formHtmlOne(o){
   const C = repCfg(), B = o.kind==='B';
-  const jz = o.juz || Array.from({length:15},(_,i)=>i+1);
+  const jz = o.juz || Array.from({length:15},(_,i)=>o.blankJuz ? '' : i+1);
   const box = on=> `<span class="cb">${on?'✓':''}</span>`;
   const blank = n=> Array.from({length:n},()=>'<td></td>').join('');
   const dt = o.date ? H(fmtD(o.date))+' م' : '<span class="dsl">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;م</span>';
@@ -8082,7 +8082,7 @@ function formHtmlOne(o){
       <div class="ri"><i>3</i><div><span class="bl">مفهوم الخطأ:</span> اللحن الجلي (استبدال الحركات أو الحروف) أو التوقف عن القراءة، أما <span class="bl">أحكام التجويد</span> فيُلزم الطالب بمراعاتها ولو بالحد الأدنى المقبول في عُرف القرّاء.</div></div>
     </div>
     <div class="gdx"><h4>جدول التقديرات لكل جزء</h4><div class="gdl">
-      <div class="tks">${[['المعيار','أخطاء','تنبيهات',1],['ممتاز',4,8],['جيد جداً',6,12],['جيد',8,16]].map(c=>`<div class="tk ${c[3]?'lab':''}"><div class="tkh">${c[0]}</div><div class="tkb"><div>${c[1]}</div><div>${c[2]}</div></div></div>`).join('')}</div>
+      <div class="tg"><div class="tgr h"><span>المعيار</span><span>أخطاء</span><span>تنبيهات</span></div>${[['ممتاز',4,8],['جيد جداً',6,12],['جيد',8,16]].map(r=>`<div class="tgr"><b>${r[0]}</b><span>${r[1]}</span><span>${r[2]}</span></div>`).join('')}</div>
       <div class="gperf"><span>تقدير الأداء من 10</span><i></i></div>
     </div></div>
   </div>
@@ -8160,6 +8160,15 @@ tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:la
 .tbl{writing-mode:vertical-rl;transform:rotate(180deg);color:#7E1F35;font-weight:800;font-size:11pt;padding-left:3mm;border-right:1.5px solid #C9A86A}
 .tbo{display:flex;align-items:center;gap:2mm;font-size:14pt;font-weight:800;color:#1f1a18;margin-inline-end:10mm}.tbo.m{color:#7E1F35}
 .cb2{display:inline-block;width:5mm;height:5mm;border:1.3px solid #7E1F35;border-radius:1.2mm;background:#fff}
+.tg{display:flex;flex-direction:column;gap:1.2mm;flex:1;justify-content:space-between}
+.tgr{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:1.2mm}
+.tgr>*{border-radius:2mm;text-align:center;display:flex;align-items:center;justify-content:center;min-height:6.2mm}
+.tgr.h>span{background:#7E1F35;color:#fff;font-weight:800;font-size:11pt;border:0}
+.tgr>b{background:#F4EBDD;color:#7E1F35;border:1px solid #7E1F35;font-size:11.5pt}
+.tgr:not(.h)>span{background:#fff;border:1px solid #7E1F35;font-size:13.5pt;font-weight:800;color:#1f1a18}
+.two{grid-template-columns:1.6fr 1fr!important}.rulesx{font-size:9.8pt!important;line-height:1.3!important;padding:1.3mm 2.8mm!important}.ri{margin-bottom:.8mm!important}
+.tbox{width:fit-content!important;margin-left:auto!important;margin-right:auto!important;padding:3.6mm 5mm 1.6mm!important;gap:4mm!important}
+.tbt{font-size:14pt!important;line-height:6mm!important;top:-3.2mm!important}.tbo{font-size:12.5pt!important;margin-inline-end:4mm!important}.cb2{width:4.4mm!important;height:4.4mm!important}
 .two{align-items:stretch!important}.gdx{display:flex;flex-direction:column;background:#FAF6F0;border:1px solid #E6DAC6;border-radius:3mm;padding:1.6mm 3mm}
 .gdl{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:1.4mm}.gdl .gi{margin:0}
 .gr th.sm{font-size:11.5pt!important;font-weight:800;color:#7E1F35;background:#F4EBDD}.gr td.sm{background:#FCF3EA;border-right:1px solid #C9A86A}.gr thead tr:first-child th.sm{font-size:10pt!important}
@@ -8182,8 +8191,7 @@ function openFormsModal(cid){
           <label>عدد النسخ <input type="number" id="fbA" value="20" min="1" max="300"></label>
           <button type="button" class="pill-btn gold" id="fbAGo">طباعة</button></div>
         <div class="fm-card"><b>القرآن كاملاً ونصف القرآن</b>
-          <label>المسار <select id="fbBT"><option value="1">بدون تحديد (يختار المعلم: القرآن الكريم / نصف القرآن)</option><option value="">مكتوب: مسار القرآن كاملاً ونصف القرآن</option></select></label>
-          <label>الأجزاء <select id="fbBJ"><option value="1">المجلس الأول (1–15)</option><option value="2">المجلس الأخير (16–30)</option><option value="both">النسختان معاً (1–15 و16–30)</option></select></label>
+          <label>الأجزاء <select id="fbBJ"><option value="none">بدون تحديد (لا علامة على الأول أو الأخير)</option><option value="1">المجلس الأول (1–15)</option><option value="2">المجلس الأخير (16–30)</option><option value="both">النسختان معاً (1–15 و16–30)</option></select></label>
           <label>عدد النسخ <input type="number" id="fbB" value="20" min="1" max="300"></label>
           <button type="button" class="pill-btn gold" id="fbBGo">طباعة</button></div>
       </div>
@@ -8205,7 +8213,7 @@ function openFormsModal(cid){
   q('fmSrc').onchange = vis; vis(); q('fmNo').onclick = closeModal;
   const n = id=> Math.max(1, Math.min(300, +q(id).value||1));
   q('fbAGo').onclick = ()=>{ const out = []; for(let i=0;i<n('fbA');i++) out.push({kind:'A'}); closeModal(); openGovWindow(formsDoc(out)); };
-  q('fbBGo').onclick = ()=>{ const out = [], j = q('fbBJ').value, nt = !!q('fbBT').value; for(let i=0;i<n('fbB');i++){ if(j==='both'){ out.push({kind:'B', ses:'1', juz:juzFor('', '1'), noTrack:nt}); out.push({kind:'B', ses:'2', juz:juzFor('', '2'), noTrack:nt}); } else out.push({kind:'B', ses:j, juz:juzFor('', j), noTrack:nt}); } closeModal(); openGovWindow(formsDoc(out)); };
+  q('fbBGo').onclick = ()=>{ const out = [], j = q('fbBJ').value, nt = true; for(let i=0;i<n('fbB');i++){ if(j==='none') out.push({kind:'B', ses:'', blankJuz:true, noTrack:nt}); else if(j==='both'){ out.push({kind:'B', ses:'1', juz:juzFor('', '1'), noTrack:nt}); out.push({kind:'B', ses:'2', juz:juzFor('', '2'), noTrack:nt}); } else out.push({kind:'B', ses:j, juz:juzFor('', j), noTrack:nt}); } closeModal(); openGovWindow(formsDoc(out)); };
   q('fmGo').onclick = ()=>{
     const v = q('fmSrc').value, date = q('fmDate').value, two = q('fmTwo').value==='2'; let out = [];
     let L = v==='circle' ? (circles.find(c=>c.id===+q('fmCircle').value)||{assigned:[]}).assigned.map(id=>students.find(x=>x.id===id)).filter(Boolean)
@@ -8527,7 +8535,7 @@ function resetForNewProgram(){
   logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
 }
 
-/* ===================== الإصدار 10.5.9: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
+/* ===================== الإصدار 10.5.10: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
 /* ---- (1) النقر على أي بطاقة/أيقونة يعرض بياناتها فقط ---- */
 let coordSt = '';
 let goLabel = null;
@@ -8655,7 +8663,7 @@ function repCustomSlide(x){
   return {t:'list', title:x.title, items:repLines(x.body)};
 }
 
-/* ===================== الإصدار 10.5.9: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
+/* ===================== الإصدار 10.5.10: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
 /* ---- (1) لا برنامج مفتوح = لا طلاب ولا معلمون جدد حتى فتح برنامج جديد ---- */
 function requireOpenProgram(silent){
   if(currentProgram()) return true;
@@ -8859,7 +8867,7 @@ function openMigratePlan(week, view, ex){
   };
 }
 
-/* ===================== الإصدار 10.5.9: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
+/* ===================== الإصدار 10.5.10: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
 let repProg = ''; // '' = البرنامج الحالي، وإلا اسم نسخة مؤرشفة
 const _numOrNull = v=> (v===undefined||v===null||v===''||isNaN(+v)) ? null : +v;
 function pastAsLive(prog){
@@ -8923,7 +8931,7 @@ function resetAllProgramData(){
   try{ lastCoordIds = []; lastExcluded = []; coordSt = ''; sFilters.flag = ''; activeFilter = 'all'; }catch(e){}
 }
 
-/* ===================== الإصدار 10.5.9: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
+/* ===================== الإصدار 10.5.10: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
 function programLeftovers(){
   return students.length + teachers.length + circles.filter(c=>c.id!==0).length + ((circles.find(c=>c.id===0)||{assigned:[]}).assigned.length)
     + Object.keys(attendance).length + transferLog.length + programDays.length + Object.keys(weekDates).length + (Array.isArray(customStats)?customStats.length:0)
