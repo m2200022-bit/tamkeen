@@ -694,7 +694,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.4</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.5</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -8053,21 +8053,35 @@ function formHtmlOne(o){
   const jz = o.juz || Array.from({length:15},(_,i)=>i+1);
   const box = on=> `<span class="cb">${on?'✓':''}</span>`;
   const blank = n=> Array.from({length:n},()=>'<td></td>').join('');
+  const dt = o.date ? H(fmtD(o.date))+' م' : '<span class="dsl">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;م</span>';
   return `<div class="pg">
-  <div class="fh"><div class="cno">رقم الحلقة: <b>${H(o.cno||'')}</b></div><img src="${logoP()}" class="flogo"><div class="fslog">❮ ${H(C.slogan)} ❯</div>${o.reg?`<div class="rno">رقم الطالب: ${H(o.reg)}</div>`:''}</div>
+  <div class="fh">
+    <div class="fh-r"><img src="${logoM()}" class="mlogo"></div>
+    <div class="fh-c"><img src="${logoP()}" class="flogo"></div>
+    <div class="fh-l"><div class="cnox"><b class="cnt">رقم الحلقة</b><div class="cnv">${H(o.cno||'')}</div></div>${o.reg?`<div class="rno">رقم الطالب: ${H(o.reg)}</div>`:''}</div>
+    <div class="fslog">❮ ${H(C.slogan)} ❯</div>
+  </div>
   <h2>استمارة متابعة طالب <span>(${B?'مسار القرآن كاملاً ونصف القرآن':'ربع القرآن فما دون'})</span></h2>
-  <table class="inf"><tr><th>اسم الطالب:</th><td class="nm">${H(o.name||'')}</td><th>المسار:</th><td>${H(o.track||'')}</td><td class="ses">الأول ${box(o.ses==='1')} &nbsp; الأخير ${box(o.ses==='2')}</td></tr>
-    <tr><th>تاريخ المجلس:</th><td>${o.date?H(fmtD(o.date))+' م':'&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;20م'}</td><th class="blu">وقت حضور الطالب</th><td colspan="2"></td></tr></table>
+  <table class="inf"><colgroup><col style="width:21mm"><col><col style="width:24mm"><col style="width:47mm"><col style="width:23mm"><col style="width:19mm"></colgroup>
+    <tr><th>اسم الطالب:</th><td class="nm" colspan="3">${H(o.name||'')}</td><td class="ses" colspan="2">الأول ${box(o.ses==='1')} &nbsp; الأخير ${box(o.ses==='2')}</td></tr>
+    <tr><th>المسار:</th><td>${H(o.track||'')}</td><th>تاريخ المجلس:</th><td class="dt">${dt}</td><th class="blu">وقت الحضور</th><td></td></tr></table>
   <table class="gr"><colgroup><col style="width:11mm">${'<col>'.repeat(30)}<col style="width:9mm"><col style="width:9mm"></colgroup><thead><tr><th rowspan="2" class="jz">رقم<br>الجزء</th><th colspan="10" rowspan="2" class="er">الأخطاء</th><th colspan="20" rowspan="2" class="al">التنبيهات</th><th colspan="2" class="sm">المجموع</th></tr><tr><th class="sm">خ</th><th class="sm">ت</th></tr></thead>
-  <tbody>${jz.map(j=>`<tr><td class="jz">${j}</td>${blank(10)}${blank(20)}<td class="sm"></td><td class="sm"></td></tr>`).join('')}
-  <tr class="fr"><td colspan="11" class="lbl">مقدار التسميع &nbsp; من: ............ &nbsp; إلى: ............</td><td colspan="22" class="lbl">مجموع الأجزاء: ( &nbsp;&nbsp;&nbsp;&nbsp; ) &nbsp;&nbsp;&nbsp; مجموع الأخطاء والتنبيهات: ( &nbsp;&nbsp;&nbsp;&nbsp; )</td></tr>
-  <tr class="fr"><td colspan="33" class="lbl nt">ملاحظات المدرس:<div class="ln"></div><div class="ln"></div></td></tr></tbody></table>
-  <div class="rules"><b>ضوابط احتساب الأخطاء والتنبيهات:</b><ul>
-    <li>إذا أخطأ الطالب يُنبَّه، فإذا صحح يُعفى عن هذا التنبيه. <span class="bl">(ولا يتم تسجيل شيء في الاستمارة)</span></li>
-    <li>وإذا لم يُصحح يُنبَّه مرةً ثانية، فإذا صحح يتم احتساب التنبيه، وإذا لم يُصحح يتم الفتح عليه ويُحتسب خطأ (واحتساب الخطأ يلغي التنبيه). وتوضع علامة (×) في المكان المخصص.</li>
-    <li><span class="bl">مفهوم الخطأ:</span> اللحن الجلي (استبدال الحركات أو الحروف) أو التوقف عن القراءة، أما <span class="bl">أحكام التجويد</span> فيُلزم الطالب بمراعاة أحكام التجويد ولو بالحد الأدنى المقبول في عُرف القرّاء.</li></ul></div>
-  <table class="gd"><tr><th class="red">جدول التقديرات<br>لكل جزء</th><th>جيد</th><th>جيد جداً</th><th>ممتاز</th><th class="yl">تقدير الأداء من (10)</th></tr>
-    <tr><td class="red"></td><td>8 أخطاء أو (16) تنبيهاً</td><td>6 أخطاء أو (12) تنبيهاً</td><td>4 أخطاء أو (8) تنبيهات</td><td class="yl"></td></tr></table>
+  <tbody>${jz.map(j=>`<tr><td class="jz">${j}</td>${blank(10)}${blank(20)}<td class="sm"></td><td class="sm"></td></tr>`).join('')}</tbody></table>
+  <div class="sumrow"><div class="sb">مقدار التسميع من ........ إلى ........</div><div class="sb">مجموع الأجزاء ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</div><div class="sb">الأخطاء والتنبيهات ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</div></div>
+  <div class="notes">ملاحظات المدرس:</div>
+  <div class="two">
+    <div class="rulesx"><h4>ضوابط احتساب الأخطاء والتنبيهات</h4>
+      <div class="ri"><i>1</i><div>إذا أخطأ الطالب يُنبَّه، فإذا صحح يُعفى عن هذا التنبيه <span class="bl">(ولا يتم تسجيل شيء في الاستمارة)</span>.</div></div>
+      <div class="ri"><i>2</i><div>وإذا لم يُصحح يُنبَّه مرةً ثانية، فإذا صحح يتم احتساب التنبيه، وإذا لم يُصحح يتم الفتح عليه ويُحتسب خطأ (واحتساب الخطأ يلغي التنبيه)، وتوضع علامة (×) في المكان المخصص.</div></div>
+      <div class="ri"><i>3</i><div><span class="bl">مفهوم الخطأ:</span> اللحن الجلي (استبدال الحركات أو الحروف) أو التوقف عن القراءة، أما <span class="bl">أحكام التجويد</span> فيُلزم الطالب بمراعاتها ولو بالحد الأدنى المقبول في عُرف القرّاء.</div></div>
+    </div>
+    <div class="gdx"><h4>جدول التقديرات لكل جزء</h4>
+      <div class="gi"><b>ممتاز</b><span>4 أخطاء أو (8) تنبيهات</span></div>
+      <div class="gi"><b>جيد جداً</b><span>6 أخطاء أو (12) تنبيهاً</span></div>
+      <div class="gi"><b>جيد</b><span>8 أخطاء أو (16) تنبيهاً</span></div>
+      <div class="gperf"><span>تقدير الأداء من (10)</span><i></i></div>
+    </div>
+  </div>
   <div class="ov"><b class="ovt">التقدير العام</b><span>${box()} ممتاز</span><span>${box()} جيد جدًا</span><span>${box()} جيد</span><span>${box()} لم يحقق الضابط</span></div>
   <div class="sg"><div>اسم المعلم وتوقيعه: <b>${H(o.teacher||'')}</b> ..............................</div><div>مشرف البرنامج وتوقيعه: ..............................</div></div>
   </div>`;
@@ -8077,7 +8091,7 @@ function formsDoc(list){
 @page{size:A4 portrait;margin:7mm}*{box-sizing:border-box}body{margin:0;font-family:'Sakkal Majalla','Traditional Arabic',Tajawal,Arial,sans-serif;color:#2a2422;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#ece9e4}
 .pg{width:196mm;min-height:280mm;margin:8px auto;background:#fff;padding:4mm 5mm 3mm;page-break-after:always;break-after:page;position:relative;border:1px solid #C9A86A;border-radius:5mm}
 @media print{body{background:#fff}.pg{margin:0}.np{display:none}}
-.fh{text-align:center;position:relative}.flogo{height:19mm}.fslog{font-size:11pt;font-weight:700;color:#8A6A2E;margin-top:.5mm}
+.fh{text-align:center;position:relative}.flogo{height:17mm}.fslog{font-size:10pt;font-weight:700;color:#8A6A2E;margin-top:.3mm;white-space:nowrap;grid-column:1/-1}
 .cno{position:absolute;top:0;right:0;border:1px solid #C9A86A;background:#FAF6F0;border-radius:3mm;padding:1.3mm 4mm;font-weight:800;color:#7E1F35;font-size:11.5pt;min-width:34mm;text-align:right}
 .rno{position:absolute;top:0;left:0;font-size:9.5pt;color:#8a7a66;border:1px solid #E6DAC6;border-radius:3mm;padding:1mm 3mm}
 h2{text-align:center;margin:1.5mm auto 2mm;font-size:17pt;color:#7E1F35;background:#FAF6F0;border:1px solid #E6DAC6;border-radius:4mm;padding:1mm 8mm;width:fit-content}h2 span{color:#8A6A2E}
@@ -8085,7 +8099,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #C9A
 th,td{border:0;border-bottom:1px solid #E2D3B8;border-left:1px solid #E2D3B8}
 tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:last-child>*{border-bottom:0}
 .inf th,.inf td{padding:1.3mm 2.2mm;font-size:13pt}.inf th{background:#FAF6F0;color:#7E1F35;text-align:right;white-space:nowrap;width:24mm;font-weight:800}.inf .nm{font-weight:800;font-size:14pt}.inf .blu{background:#F4EBDD}.inf .ses{white-space:nowrap;font-weight:700;color:#7E1F35}
-.gr{margin-top:2.5mm;table-layout:fixed}.gr th,.gr td{height:5.75mm;font-size:11pt;padding:0;text-align:center}.gr td{border-bottom-color:#DDCDAE;border-left-color:#DDCDAE}
+.gr{margin-top:2.5mm;table-layout:fixed}.gr th,.gr td{height:5.6mm;font-size:11pt;padding:0;text-align:center}.gr td{border-bottom-color:#DDCDAE;border-left-color:#DDCDAE}
 .gr thead th{border-bottom:1px solid #C9A86A}.gr .jz{width:11mm;background:#FAF6F0;font-weight:800;color:#7E1F35}
 .gr th.er,.gr th.al{background:#F4EBDD;font-size:14pt;color:#7E1F35}.gr th.sm,.gr td.sm{width:8.5mm;background:#FCF7EC;font-size:8.5pt;color:#7E1F35}
 .gr tr.fr td{height:auto;padding:1.5mm 2.5mm;text-align:right;font-weight:700;color:#7E1F35;font-size:11.5pt;background:#FCFAF6;border-top:1px solid #C9A86A}.gr td.nt{color:#5a4a3a}.ln{border-bottom:1px dotted #C9A86A;height:5mm}
@@ -8096,6 +8110,24 @@ tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:la
 .ov>span{flex:1;display:flex;align-items:center;justify-content:center;gap:1.5mm;color:#3a302a}.ov>span+span{border-right:1px solid #E6DAC6}
 .cb{display:inline-flex;width:3.6mm;height:3.6mm;border:1px solid #7E1F35;border-radius:.8mm;vertical-align:middle;align-items:center;justify-content:center;font-size:8pt;margin:0 1mm;color:#7E1F35;background:#fff}
 .sg{display:flex;justify-content:space-between;margin-top:3.5mm;font-size:13pt}.sg>div{color:#5a4a3a}
+.fh{display:grid;grid-template-columns:40mm minmax(0,1fr) 40mm;align-items:center;text-align:center}
+.fh-r{text-align:right}.mlogo{height:16mm;max-width:40mm;object-fit:contain}.fh-l{display:flex;flex-direction:column;align-items:flex-end;gap:1mm}
+.cnox{position:relative;border:1px solid #C9A86A;border-radius:3.5mm;width:36mm;padding:3.2mm 2mm .8mm;text-align:center;margin-top:3mm}
+.cnt{position:absolute;top:-3mm;right:4mm;background:#fff;color:#7E1F35;font-size:12pt;font-weight:800;padding:0 2mm;line-height:5.6mm}
+.cnv{font-size:16pt;font-weight:800;color:#7E1F35;min-height:7mm}
+.rno{position:static;font-size:9.5pt;color:#8a7a66;border:0;padding:0}
+.inf td.dt{font-size:13pt;letter-spacing:.3mm}.dsl{color:#8a7a66}
+.sumrow{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:2.5mm;margin-top:2.5mm}
+.sb{background:#FAF6F0;border:1px solid #E6DAC6;border-radius:3mm;padding:1.6mm 3mm;font-weight:700;color:#5a3a1a;font-size:12pt}
+.notes{border:1px solid #E6DAC6;border-radius:3mm;margin-top:2.5mm;padding:1.5mm 3mm;min-height:12mm;font-weight:700;color:#5a3a1a;font-size:12pt}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:4mm;margin-top:2.5mm;align-items:start}
+.two h4{margin:0 0 1.5mm;color:#7E1F35;font-size:13.5pt;font-weight:800}
+.rulesx{background:#FAF6F0;border:1px solid #E6DAC6;border-radius:3mm;padding:1.6mm 3mm;font-size:10.4pt;line-height:1.38}
+.ri{display:flex;gap:2mm;align-items:flex-start;margin-bottom:1.2mm}.ri i{flex:none;font-style:normal;width:5mm;height:5mm;border-radius:50%;background:#7E1F35;color:#fff;font-size:9pt;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:.6mm}
+.gi{display:flex;justify-content:space-between;align-items:center;border:1px solid #7E1F35;border-radius:2.5mm;padding:1.1mm 3mm;margin-bottom:1.6mm;font-size:11pt;background:#fff}
+.gi b{color:#7E1F35;font-size:12.5pt}.gi span{color:#3a302a}
+.gperf{display:flex;justify-content:space-between;align-items:center;background:#7E1F35;color:#fff;border-radius:2.5mm;padding:1.3mm 3mm;font-size:12pt;font-weight:700}
+.gperf i{width:20mm;height:6mm;background:#fff;border-radius:1.5mm}
 </style></head><body><div class="np" style="text-align:center;padding:10px"><button onclick="print()" style="font:700 17px 'Sakkal Majalla',Tajawal,Arial;padding:10px 26px;border-radius:10px;border:0;background:#8B1A3F;color:#fff;cursor:pointer">🖨 طباعة (${list.length} استمارة)</button></div>${list.map(formHtmlOne).join('')}</body></html>`;
 }
 function juzFor(track, ses){
@@ -8458,7 +8490,7 @@ function resetForNewProgram(){
   logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
 }
 
-/* ===================== الإصدار 10.5.4: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
+/* ===================== الإصدار 10.5.5: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
 /* ---- (1) النقر على أي بطاقة/أيقونة يعرض بياناتها فقط ---- */
 let coordSt = '';
 let goLabel = null;
@@ -8586,7 +8618,7 @@ function repCustomSlide(x){
   return {t:'list', title:x.title, items:repLines(x.body)};
 }
 
-/* ===================== الإصدار 10.5.4: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
+/* ===================== الإصدار 10.5.5: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
 /* ---- (1) لا برنامج مفتوح = لا طلاب ولا معلمون جدد حتى فتح برنامج جديد ---- */
 function requireOpenProgram(silent){
   if(currentProgram()) return true;
@@ -8790,7 +8822,7 @@ function openMigratePlan(week, view, ex){
   };
 }
 
-/* ===================== الإصدار 10.5.4: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
+/* ===================== الإصدار 10.5.5: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
 let repProg = ''; // '' = البرنامج الحالي، وإلا اسم نسخة مؤرشفة
 const _numOrNull = v=> (v===undefined||v===null||v===''||isNaN(+v)) ? null : +v;
 function pastAsLive(prog){
@@ -8854,7 +8886,7 @@ function resetAllProgramData(){
   try{ lastCoordIds = []; lastExcluded = []; coordSt = ''; sFilters.flag = ''; activeFilter = 'all'; }catch(e){}
 }
 
-/* ===================== الإصدار 10.5.4: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
+/* ===================== الإصدار 10.5.5: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
 function programLeftovers(){
   return students.length + teachers.length + circles.filter(c=>c.id!==0).length + ((circles.find(c=>c.id===0)||{assigned:[]}).assigned.length)
     + Object.keys(attendance).length + transferLog.length + programDays.length + Object.keys(weekDates).length + (Array.isArray(customStats)?customStats.length:0)
