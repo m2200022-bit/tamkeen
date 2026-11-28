@@ -694,7 +694,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.6</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.8</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -8070,10 +8070,10 @@ function formHtmlOne(o){
   <table class="gr"><colgroup><col style="width:11mm">${'<col>'.repeat(30)}<col style="width:9mm"><col style="width:9mm"></colgroup><thead><tr><th rowspan="2" class="jz">رقم<br>الجزء</th><th colspan="10" rowspan="2" class="er">الأخطاء</th><th colspan="20" rowspan="2" class="al">التنبيهات</th><th colspan="2" class="sm">المجموع</th></tr><tr><th class="sm">خ</th><th class="sm">ت</th></tr></thead>
   <tbody>${jz.map(j=>`<tr><td class="jz">${j}</td>${blank(10)}${blank(20)}<td class="sm"></td><td class="sm"></td></tr>`).join('')}</tbody></table>
   <div class="sumrow">
-    <div class="sb sb-w"><b>مقدار التسميع</b><span class="lb">من سورة:</span><span class="wf"></span><span class="lb">آية:</span><span class="wf sh"></span><span class="lb">إلى سورة:</span><span class="wf"></span><span class="lb">آية:</span><span class="wf sh"></span></div>
+    <div class="sb sb-w"><b>مقدار التسميع</b><span class="lb">من آية:</span><span class="wf sh"></span><span class="lb">سورة:</span><span class="wf"></span><span class="lb">إلى آية:</span><span class="wf sh"></span><span class="lb">سورة:</span><span class="wf"></span></div>
     <div class="sb"><b>مجموع الأجزاء</b><span class="nf"></span></div>
     <div class="sb"><b>الأخطاء والتنبيهات</b><span class="nf"></span></div></div>
-  <div class="notes">ملاحظات المدرس:</div>
+  <div class="notes"><div class="nl f"><b>ملاحظات المدرس:</b></div><div class="nl"></div><div class="nl"></div><div class="nl"></div></div>
   <div class="two">
     <div class="rulesx"><h4>ضوابط احتساب الأخطاء والتنبيهات</h4>
       <div class="ri"><i>1</i><div>إذا أخطأ الطالب يُنبَّه، فإذا صحح يُعفى عن هذا التنبيه <span class="bl">(ولا يتم تسجيل شيء في الاستمارة)</span>.</div></div>
@@ -8088,7 +8088,8 @@ function formHtmlOne(o){
     </div></div>
   </div>
   <div class="ov"><b class="ovt">التقدير العام</b><span>${box()} ممتاز</span><span>${box()} جيد جدًا</span><span>${box()} جيد</span><span>${box()} لم يحقق الضابط</span></div>
-  <div class="sg"><div>اسم المعلم وتوقيعه: <b>${H(o.teacher||'')}</b> ..............................</div><div>مشرف البرنامج وتوقيعه: ..............................</div></div>
+  <div class="sgx"><div class="sgb"><b>اسم المعلم:</b><span class="sf">${H(o.teacher||'')}</span><b class="s2">التوقيع:</b><span class="sf s"></span></div>
+    <div class="sgb"><b>اسم المشرف:</b><span class="sf"></span><b class="s2">التوقيع:</b><span class="sf s"></span></div></div>
   </div>`;
 }
 function formsDoc(list){
@@ -8099,12 +8100,12 @@ function formsDoc(list){
 .fh{text-align:center;position:relative}.flogo{height:17mm}.fslog{font-size:10pt;font-weight:700;color:#8A6A2E;margin-top:.3mm;white-space:nowrap;grid-column:1/-1}
 .cno{position:absolute;top:0;right:0;border:1px solid #C9A86A;background:#FAF6F0;border-radius:3mm;padding:1.3mm 4mm;font-weight:800;color:#7E1F35;font-size:11.5pt;min-width:34mm;text-align:right}
 .rno{position:absolute;top:0;left:0;font-size:9.5pt;color:#8a7a66;border:1px solid #E6DAC6;border-radius:3mm;padding:1mm 3mm}
-h2{text-align:center;margin:1.5mm auto 2mm;font-size:17pt;color:#7E1F35;background:#FAF6F0;border:1px solid #E6DAC6;border-radius:4mm;padding:1mm 8mm;width:fit-content}h2 span{color:#8A6A2E}
+h2{text-align:center;margin:1mm auto 1.5mm;font-size:16pt;color:#7E1F35;background:#FAF6F0;border:1px solid #E6DAC6;border-radius:4mm;padding:.5mm 8mm;width:fit-content}h2 span{color:#8A6A2E}
 table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #C9A86A;border-radius:3mm;overflow:hidden}
 th,td{border:0;border-bottom:1px solid #E2D3B8;border-left:1px solid #E2D3B8}
 tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:last-child>*{border-bottom:0}
 .inf th,.inf td{padding:1.3mm 2.2mm;font-size:13pt}.inf th{background:#FAF6F0;color:#7E1F35;text-align:right;white-space:nowrap;width:24mm;font-weight:800}.inf .nm{font-weight:800;font-size:14pt}.inf .blu{background:#F4EBDD}.inf .ses{white-space:nowrap;font-weight:700;color:#7E1F35}
-.gr{margin-top:2.5mm;table-layout:fixed}.gr th,.gr td{height:5.45mm;font-size:11pt;padding:0;text-align:center}.gr td{border-bottom-color:#DDCDAE;border-left-color:#DDCDAE}
+.gr{margin-top:2.5mm;table-layout:fixed}.gr th,.gr td{height:5.3mm;font-size:11pt;padding:0;text-align:center}.gr td{border-bottom-color:#DDCDAE;border-left-color:#DDCDAE}
 .gr thead th{border-bottom:1px solid #C9A86A}.gr .jz{width:11mm;background:#FAF6F0;font-weight:800;color:#7E1F35}
 .gr th.er,.gr th.al{background:#F4EBDD;font-size:14pt;color:#7E1F35}.gr th.sm,.gr td.sm{width:8.5mm;background:#FCF7EC;font-size:8.5pt;color:#7E1F35}
 .gr tr.fr td{height:auto;padding:1.5mm 2.5mm;text-align:right;font-weight:700;color:#7E1F35;font-size:11.5pt;background:#FCFAF6;border-top:1px solid #C9A86A}.gr td.nt{color:#5a4a3a}.ln{border-bottom:1px dotted #C9A86A;height:5mm}
@@ -8117,7 +8118,7 @@ tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:la
 .sg{display:flex;justify-content:space-between;margin-top:3.5mm;font-size:13pt}.sg>div{color:#5a4a3a}
 .fh{display:grid;grid-template-columns:40mm minmax(0,1fr) 40mm;align-items:center;text-align:center}
 .fh-r{text-align:right}.mlogo{height:16mm;max-width:40mm;object-fit:contain}.fh-l{display:flex;flex-direction:column;align-items:flex-end;gap:1mm}
-.cnox{position:relative;border:1px solid #C9A86A;border-radius:3.5mm;width:36mm;padding:3.2mm 2mm .8mm;text-align:center;margin-top:3mm}
+.cnox{position:relative;border:1px solid #C9A86A;border-radius:3.5mm;width:36mm;padding:3mm 2mm .6mm;text-align:center;margin-top:2.5mm}
 .cnt{position:absolute;top:-3mm;right:4mm;background:#fff;color:#7E1F35;font-size:12pt;font-weight:800;padding:0 2mm;line-height:5.6mm}
 .cnv{font-size:16pt;font-weight:800;color:#7E1F35;min-height:7mm}
 .rno{position:static;font-size:9.5pt;color:#8a7a66;border:0;padding:0}
@@ -8126,8 +8127,8 @@ tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:la
 .sb{background:#FAF6F0;border:1px solid #E6DAC6;border-radius:3mm;padding:1.6mm 3mm;font-weight:700;color:#5a3a1a;font-size:12pt}
 .notes{border:1px solid #E6DAC6;border-radius:3mm;margin-top:2.5mm;padding:1.5mm 3mm;min-height:10mm;font-weight:700;color:#5a3a1a;font-size:12pt}
 .two{display:grid;grid-template-columns:1.5fr 1fr;gap:4mm;margin-top:2.5mm;align-items:start}
-.two h4{margin:0 0 1.5mm;color:#7E1F35;font-size:13.5pt;font-weight:800}
-.rulesx{background:#FAF6F0;border:1px solid #E6DAC6;border-radius:3mm;padding:1.6mm 3mm;font-size:10.4pt;line-height:1.38}
+.two h4{margin:0 0 1mm;color:#7E1F35;font-size:13pt;font-weight:800}
+.rulesx{background:#FAF6F0;border:1px solid #E6DAC6;border-radius:3mm;padding:1.4mm 3mm;font-size:10pt;line-height:1.32}
 .ri{display:flex;gap:2mm;align-items:flex-start;margin-bottom:1.2mm}.ri i{flex:none;font-style:normal;width:5mm;height:5mm;border-radius:50%;background:#7E1F35;color:#fff;font-size:9pt;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:.6mm}
 .gi{display:flex;justify-content:space-between;align-items:center;border:1px solid #7E1F35;border-radius:2.5mm;padding:1.1mm 3mm;margin-bottom:1.6mm;font-size:11pt;background:#fff}
 .gi b{color:#7E1F35;font-size:12.5pt}.gi span{color:#3a302a}
@@ -8137,7 +8138,13 @@ tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:la
 .inf td.trk{padding-left:1.5mm}.trk{position:relative}.trk .tv{font-weight:700}.trk .ses{float:left;font-size:12pt;font-weight:700;color:#7E1F35;white-space:nowrap}
 .sumrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch;row-gap:2mm!important}.sumrow .sb-w{grid-column:1/-1}.sb .nf{max-width:26mm}
 .sb{display:flex;align-items:center;gap:1.6mm;padding:1.2mm 2.5mm!important;min-width:0}.sb b{white-space:nowrap;color:#7E1F35}.sb .lb{color:#5a3a1a;white-space:nowrap}
-.sb .wf.sh{flex:0 0 13mm;min-width:13mm}.sb .wf{flex:1;min-width:14mm;border-bottom:1px dotted #B99A62;height:6.5mm}.sb .nf{flex:1;min-width:9mm;height:7mm;background:#fff;border:1px solid #D9C7A6;border-radius:2mm}
+.sb .wf.sh{flex:0 0 13mm;min-width:13mm}.sb .wf{flex:1;min-width:14mm;border-bottom:1px dotted #B99A62;height:6.5mm}.sb .nf{flex:1;min-width:9mm;height:6mm;background:#fff;border:1px solid #D9C7A6;border-radius:2mm}
+.gr tbody td:nth-child(11),.gr th.er{border-left:1.6px solid #7E1F35!important}
+.notes{min-height:0!important;padding:.6mm 3mm 1mm!important}.nl{border-bottom:1px dotted #B99A62;height:6.4mm}.nl.f{display:flex;align-items:flex-end}.nl.f b{color:#5a3a1a;line-height:6mm}
+.sgx{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:2.5mm}.sgb{border:1px solid #E6DAC6;border-radius:3mm;padding:1.2mm 3mm;display:flex;flex-direction:column;gap:1mm;font-size:12.5pt}
+.sgb{flex-direction:row!important;align-items:flex-end;gap:1.5mm!important;padding:1.6mm 3mm 2mm!important}.sgb b{color:#7E1F35;white-space:nowrap}.sgb b.s2{margin-right:2mm}.sgb .sf{flex:1;border-bottom:1px dotted #B99A62;height:7mm;font-weight:700;line-height:7mm;min-width:0}.sgb .sf.s{flex:0 0 17mm}.sgb b.s2{margin-right:1mm!important}.sgb{font-size:11.5pt!important;padding:1.6mm 2.5mm 2mm!important}.sgb .sf{flex:1 1 34mm}
+.fh{align-items:start!important}.flogo{height:12mm!important;margin-top:0}
+@page{size:A4 portrait;margin:5mm}.pg{min-height:285mm!important;padding:3.5mm 5mm 3mm!important}
 .two{align-items:stretch!important}.gdx{display:flex;flex-direction:column;background:#FAF6F0;border:1px solid #E6DAC6;border-radius:3mm;padding:1.6mm 3mm}
 .gdl{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:1.4mm}.gdl .gi{margin:0}
 .gr th.sm{font-size:11.5pt!important;font-weight:800;color:#7E1F35;background:#F4EBDD}.gr td.sm{background:#FCF3EA;border-right:1px solid #C9A86A}.gr thead tr:first-child th.sm{font-size:10pt!important}
@@ -8504,7 +8511,7 @@ function resetForNewProgram(){
   logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
 }
 
-/* ===================== الإصدار 10.5.6: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
+/* ===================== الإصدار 10.5.8: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
 /* ---- (1) النقر على أي بطاقة/أيقونة يعرض بياناتها فقط ---- */
 let coordSt = '';
 let goLabel = null;
@@ -8632,7 +8639,7 @@ function repCustomSlide(x){
   return {t:'list', title:x.title, items:repLines(x.body)};
 }
 
-/* ===================== الإصدار 10.5.6: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
+/* ===================== الإصدار 10.5.8: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
 /* ---- (1) لا برنامج مفتوح = لا طلاب ولا معلمون جدد حتى فتح برنامج جديد ---- */
 function requireOpenProgram(silent){
   if(currentProgram()) return true;
@@ -8836,7 +8843,7 @@ function openMigratePlan(week, view, ex){
   };
 }
 
-/* ===================== الإصدار 10.5.6: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
+/* ===================== الإصدار 10.5.8: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
 let repProg = ''; // '' = البرنامج الحالي، وإلا اسم نسخة مؤرشفة
 const _numOrNull = v=> (v===undefined||v===null||v===''||isNaN(+v)) ? null : +v;
 function pastAsLive(prog){
@@ -8900,7 +8907,7 @@ function resetAllProgramData(){
   try{ lastCoordIds = []; lastExcluded = []; coordSt = ''; sFilters.flag = ''; activeFilter = 'all'; }catch(e){}
 }
 
-/* ===================== الإصدار 10.5.6: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
+/* ===================== الإصدار 10.5.8: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
 function programLeftovers(){
   return students.length + teachers.length + circles.filter(c=>c.id!==0).length + ((circles.find(c=>c.id===0)||{assigned:[]}).assigned.length)
     + Object.keys(attendance).length + transferLog.length + programDays.length + Object.keys(weekDates).length + (Array.isArray(customStats)?customStats.length:0)
