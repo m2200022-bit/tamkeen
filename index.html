@@ -694,7 +694,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.3</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.4</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -8068,25 +8068,34 @@ function formHtmlOne(o){
     <li><span class="bl">مفهوم الخطأ:</span> اللحن الجلي (استبدال الحركات أو الحروف) أو التوقف عن القراءة، أما <span class="bl">أحكام التجويد</span> فيُلزم الطالب بمراعاة أحكام التجويد ولو بالحد الأدنى المقبول في عُرف القرّاء.</li></ul></div>
   <table class="gd"><tr><th class="red">جدول التقديرات<br>لكل جزء</th><th>جيد</th><th>جيد جداً</th><th>ممتاز</th><th class="yl">تقدير الأداء من (10)</th></tr>
     <tr><td class="red"></td><td>8 أخطاء أو (16) تنبيهاً</td><td>6 أخطاء أو (12) تنبيهاً</td><td>4 أخطاء أو (8) تنبيهات</td><td class="yl"></td></tr></table>
-  <div class="ov"><b class="red">التقدير العام في الحفظ</b><span>${box()} ممتاز</span><span>${box()} جيد جداً</span><span>${box()} جيد</span><span>${box()} لم يحقق ضابط البرنامج</span></div>
+  <div class="ov"><b class="ovt">التقدير العام</b><span>${box()} ممتاز</span><span>${box()} جيد جدًا</span><span>${box()} جيد</span><span>${box()} لم يحقق الضابط</span></div>
   <div class="sg"><div>اسم المعلم وتوقيعه: <b>${H(o.teacher||'')}</b> ..............................</div><div>مشرف البرنامج وتوقيعه: ..............................</div></div>
   </div>`;
 }
 function formsDoc(list){
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>استمارات متابعة الطلاب</title><style>
-@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;font-family:'Sakkal Majalla','Traditional Arabic',Tajawal,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#eee}
-.pg{width:194mm;min-height:279mm;margin:8px auto;background:#fff;padding:2mm 3mm;page-break-after:always;break-after:page;position:relative}@media print{body{background:#fff}.pg{margin:0}.np{display:none}}
-.fh{text-align:center;position:relative}.flogo{height:22mm}.fslog{font-size:11pt;font-weight:700;color:#5a3a1a;margin-top:1mm}.cno{position:absolute;top:0;right:0;border:1.5px solid #8B1A3F;border-radius:6px;padding:1.5mm 4mm;font-weight:800;color:#8B1A3F;font-size:11pt;min-width:34mm;text-align:right}
-.rno{position:absolute;top:0;left:0;font-size:9pt;color:#666}
-h2{text-align:center;color:#C00000;font-size:17pt;margin:2mm 0}h2 span{color:#1F3864}
-table{border-collapse:collapse;width:100%}.inf th,.inf td{border:1px solid #333;padding:1.4mm 2mm;font-size:13pt}.inf th{background:#fff;text-align:right;white-space:nowrap;width:24mm}.inf .nm{font-weight:800;font-size:14pt}.inf .blu{background:#DDEBF7}.inf .ses{white-space:nowrap;font-weight:700}
-.gr{margin-top:2mm;table-layout:fixed}.gr th,.gr td{border:1px solid #555;height:6.1mm;font-size:11pt;padding:0;text-align:center}.gr .jz{width:11mm;background:#DDEBF7;font-weight:800;color:#C00000}.gr th.er,.gr th.al{background:#E2EFDA;font-size:14pt;color:#1F3864}
-.gr th.sm,.gr td.sm{width:8.5mm;background:#FFF2CC;font-size:8.5pt}.gr tr.fr td{height:auto;padding:1.5mm 2mm;text-align:right;font-weight:700;color:#C00000;font-size:11.5pt}.gr td.nt{color:#1F3864}.ln{border-bottom:1px dotted #777;height:5mm}
-.rules{font-size:10.5pt;line-height:1.4;margin-top:2mm}.rules b{color:#C00000}.rules ul{margin:.5mm 0;padding-right:5mm}.bl{color:#1F4FB4;font-weight:700}
-.gd{margin-top:2mm}.gd th,.gd td{border:1px solid #444;padding:1.1mm;font-size:11pt;text-align:center}.gd th{background:#E2EFDA}.gd .red{color:#C00000;font-weight:800;background:#E2EFDA}.gd .yl{background:#FFFFCC;width:30mm}
-.ov{border:1px solid #444;background:#FFF2CC;margin-top:2mm;padding:2mm 3mm;display:flex;gap:7mm;align-items:center;font-size:12.5pt;font-weight:700;flex-wrap:wrap}.ov .red{color:#C00000;text-decoration:underline}
-.cb{display:inline-flex;width:3.8mm;height:3.8mm;border:1.2px solid #222;vertical-align:middle;align-items:center;justify-content:center;font-size:8pt;margin:0 1mm}
-.sg{display:flex;justify-content:space-between;margin-top:5mm;font-size:13pt}
+@page{size:A4 portrait;margin:7mm}*{box-sizing:border-box}body{margin:0;font-family:'Sakkal Majalla','Traditional Arabic',Tajawal,Arial,sans-serif;color:#2a2422;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#ece9e4}
+.pg{width:196mm;min-height:280mm;margin:8px auto;background:#fff;padding:4mm 5mm 3mm;page-break-after:always;break-after:page;position:relative;border:1px solid #C9A86A;border-radius:5mm}
+@media print{body{background:#fff}.pg{margin:0}.np{display:none}}
+.fh{text-align:center;position:relative}.flogo{height:19mm}.fslog{font-size:11pt;font-weight:700;color:#8A6A2E;margin-top:.5mm}
+.cno{position:absolute;top:0;right:0;border:1px solid #C9A86A;background:#FAF6F0;border-radius:3mm;padding:1.3mm 4mm;font-weight:800;color:#7E1F35;font-size:11.5pt;min-width:34mm;text-align:right}
+.rno{position:absolute;top:0;left:0;font-size:9.5pt;color:#8a7a66;border:1px solid #E6DAC6;border-radius:3mm;padding:1mm 3mm}
+h2{text-align:center;margin:1.5mm auto 2mm;font-size:17pt;color:#7E1F35;background:#FAF6F0;border:1px solid #E6DAC6;border-radius:4mm;padding:1mm 8mm;width:fit-content}h2 span{color:#8A6A2E}
+table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #C9A86A;border-radius:3mm;overflow:hidden}
+th,td{border:0;border-bottom:1px solid #E2D3B8;border-left:1px solid #E2D3B8}
+tr>*:last-child{border-left:0}tbody tr:last-child>*,table:not(:has(tbody)) tr:last-child>*{border-bottom:0}
+.inf th,.inf td{padding:1.3mm 2.2mm;font-size:13pt}.inf th{background:#FAF6F0;color:#7E1F35;text-align:right;white-space:nowrap;width:24mm;font-weight:800}.inf .nm{font-weight:800;font-size:14pt}.inf .blu{background:#F4EBDD}.inf .ses{white-space:nowrap;font-weight:700;color:#7E1F35}
+.gr{margin-top:2.5mm;table-layout:fixed}.gr th,.gr td{height:5.75mm;font-size:11pt;padding:0;text-align:center}.gr td{border-bottom-color:#DDCDAE;border-left-color:#DDCDAE}
+.gr thead th{border-bottom:1px solid #C9A86A}.gr .jz{width:11mm;background:#FAF6F0;font-weight:800;color:#7E1F35}
+.gr th.er,.gr th.al{background:#F4EBDD;font-size:14pt;color:#7E1F35}.gr th.sm,.gr td.sm{width:8.5mm;background:#FCF7EC;font-size:8.5pt;color:#7E1F35}
+.gr tr.fr td{height:auto;padding:1.5mm 2.5mm;text-align:right;font-weight:700;color:#7E1F35;font-size:11.5pt;background:#FCFAF6;border-top:1px solid #C9A86A}.gr td.nt{color:#5a4a3a}.ln{border-bottom:1px dotted #C9A86A;height:5mm}
+.rules{font-size:10.5pt;line-height:1.4;margin-top:2.5mm}.rules>b{display:inline-block;color:#7E1F35;background:#F4EBDD;border:1px solid #E6DAC6;border-radius:3mm;padding:.2mm 4mm;margin-bottom:.8mm}.rules ul{margin:.5mm 0;padding-right:5mm}.bl{color:#8A6A2E;font-weight:700}
+.gd{margin-top:2.5mm}.gd th,.gd td{padding:1.1mm;font-size:11pt;text-align:center}.gd th{background:#F4EBDD;color:#5a3a1a}.gd .red{color:#7E1F35;font-weight:800;background:#FAF6F0}.gd .yl{background:#FCF7EC;width:30mm}
+.ov{position:relative;border:1px solid #C9A86A;border-radius:4mm;margin-top:5.5mm;padding:4.2mm 2mm 2.4mm;display:flex;align-items:center;justify-content:space-around;font-size:12.5pt;font-weight:700;background:#fff}
+.ov .ovt{position:absolute;top:-3.4mm;right:8mm;background:#fff;color:#7E1F35;font-size:13pt;font-weight:800;padding:0 3mm;line-height:6.4mm}
+.ov>span{flex:1;display:flex;align-items:center;justify-content:center;gap:1.5mm;color:#3a302a}.ov>span+span{border-right:1px solid #E6DAC6}
+.cb{display:inline-flex;width:3.6mm;height:3.6mm;border:1px solid #7E1F35;border-radius:.8mm;vertical-align:middle;align-items:center;justify-content:center;font-size:8pt;margin:0 1mm;color:#7E1F35;background:#fff}
+.sg{display:flex;justify-content:space-between;margin-top:3.5mm;font-size:13pt}.sg>div{color:#5a4a3a}
 </style></head><body><div class="np" style="text-align:center;padding:10px"><button onclick="print()" style="font:700 17px 'Sakkal Majalla',Tajawal,Arial;padding:10px 26px;border-radius:10px;border:0;background:#8B1A3F;color:#fff;cursor:pointer">🖨 طباعة (${list.length} استمارة)</button></div>${list.map(formHtmlOne).join('')}</body></html>`;
 }
 function juzFor(track, ses){
@@ -8449,7 +8458,7 @@ function resetForNewProgram(){
   logActivity('edit', {name:'—'}, `تصفير النسخة للبدء ببرنامج جديد: ${ns} طالب و${nt} من الطاقم (محفوظون في الأرشيف)`);
 }
 
-/* ===================== الإصدار 10.5.3: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
+/* ===================== الإصدار 10.5.4: البطاقات كفلاتر، تقرير من لم يُتواصل معهم، أوائل كل مسار، تصاميم التقرير الختامي وتخصيصه ===================== */
 /* ---- (1) النقر على أي بطاقة/أيقونة يعرض بياناتها فقط ---- */
 let coordSt = '';
 let goLabel = null;
@@ -8577,7 +8586,7 @@ function repCustomSlide(x){
   return {t:'list', title:x.title, items:repLines(x.body)};
 }
 
-/* ===================== الإصدار 10.5.3: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
+/* ===================== الإصدار 10.5.4: إغلاق نهائي للبرنامج، مرشحو الإقراء، التنسيق لغير الموزعين، ترحيل مخطط، حلقات الاحتياط بقوانين ===================== */
 /* ---- (1) لا برنامج مفتوح = لا طلاب ولا معلمون جدد حتى فتح برنامج جديد ---- */
 function requireOpenProgram(silent){
   if(currentProgram()) return true;
@@ -8781,7 +8790,7 @@ function openMigratePlan(week, view, ex){
   };
 }
 
-/* ===================== الإصدار 10.5.3: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
+/* ===================== الإصدار 10.5.4: تصفير كامل عند الإغلاق + تقارير أي برنامج (الحالي أو السابق) ===================== */
 let repProg = ''; // '' = البرنامج الحالي، وإلا اسم نسخة مؤرشفة
 const _numOrNull = v=> (v===undefined||v===null||v===''||isNaN(+v)) ? null : +v;
 function pastAsLive(prog){
@@ -8845,7 +8854,7 @@ function resetAllProgramData(){
   try{ lastCoordIds = []; lastExcluded = []; coordSt = ''; sFilters.flag = ''; activeFilter = 'all'; }catch(e){}
 }
 
-/* ===================== الإصدار 10.5.3: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
+/* ===================== الإصدار 10.5.4: حذف برنامج + تنظيف بقايا البرنامج المغلق ===================== */
 function programLeftovers(){
   return students.length + teachers.length + circles.filter(c=>c.id!==0).length + ((circles.find(c=>c.id===0)||{assigned:[]}).assigned.length)
     + Object.keys(attendance).length + transferLog.length + programDays.length + Object.keys(weekDates).length + (Array.isArray(customStats)?customStats.length:0)
