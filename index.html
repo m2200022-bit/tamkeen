@@ -662,6 +662,12 @@
     .wf-step{min-height:0;padding:10px}
     .grid-4{grid-template-columns:1fr 1fr}
   }
+/* ===================== الإصدار 10.5.12: تحسينات الوضوح وسهولة الاستخدام (better-interface) ===================== */
+:root{--muted:#5B6474}
+.nav-group,.nav-step{color:var(--muted)}
+body .rep-grp-t{color:#8C6A22}
+.wf-step.current .wf-n{background:#8C6A22}
+@media (max-width:560px){body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}}
 </style>
 </head>
 <body>
@@ -694,7 +700,7 @@
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.11</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.12</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -3726,8 +3732,8 @@ function renderCoordination(){
 }
 
 /* ===== ألوان الأسابيع والأيام + تنبيهات الترحيل بين الأسابيع/الأيام ===== */
-const WEEK_COLORS = ['#0E7C6B','#7B4FB0','#2F6DB5','#B8860B','#C0504D','#00838F','#6D4C41','#558B2F','#C2185B','#4B6584','#D9822B','#2E8B57'];
-const DAY_COLORS = {'الأحد':'#3A6EA5','الإثنين':'#2E8B57','الثلاثاء':'#8E44AD','الأربعاء':'#D35400','الخميس':'#16A085','الجمعة':'#B8860B','السبت':'#C0392B'};
+const WEEK_COLORS = ['#0D7565','#7B4FB0','#2C67AB','#856005','#AC4845','#006F79','#6D4C41','#487626','#C2185B','#4B6584','#95581C','#267649'];
+const DAY_COLORS = {'الأحد':'#37689C','الإثنين':'#267649','الثلاثاء':'#8E44AD','الأربعاء':'#AB4300','الخميس':'#0F735F','الجمعة':'#856005','السبت':'#B63628'};
 const weekColor = w=> WEEK_COLORS[Math.max(0,weekOptions.indexOf(w))%WEEK_COLORS.length];
 const dayColor = d=> DAY_COLORS[normDay(d)] || '#55616E';
 const chipCss = c=>`background:${c}1A;color:${c};border:1px solid ${c}55`;
