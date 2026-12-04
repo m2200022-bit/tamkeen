@@ -668,6 +668,28 @@
 body .rep-grp-t{color:#8C6A22}
 .wf-step.current .wf-n{background:#8C6A22}
 @media (max-width:560px){body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}}
+
+  /* ── الحركة: النوافذ والتنبيهات والقوائم (خفيفة وقصيرة) ── */
+  .modal-overlay.show{animation:ovIn 200ms ease-out both}
+  .modal-overlay.show .modal{animation:ovIn 250ms ease-out both}
+  .modal-overlay.closing{opacity:0;pointer-events:none;transition:opacity 150ms ease-out}
+  .toast{transition:opacity 200ms ease-out; bottom:32px}
+  .toast.show{bottom:32px}
+  .pop.show{animation:ovIn 150ms ease-out both}
+  @keyframes tkRise{from{opacity:0;transform:translateY(8px) scale(.98)}}
+  @keyframes tkSheet{from{opacity:0;transform:translateY(24px)}}
+  @keyframes tkPop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+  @media (prefers-reduced-motion:no-preference){
+    .modal-overlay.show .modal{animation:tkRise 300ms cubic-bezier(.23,1,.32,1) both}
+    .modal-overlay.closing .modal{transform:scale(.99);transition:transform 150ms ease-out}
+    .toast{translate:0 12px;transition:opacity 200ms ease-out,translate 300ms cubic-bezier(.23,1,.32,1)}
+    .toast.show{translate:0 0}
+    .pop.show{animation:tkPop 180ms cubic-bezier(.23,1,.32,1) both;transform-origin:top left}
+  }
+  @media (prefers-reduced-motion:no-preference) and (max-width:900px){
+    .modal-overlay.show .modal{animation:tkSheet 350ms cubic-bezier(.32,.72,0,1) both}
+    .modal-overlay.closing .modal{transform:translateY(12px)}
+  }
 </style>
 <style id="tabler-icons-css">
 /* الإصدار 10.5.13: أيقونات Tabler بدل الرموز التعبيرية */
@@ -1068,7 +1090,15 @@ function openModal(title, body, foot, wide){
   document.getElementById('modalOverlay').classList.add('show');
   document.getElementById('mClose').onclick = closeModal;
 }
-function closeModal(){ if(window._qrStop) window._qrStop(); document.getElementById('modalOverlay').classList.remove('show'); }
+function closeModal(){ if(window._qrStop) window._qrStop();
+  const ov = document.getElementById('modalOverlay');
+  /* خروج قصير 150ms؛ إن فُتحت نافذة خلالها يُلغى الخروج (مراقبة محتوى النافذة) */
+  if(!ov.classList.contains('show') || matchMedia('(prefers-reduced-motion: reduce)').matches){ ov.classList.remove('show','closing'); return; }
+  ov.classList.add('closing'); clearTimeout(window._mcT);
+  window._mcT = setTimeout(()=>{ if(ov.classList.contains('closing')) ov.classList.remove('show','closing'); }, 150);
+}
+new MutationObserver(()=>{ const ov=document.getElementById('modalOverlay'); if(ov.classList.contains('closing')){ clearTimeout(window._mcT); ov.classList.remove('closing'); } })
+  .observe(document.getElementById('modalBox'), {childList:true});
 document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') closeModal(); });
 document.getElementById('backupBtn').onclick = ()=> openBackupModal();
 
