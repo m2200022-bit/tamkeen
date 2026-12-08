@@ -730,7 +730,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.13</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.14</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -5479,26 +5479,26 @@ function renderPlaceholder(title){ return `<div class="card"><div class="empty">
 /* ================= SETTINGS (ضوابط المسارات والصلاحيات) ================= */
 
 function accountsSettingsCard(){
-  if(!TAuth.isAdmin()) return `<div class="card" style="margin-bottom:16px"><h3>حسابك</h3><p class="muted">مسجّل الدخول بالبريد <b dir="ltr">${H(TAuth.email()||'')}</b>. إضافة الحسابات للمدير فقط.</p></div>`;
+  if(!TAuth.isAdmin()) return `<div class="card" style="margin-bottom:16px"><h3>حسابك</h3><p class="muted">مسجّل الدخول باسم <b dir="ltr">${H(TAuth.userOf(TAuth.email())||TAuth.email()||'')}</b>. رسائل «نسيت كلمة المرور» تصل إلى <b dir="ltr">${TAuth.RECOVERY_EMAIL}</b>. إضافة الحسابات للمدير فقط.</p></div>`;
   const m = TAuth.members() || {uids:[], admins:[], people:{}};
   const rows = m.uids.map(u=>{ const p = m.people[u]||{}; const adm = m.admins.includes(u);
-    return `<tr><td>${H(p.name||'—')}</td><td dir="ltr" style="text-align:right">${H(p.email||u)}</td><td>${adm?'<span class="pill st-confirmed">مدير</span>':p.role==='teacher'?`<span class="pill st-new">معلم${p.phone?' · '+H(p.phone):''}</span>`:'<span class="pill st-noreply">عضو</span>'}</td>
+    return `<tr><td>${H(p.name||'—')}</td><td dir="ltr" style="text-align:right">${TAuth.userOf(p.email)?`<b>${H(TAuth.userOf(p.email))}</b>`:H(p.email||u)}${p.email && !TAuth.toRecovery(p.email)?' <span class="pill st-new" dir="rtl" title="هذا الحساب أُنشئ ببريد خاص — رسالة الاسترجاع تذهب إلى بريده هو. لتوحيده: أزله وأعد إنشاءه باسم مستخدم.">الاسترجاع لبريده الخاص</span>':''}</td><td>${adm?'<span class="pill st-confirmed">مدير</span>':p.role==='teacher'?`<span class="pill st-new">معلم${p.phone?' · '+H(p.phone):''}</span>`:'<span class="pill st-noreply">عضو</span>'}</td>
       <td>${u===TAuth.uid()?'<span class="muted">أنت</span>':`<button class="qbtn" data-accdel="${H(u)}" type="button">✕ إزالة</button>`}</td></tr>`; }).join('');
   const tOpts = teachers.filter(t=>t.role==='معلم' && t.phone).map(t=>`<option value="${H(t.phone)}" data-n="${H(t.name)}">${H(t.name)} — ${H(t.phone)}</option>`).join('');
   return `<div class="card" style="margin-bottom:16px" id="accCard">
     <h3>🔒 حسابات الدخول</h3>
-    <p class="muted" style="margin-top:0">لا يدخل النظام إلا من له حساب هنا. المعلم يدخل ببريده وكلمة مروره فيرى بوابة المعلم وحلقاته فقط. صفحة التسجيل الذاتي وصفحة التحقق من الشهادات تبقيان متاحتين دون دخول.</p>
-    <div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>الاسم</th><th>البريد</th><th>الصفة</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="muted">لا يوجد أعضاء</td></tr>'}</tbody></table></div>
+    <p class="muted" style="margin-top:0">لا يدخل النظام إلا من له حساب هنا. المعلم يدخل باسم المستخدم وكلمة المرور فيرى بوابة المعلم وحلقاته فقط. صفحة التسجيل الذاتي وصفحة التحقق من الشهادات تبقيان متاحتين دون دخول.</p>
+    <div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>الاسم</th><th>اسم المستخدم / البريد</th><th>الصفة</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="muted">لا يوجد أعضاء</td></tr>'}</tbody></table></div>
     <h4 style="margin:14px 0 6px">إضافة حساب</h4>
     <div class="grid grid-2">
       <div class="field"><label>الصفة</label><select id="accRole"><option value="admin">مدير / منسّق (كل النظام)</option><option value="teacher">معلم (بوابة المعلم)</option></select></div>
       <div class="field" id="accTWrap" style="display:none"><label>المعلم المرتبط (من قائمة المدرّسين)</label><select id="accTeacher"><option value="">— اختر —</option>${tOpts}</select></div>
       <div class="field"><label>الاسم</label><input id="accName"></div>
-      <div class="field"><label>البريد الإلكتروني</label><input id="accEmail" type="email" dir="ltr"></div>
+      <div class="field"><label>اسم المستخدم للدخول (بالإنجليزية)</label><input id="accEmail" type="text" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="مثال: ahmed.ali"><div class="muted" id="accMailPrev" dir="ltr" style="font-size:12px;margin-top:4px;text-align:right"></div></div>
       <div class="field"><label>كلمة مرور مؤقتة (6 أحرف على الأقل)</label><input id="accPass" type="text" dir="ltr" autocomplete="off"></div>
     </div>
     <button class="pill-btn gold" id="accAdd" type="button">+ إنشاء الحساب</button>
-    <span class="muted" style="margin-right:8px">سلّم كلمة المرور لصاحبها، ويستطيع تغييرها من «نسيت كلمة المرور» في شاشة الدخول.</span>
+    <span class="muted" style="margin-right:8px">يدخل صاحب الحساب باسم المستخدم وكلمة المرور. رسائل «نسيت كلمة المرور» لكل الحسابات تصل إلى بريد الاسترجاع <b dir="ltr">${TAuth.RECOVERY_EMAIL}</b>.</span>
   </div>`;
 }
 function bindAccountsCard(){
@@ -5506,9 +5506,10 @@ function bindAccountsCard(){
   const tw = document.getElementById('accTWrap'), ts = document.getElementById('accTeacher');
   role.onchange = ()=>{ tw.style.display = role.value==='teacher' ? '' : 'none'; };
   ts.onchange = ()=>{ const o = ts.selectedOptions[0]; if(o && o.dataset.n) document.getElementById('accName').value = o.dataset.n; };
+  { const ue = document.getElementById('accEmail'), pv = document.getElementById('accMailPrev'); const upd = ()=>{ const v = ue.value.trim(); pv.textContent = !v ? '' : v.includes('@') ? 'بريد خاص: الاسترجاع سيذهب إليه' : TAuth.validUser(v) ? 'بريد الحساب: '+TAuth.userEmail(v) : 'حروف إنجليزية وأرقام و . _ - فقط'; }; ue.oninput = upd; }
   document.getElementById('accAdd').onclick = async e=>{
     const name = document.getElementById('accName').value.trim(), email = document.getElementById('accEmail').value.trim(), password = document.getElementById('accPass').value;
-    if(!name || !email || !password){ toast('أكمل الاسم والبريد وكلمة المرور'); return; }
+    if(!name || !email || !password){ toast('أكمل الاسم واسم المستخدم وكلمة المرور'); return; }
     if(role.value==='teacher' && !ts.value){ toast('اختر المعلم المرتبط بالحساب'); return; }
     e.target.disabled = true;
     try{ await TAuth.addMember({name, email, password, role:role.value, phone:role.value==='teacher'?ts.value:''}); toast(`تم إنشاء حساب «${name}»`); render('settings'); }
@@ -9740,6 +9741,13 @@ const GraphAuth = (()=>{
 const TAuth = (()=>{
   const API_KEY = 'AIzaSyAYn7DzTC03I7Q_My7xuJD33ELQwwuhe84', PROJECT = 'droub-55931';
   const OWNER_EMAIL = 'm2200022@gmail.com';            // المدير الأول (ينشئ قائمة الأعضاء أول مرة فقط)
+  /* بريد الاسترجاع الموحّد: كل حساب جديد بريده m2200022+tamkeen-<اسم المستخدم>@gmail.com فتصل رسائل «نسيت كلمة المرور» إلى m2200022@gmail.com */
+  const RECOVERY_EMAIL = 'm2200022@gmail.com';
+  const userSlug = u=> String(u||'').trim().toLowerCase();
+  const validUser = u=> /^[a-z0-9][a-z0-9._-]{1,30}$/.test(userSlug(u));
+  const userEmail = u=>{ const v = String(u||'').trim(); if(v.includes('@')) return v; const k = userSlug(v); if(k==='admin') return OWNER_EMAIL; return `m2200022+tamkeen-${k}@gmail.com`; };
+  const userOf = email=>{ const e = String(email||'').toLowerCase(); if(e===OWNER_EMAIL) return 'admin'; const m = e.match(/^m2200022\+tamkeen-([^@]+)@gmail\.com$/); return m ? m[1] : ''; };
+  const toRecovery = email=>{ const e = String(email||'').toLowerCase(); return e===OWNER_EMAIL || /^m2200022\+[^@]+@gmail\.com$/.test(e); };
   const LS = 'tamkeen.auth.v1';
   const IDT = 'https://identitytoolkit.googleapis.com/v1/accounts:';
   const MEM_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/tamkeenAccess/members`;
@@ -9757,7 +9765,7 @@ const TAuth = (()=>{
     return j;
   }
   async function signIn(email, password){
-    const j = await idt('signInWithPassword', {email:email.trim(), password, returnSecureToken:true});
+    const j = await idt('signInWithPassword', {email:userEmail(email), password, returnSecureToken:true});
     st = {uid:j.localId, email:j.email, tok:j.idToken, refresh:j.refreshToken, exp:Date.now()+(+j.expiresIn||3600)*1000}; save(); members = null;
     return st;
   }
@@ -9796,7 +9804,8 @@ const TAuth = (()=>{
   /* إنشاء حساب لعضو آخر دون الخروج من جلسة المدير (REST signUp لا يغيّر جلستنا) */
   async function addMember({name, email, password, role, phone}){
     if(!isAdmin()) throw new Error('إضافة الحسابات للمدير فقط');
-    const j = await idt('signUp', {email:email.trim(), password, returnSecureToken:true});
+    if(!String(email||'').includes('@')){ if(!validUser(email)) throw new Error('اسم المستخدم بالإنجليزية فقط: حروف وأرقام و . _ - (حرفان على الأقل)'); if(userSlug(email)==='admin') throw new Error('اسم المستخدم admin محجوز للمدير الأول'); }
+    const j = await idt('signUp', {email:userEmail(email), password, returnSecureToken:true});
     await loadMembers();
     const m = JSON.parse(JSON.stringify(members));
     if(!m.uids.includes(j.localId)) m.uids.push(j.localId);
@@ -9816,12 +9825,12 @@ const TAuth = (()=>{
     await idt('signUp', {email:email.trim(), password, returnSecureToken:true});
     return signIn(email, password);
   }
-  async function resetPassword(email){ await idt('sendOobCode', {requestType:'PASSWORD_RESET', email:email.trim()}); }
+  async function resetPassword(email){ const e = userEmail(email||'admin'); await idt('sendOobCode', {requestType:'PASSWORD_RESET', email:e}); return e; }
   const me = ()=> (st && members && members.people[st.uid]) || null;
   const isMember = ()=> !!(st && members && members.uids.includes(st.uid));
   const isAdmin = ()=> !!(st && members && members.admins.includes(st.uid));
   return {signIn, createOwner, signOut, token, loadMembers, saveMembers, bootstrapOwner, addMember, removeMember, resetPassword,
-    me, isMember, isAdmin, signedIn:()=>!!st, email:()=>st&&st.email, uid:()=>st&&st.uid, members:()=>members, OWNER_EMAIL};
+    me, isMember, isAdmin, signedIn:()=>!!st, email:()=>st&&st.email, uid:()=>st&&st.uid, members:()=>members, OWNER_EMAIL, RECOVERY_EMAIL, userEmail, userOf, toRecovery, validUser};
 })();
 
 /* شاشة الدخول قبل تشغيل النظام (لا تظهر في صفحتي التسجيل الذاتي والتحقق من الشهادة) */
@@ -9830,7 +9839,7 @@ async function tamkeenGate(box){
   const loginForm = (msg, prevEmail)=> new Promise(res=>{
     view(`<h3 style="margin:0 0 4px">تمكين لسرد القرآن المبين</h3><div class="muted" style="margin-bottom:18px">${APP_MODE==='teacher'?'بوابة المعلم — ':''}سجّل الدخول بحسابك</div>
       ${msg?`<div style="background:#FDECEC;color:#A33;border-radius:9px;padding:8px 10px;margin-bottom:10px;font-size:13px">${msg}</div>`:''}
-      <input id="lgEmail" type="email" dir="ltr" value="${H(prevEmail||'')}" autocomplete="username" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px;font:inherit;margin-bottom:8px" placeholder="البريد الإلكتروني">
+      <input id="lgEmail" type="text" dir="ltr" value="${H(prevEmail||'')}" autocomplete="username" autocapitalize="off" spellcheck="false" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px;font:inherit;margin-bottom:8px" placeholder="اسم المستخدم أو البريد الإلكتروني">
       <input id="lgPass" type="password" dir="ltr" autocomplete="current-password" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px;font:inherit" placeholder="كلمة المرور">
       <button id="lgGo" class="pill-btn gold" style="margin-top:14px;width:100%;justify-content:center">دخول</button>
       <button id="lgForgot" class="pill-btn ghost" type="button" style="margin-top:8px;width:100%;justify-content:center;font-size:12.5px">نسيت كلمة المرور</button>`);
@@ -9841,17 +9850,19 @@ async function tamkeenGate(box){
       try{ await TAuth.signIn(em.value, pw.value); res(); }
       catch(e){
         // المدير الأول بلا حساب في Firebase بعد: نعرض إنشاءه بنفس البريد وكلمة المرور
-        if(em.value.trim().toLowerCase()===TAuth.OWNER_EMAIL && /INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND/.test(e.code||'') && pw.value.length>=6
+        if(TAuth.userEmail(em.value).toLowerCase()===TAuth.OWNER_EMAIL && /INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND/.test(e.code||'') && pw.value.length>=6
            && confirm('لم يُقبل الدخول بهذا البريد. إن لم يكن لك حساب بعد في Firebase فاضغط «موافق» لإنشائه بكلمة المرور التي كتبتها.\nإن كان لك حساب سابق فاضغط «إلغاء» وتأكد من كلمة المرور أو استخدم «نسيت كلمة المرور».')){
-          try{ await TAuth.createOwner(em.value, pw.value); return res(); }catch(e2){ return res(loginForm(e2.message, em.value)); }
+          try{ await TAuth.createOwner(TAuth.userEmail(em.value), pw.value); return res(); }catch(e2){ return res(loginForm(e2.message, em.value)); }
         }
         res(loginForm(e.message, em.value));
       }
     };
     go.onclick = submit; pw.onkeydown = e=>{ if(e.key==='Enter') submit(); }; em.onkeydown = e=>{ if(e.key==='Enter') pw.focus(); };
     document.getElementById('lgForgot').onclick = async ()=>{
-      if(!em.value.trim()){ em.focus(); toast('اكتب بريدك أولاً'); return; }
-      try{ await TAuth.resetPassword(em.value); toast('أُرسل رابط تغيير كلمة المرور إلى بريدك'); }catch(e){ toast(e.message); }
+      if(!em.value.trim()){ em.focus(); toast('اكتب اسم المستخدم أولاً (المدير: admin)'); return; }
+      try{ const to = await TAuth.resetPassword(em.value);
+        toast(TAuth.toRecovery(to) ? `أُرسل رابط تغيير كلمة المرور إلى بريد الاسترجاع ${TAuth.RECOVERY_EMAIL}` : `أُرسل رابط تغيير كلمة المرور إلى ${to}`); }
+      catch(e){ toast(/EMAIL_NOT_FOUND/.test(e.code||e.message||'') ? 'لا يوجد حساب بهذا الاسم' : e.message); }
     };
     setTimeout(()=>(prevEmail?pw:em).focus(), 50);
   });
