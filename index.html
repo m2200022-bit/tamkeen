@@ -641,6 +641,29 @@
   .ct-table .ct-title{font-weight:600;white-space:nowrap}
   .ct-table td:nth-child(2){min-width:130px}
   .ct-table td:last-child .ct-acts{flex-wrap:wrap;max-width:190px;justify-content:flex-end}
+  .ct-table tbody tr.cr-row>td{padding:14px 12px;border-bottom:1px solid var(--border)}
+  .ct-table tr.cr-row>td:first-child{box-shadow:inset -4px 0 0 var(--cr-c,var(--border))}
+  .cr-full{--cr-c:#067647} .cr-part{--cr-c:#C9A24E} .cr-empty{--cr-c:#D0D5DD} .cr-nt{--cr-c:#B42318} .cr-bad{--cr-c:#B42318}
+  .ct-table tr.cr-row:hover>td{background:#FBFCFC}
+  .cr-circle{display:flex;gap:12px;align-items:flex-start}
+  .cr-no{flex:none;width:46px;height:46px;border-radius:12px;background:var(--primary-tint);color:var(--primary);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+  .cr-nt .cr-no,.cr-bad .cr-no{background:var(--err-bg);color:var(--err)} .cr-full .cr-no{background:#ECFDF3;color:#067647}
+  .cr-cinfo{display:flex;flex-direction:column;gap:3px;min-width:0} .cr-track{font-size:12.5px;color:var(--text-2)}
+  .cr-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+  .cr-tcard{display:flex;gap:10px;align-items:flex-start}
+  .cr-av{flex:none;width:32px;height:32px;border-radius:50%;background:var(--sub);color:var(--neu);font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center}
+  .cr-av-t{background:var(--primary);color:#fff;width:36px;height:36px}
+  .cr-tnone .cr-av{background:var(--err-bg);color:var(--err)} .cr-tnone .cr-tname{color:var(--err)}
+  .cr-tname{font-weight:600;line-height:1.35}
+  .cr-sub{display:block;font-size:11.5px;color:var(--muted);line-height:1.5;font-weight:400}
+  .cr-reg{color:var(--primary);font-weight:600} .cr-res{color:var(--ok);font-weight:600}
+  .cs-row.cr-stu{gap:10px;padding:7px 0;border-bottom:1px solid var(--border)} .cs-row.cr-stu .nm{cursor:help}
+  .cs-row.cr-stu .icons{opacity:0;transition:opacity .15s} .cr-row:hover .cs-row.cr-stu .icons,.cs-row.cr-stu:focus-within .icons{opacity:1}
+  @media (hover:none){ .cs-row.cr-stu .icons{opacity:1} }
+  .cr-nost{font-size:12.5px;color:var(--muted);padding:6px 10px;border:1px dashed var(--border-input);border-radius:8px;display:inline-block}
+  .cr-occn{display:flex;align-items:baseline;gap:3px} .cr-occn b{font-size:20px} .cr-occn span{font-size:12px;color:var(--muted)}
+  .cr-occ .mp-bar{margin:6px 0 4px} .cr-st{font-size:11.5px;color:var(--text-2)}
+  .cr-acts .ct-acts{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:6px}
   .cs-row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
   .cs-row:last-child{border-bottom:none}
   .cs-row .nm{font-weight:500;flex:1;min-width:0}
@@ -779,7 +802,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.21</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.22</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -3010,7 +3033,7 @@ function renderDistribution(){
     <span class="muted" style="margin-right:auto">التحقق من السعة: ${capacityEnforced?'<b style="color:var(--moss)">مفعّل</b>':'<b style="color:var(--rose)">معطّل</b>'} · المعروض ${list.length} حلقة</span>
   </div>
   ${list.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table">
-    <thead><tr><th>الحلقة</th><th>المسار</th><th>الموعد</th><th>المعلم</th><th>الإشغال</th><th style="min-width:210px">الطلاب</th><th style="text-align:left">الإجراءات</th></tr></thead>
+    <thead><tr><th style="width:21%">الحلقة</th><th style="width:20%">المعلم</th><th>الطلاب</th><th style="width:96px">الإشغال</th><th style="text-align:left;width:140px">الإجراءات</th></tr></thead>
     <tbody>${list.map(c=>circleRow(c, distWeek)).join('')}</tbody></table></div></div>` : '<div class="empty">لا توجد حلقات مطابقة</div>'}`;
 }
 function circleRow(c, week){
@@ -3020,7 +3043,11 @@ function circleRow(c, week){
     if(!hit) shownIds = shownIds.filter(id=>{ const s=students.find(x=>x.id===id); return s && (s.name.includes(cFilters.q)||(s.phone||'').includes(cFilters.q)); }); }
   const studs = shownIds.map(id=>{
     const s = students.find(x=>x.id===id); if(!s) return '';
-    return `<div class="cs-row"><span class="nm" title="${H(stuTip(s))}" style="cursor:help">${H(s.name)}${trackNoteBadge(s)}${isReserve?` <span class="muted">— ${H(s.originalTrack||s.track)}</span>`:''}</span><span class="muted tnum" dir="ltr">${H(s.phone||'')}</span><span class="icons">
+    const reg = s.regTrack && s.regTrack!==s.track ? s.regTrack : (s.originalTrack && s.originalTrack!==s.track ? s.originalTrack : '');
+    const stx = statusMap[s.status]||{l:s.status,c:''}; const res = s.grade || s.week1Grade;
+    return `<div class="cs-row cr-stu"><span class="cr-av" aria-hidden="true">${H(String(s.name||'؟').trim().charAt(0))}</span><span class="nm" title="${H(stuTip(s))}"><b>${H(s.name)}</b>${trackNoteBadge(s)}
+      <span class="cr-sub"><span class="tnum" dir="ltr">${H(s.phone||'—')}</span>${parseDays(s.day).length?` · ${H(parseDays(s.day).join('/'))}`:''}${isReserve?` · ${H(s.originalTrack||s.track)}`:''}${res?` · <span class="cr-res">النتيجة: ${H(res)}</span>`:''}</span></span>
+      <span class="pill ${stx.c}" style="font-size:11px">${H(stx.l)}</span><span class="icons">
       <button type="button" class="icon-btn" title="غياب / ملاحظة / لم يرد" aria-label="إجراءات ${H(s.name)}" data-sact="${s.id}">📝</button>
       <button type="button" class="icon-btn" title="نقل" aria-label="نقل ${H(s.name)}" data-move="${s.id}" data-from="${c.id}">🔄</button>
       ${isReserve?'':`<button type="button" class="icon-btn" title="ترحيل إلى الأسبوع التالي" aria-label="ترحيل للأسبوع التالي" data-nextwk="${s.id}">⏭</button>`}
@@ -3035,18 +3062,22 @@ function circleRow(c, week){
   const full = isFull(c, week), over = isOverCapacity(c, week);
   const badClass = c.conflict || over ? 'st-apology' : full ? 'st-confirmed' : load ? 'st-new' : 'st-noreply';
   const when = isReserve ? '<span class="muted">كل الأيام</span>' : `<div class="nowrap">${wkChip(week)}</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${circleDays(c).length?dayChip(circleDays(c).join('/')):`<span class="muted">${H(circleDayText(c))}</span>`}</div>${weekDates[week]?`<div class="muted" style="font-size:11.5px;margin-top:2px">${H(weekDates[week])}</div>`:''}`;
-  return `<tr id="cbox-${c.id}" class="${isReserve?'ct-reserve':''}">
-    <td><div class="ct-title">${isReserve?'حلقة الاحتياط':c.kind==='reserve'?`حلقة احتياط ${circleNo(c)}`:`حلقة رقم ${circleNo(c)}`}</div>${c.conflict?'<span class="pill st-apology">غير معتمدة</span>':''}${isReserve?'<div class="muted" style="font-size:12px">احتياط البرنامج</div>':''}</td>
-    <td>${isReserve?'<span class="muted">كل المسارات</span>':c.kind==='reserve'?`<b style="color:#8A4B00">🟠 احتياط</b>${reserveQuotaHtml(c, week)}`:H(c.track)}</td>
-    <td>${when}</td>
-    <td class="c-teacher">${isReserve?'<span class="muted">—</span>':(hasTeacher(c)?H(c.teacher):'<span class="pill st-apology">بدون معلم</span>')+subPill(c)}</td>
-    <td><span class="pill ${badClass} tnum">${load}/${cap===Infinity?'∞':cap}</span></td>
-    <td>${isReserve?`<div class="muted" style="font-size:12px;margin-bottom:4px">المتوفر في الاحتياط حسب المسار:</div>${reserveAvailHtml(week)}`:''}${studs || `<span class="muted">${isReserve?'لا يوجد طلاب في الاحتياط':'لا يوجد طلاب لهذا الأسبوع'}</span>`}</td>
-    <td><div class="ct-acts">
-      <button type="button" class="qbtn" data-addstud="${c.id}">+ إضافة طالب</button>
-      ${isReserve?'':`<button type="button" class="qbtn" data-linkteacher="${c.id}">ربط معلم</button>
-      <div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ct${c.id}" aria-label="إجراءات أخرى للحلقة">⋮</button>
+  const ms = isReserve ? 'empty' : mapStatus(c, week), pct = cap===Infinity ? 0 : Math.min(100, Math.round(load/Math.max(1,cap)*100));
+  const tObj = hasTeacher(c) ? teachers.find(t=>t.name===c.teacher) : null;
+  const msTxt = {full:'مكتملة', part:'بها مقاعد', empty:'بلا طلاب', nt:'بلا معلم', bad:'تعارض / تجاوز'}[ms];
+  return `<tr id="cbox-${c.id}" class="cr-row cr-${ms}${isReserve?' ct-reserve':''}">
+    <td><div class="cr-circle"><div class="cr-no">${isReserve?'∞':circleNo(c)}</div><div class="cr-cinfo"><div class="ct-title">${isReserve?'حلقة الاحتياط':c.kind==='reserve'?'حلقة احتياط':'حلقة '+circleNo(c)}</div>
+      <div class="cr-track">${isReserve?'كل المسارات':c.kind==='reserve'?'احتياط':H(c.track)}</div>
+      <div class="cr-chips">${isReserve?'':(circleDays(c).length?dayChip(circleDays(c).join('/')):'')}${wkChip(week)}</div>${c.kind==='reserve'?reserveQuotaHtml(c, week):''}${c.conflict?'<span class="pill st-apology">غير معتمدة</span>':''}</div></div></td>
+    <td class="cr-teacher">${isReserve?'<span class="muted">—</span>':hasTeacher(c)?`<div class="cr-tcard"><span class="cr-av cr-av-t" aria-hidden="true">${H(c.teacher.trim().charAt(0))}</span><div><div class="cr-tname">${H(c.teacher)}</div><div class="cr-sub"><span class="tnum" dir="ltr">${H(tObj&&tObj.phone||'—')}</span>${c.sup&&c.sup!=='—'?` · المشرف: ${H(c.sup)}`:''}</div></div></div>${subPill(c)}`:`<div class="cr-tcard cr-tnone"><span class="cr-av" aria-hidden="true">!</span><div><div class="cr-tname">بدون معلم</div><button type="button" class="qbtn" data-linkteacher="${c.id}" style="min-height:28px;margin-top:4px">ربط معلم</button></div></div>`}</td>
+    <td class="cr-studs">${isReserve?`<div class="muted" style="font-size:12px;margin-bottom:4px">المتوفر في الاحتياط حسب المسار:</div>${reserveAvailHtml(week)}`:''}${studs || `<div class="cr-nost">${isReserve?'لا يوجد طلاب في الاحتياط':'لا يوجد طلاب لهذا الأسبوع'}</div>`}</td>
+    <td class="cr-occ"><div class="cr-occn"><b class="tnum">${load}</b><span>/ ${cap===Infinity?'∞':cap}</span></div>${isReserve?'':`<div class="mp-bar"><i style="width:${pct}%;background:${ms==='full'?'var(--ok)':ms==='bad'?'var(--err)':'var(--gold)'}"></i></div><div class="cr-st">${msTxt}</div>`}</td>
+    <td class="cr-acts"><div class="ct-acts">
+      <button type="button" class="qbtn" data-addstud="${c.id}">+ طالب</button>
+      ${isReserve?'':`<div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="ct${c.id}" aria-label="إجراءات أخرى للحلقة">⋮</button>
         <div class="ov-menu" id="ovmenu-ct${c.id}">
+          <button type="button" data-linkteacher="${c.id}">👤 ${hasTeacher(c)?'تغيير المعلم':'ربط معلم'}</button>
+          <button type="button" data-reqstu="${c.id}">🎯 طلب طلاب للحلقة</button>
           <button type="button" data-cforms="${c.id}">🖨 استمارات متابعة الطلاب</button>
           <button type="button" data-csup="${c.id}">🧭 مشرف الحلقة</button>
           <button type="button" data-tabsent="${c.id}">🚑 غياب المعلم / بديل</button>
@@ -3054,6 +3085,7 @@ function circleRow(c, week){
           ${c.kind==='reserve'?`<button type="button" data-resrules="${c.id}">⚖ قوانين حلقة الاحتياط</button>`:`<button type="button" data-editcircle="${c.id}">✎ تعديل الحلقة</button>`}
           <div class="ov-sep"></div>
           <button type="button" class="danger" data-alert-del="${c.id}">🗑 حذف الحلقة</button>
+          <button type="button" class="danger" data-delres="${c.id}">🗑 حذف وتحويل المعلم للاحتياط</button>
         </div></div>`}
     </div></td>
   </tr>`;
