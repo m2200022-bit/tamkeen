@@ -159,6 +159,7 @@
 
   /* بطاقة إحصاء */
   .kpi{padding:18px 20px;}
+  .cap-c[data-captrack]{cursor:pointer}.cap-c.on{outline:2px solid var(--teal,#1F6F78);outline-offset:1px}
   .dprog{cursor:pointer;border-radius:8px;transition:background .15s}.dprog:hover{background:var(--sub,#F6F6F4)}.dprog-ed{opacity:.75}
   .nd-btn{border:1px solid var(--line);background:var(--panel,#fff);border-radius:6px;padding:0 6px;font-size:12px;cursor:pointer;line-height:20px;margin-inline-start:4px}.nd-btn:hover{border-color:var(--teal,#1F6F78)}
   .mv-pill{background:#FFF1DC!important;color:#9A5B00!important;border:1px solid #F0C98A!important}
@@ -747,7 +748,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.17</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.18</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1364,15 +1365,16 @@ function openProgramModal(editIndex){
   const tOn = n=> !EP || !Array.isArray(EP.trackPlan) || !EP.trackPlan.length || !!tpOf(n);
   const perDayOf = t=>{ const p = tpOf(t.name); return p ? (p.perDay ?? p.students ?? 0) : (t.planExp ?? 0); };
   const tracksHtml = `<div style="overflow:auto"><table class="tp-tbl">
-    <thead><tr><th></th><th>المسار</th><th>طلاب لكل معلم<br><small>في اليوم</small></th><th>الطلاب المتوقعون<br><small>في اليوم</small></th><th>الطلاب المتوقعون<br><small>في البرنامج كاملاً</small></th><th>حلقات<br><small>في اليوم</small></th><th>معلمون<br><small>في اليوم</small></th><th>شهادة</th></tr></thead>
+    <thead><tr><th></th><th>المسار</th><th>طلاب لكل معلم<br><small>في اليوم</small></th><th>الطلاب المتوقعون<br><small>في اليوم</small></th><th>الطلاب المتوقعون<br><small>في البرنامج كاملاً</small></th><th>حلقات<br><small>في اليوم</small></th><th>معلمون<br><small>في اليوم</small></th><th>احتياط<br><small>في اليوم</small></th><th>شهادة</th></tr></thead>
     <tbody>${trackDefs.map((t,i)=>`<tr>
       <td><input type="checkbox" class="chk" ${tOn(t.name)?'checked':''} data-track-en="${i}"></td>
       <td class="tn">${H(t.name)}</td>
       <td><input type="number" min="1" value="${t.perTeacher}" data-track-pt="${i}"></td>
       <td><input type="number" min="0" value="${perDayOf(t)}" data-track-exp="${i}"></td>
       <td class="o" data-track-prog="${i}">—</td><td class="o" data-track-circ="${i}">—</td><td class="o" data-track-tch="${i}">—</td>
+      <td><input type="number" min="0" value="${+t.reservePerDay||0}" data-track-res="${i}" title="عدد الطلاب الذين يُقبلون احتياطاً في اليوم بعد امتلاء حلقات المسار"></td>
       <td><input type="checkbox" ${t.cert?'checked':''} data-track-cert="${i}"></td></tr>`).join('')}</tbody>
-    <tfoot><tr><td></td><td>الإجمالي</td><td></td><td id="tpSumDay">0</td><td id="tpSumProg">0</td><td id="tpSumCirc">0</td><td id="tpSumTch">0</td><td></td></tr></tfoot></table></div>`;
+    <tfoot><tr><td></td><td>الإجمالي</td><td></td><td id="tpSumDay">0</td><td id="tpSumProg">0</td><td id="tpSumCirc">0</td><td id="tpSumTch">0</td><td id="tpSumRes">0</td><td></td></tr></tfoot></table></div>`;
   const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
   const body = `
     <div class="m-section">
@@ -1448,12 +1450,13 @@ function openProgramModal(editIndex){
     const set = (k,i,v)=>{ const e = document.querySelector(`[data-track-${k}="${i}"]`); if(e) e.textContent = v; };
     L.forEach(x=>{ set('prog',x.i, x.on&&x.ex?x.prog:'—'); set('circ',x.i, x.on&&x.ex?x.circDay:'—'); set('tch',x.i, x.on&&x.ex?x.tch:'—'); });
     const on = L.filter(x=>x.on), ex = on.reduce((a,x)=>a+x.ex,0), prog = on.reduce((a,x)=>a+x.prog,0), circDay = on.reduce((a,x)=>a+x.circDay,0), tch = circDay, circ = circDay*D;
+    document.getElementById('tpSumRes').textContent = trackDefs.reduce((a,t,i)=>a+(document.querySelector(`[data-track-en="${i}"]`).checked ? Math.max(0,+document.querySelector(`[data-track-res="${i}"]`).value||0) : 0),0);
     document.getElementById('tpSumDay').textContent = ex; document.getElementById('tpSumProg').textContent = prog; document.getElementById('tpSumCirc').textContent = circDay; document.getElementById('tpSumTch').textContent = tch;
     document.getElementById('pfTrackSum').innerHTML = `في اليوم الواحد: <b>${ex}</b> طالب في <b>${circDay}</b> حلقة بـ <b>${tch}</b> معلم · أيام السرد في الأسبوع: <b>${D}</b> · الأسابيع: <b>${W}</b> · البرنامج كاملاً: <b>${prog}</b> طالب، و<b>${circ}</b> حلقة في الأسبوع (حلقات كل يوم مستقلة)`;
     document.getElementById('pfTeachers').value = tch; document.getElementById('pfExpected').value = prog;
     return {L, ex, prog, circ, circDay, tch, D, W};
   };
-  document.querySelectorAll('[data-track-en],[data-track-pt],[data-track-exp],.pfDay,#pfWeeks').forEach(e=>e.addEventListener('input', ()=>{ const r = pfPlan(); document.getElementById('pfPlanned').value = r.circ; }));
+  document.querySelectorAll('[data-track-en],[data-track-pt],[data-track-exp],[data-track-res],.pfDay,#pfWeeks').forEach(e=>e.addEventListener('input', ()=>{ const r = pfPlan(); document.getElementById('pfPlanned').value = r.circ; }));
   { const r = pfPlan(); if(!EP) document.getElementById('pfPlanned').value = r.circ; else document.getElementById('pfPlanned').value = plannedCircles || r.circ; }
   document.getElementById('pfCalcBtn').onclick = ()=>{
     const r = pfPlan();
@@ -1473,7 +1476,7 @@ function openProgramModal(editIndex){
     if(EP){
       const gY = +document.getElementById('pfGYear').value || EP.gYear, ed = Math.max(1, +document.getElementById('pfEdition').value || EP.edition || 1);
       const plan = pfPlan(); plannedCircles = Math.max(0, +document.getElementById('pfPlanned').value || 0);
-      plan.L.forEach(x=>{ x.t.perTeacher = x.pt; x.t.planExp = x.ex; const c = document.querySelector(`[data-track-cert="${x.i}"]`); if(c) x.t.cert = c.checked; });
+      plan.L.forEach(x=>{ x.t.perTeacher = x.pt; x.t.planExp = x.ex; x.t.reservePerDay = Math.max(0, +document.querySelector(`[data-track-res="${x.i}"]`).value||0); const c = document.querySelector(`[data-track-cert="${x.i}"]`); if(c) x.t.cert = c.checked; });
       const pd = [...document.querySelectorAll('.pfDay:checked')].map(e=>e.value); if(pd.length) narrationDays = pd;
       const ns = document.getElementById('pfStatus') ? document.getElementById('pfStatus').value : EP.status;
       if(ns==='مفتوح' && EP.status!=='مفتوح'){ programs.forEach(x=>{ if(x!==EP && x.status==='مفتوح') x.status='مغلق'; }); EP.reopenedAt = Date.now(); }
@@ -1493,7 +1496,7 @@ function openProgramModal(editIndex){
     const expected = +document.getElementById('pfExpected').value || 0;
     plannedCircles = Math.max(0, +document.getElementById('pfPlanned').value || 0);
     const plan = pfPlan();
-    plan.L.forEach(x=>{ x.t.perTeacher = x.pt; x.t.planExp = x.ex; const c = document.querySelector(`[data-track-cert="${x.i}"]`); if(c) x.t.cert = c.checked; });
+    plan.L.forEach(x=>{ x.t.perTeacher = x.pt; x.t.planExp = x.ex; x.t.reservePerDay = Math.max(0, +document.querySelector(`[data-track-res="${x.i}"]`).value||0); const c = document.querySelector(`[data-track-cert="${x.i}"]`); if(c) x.t.cert = c.checked; });
     const pd = [...document.querySelectorAll('.pfDay:checked')].map(e=>e.value); if(pd.length) narrationDays = pd;
     programs.forEach(p=>{ if(p.status==='مفتوح') p.status='مغلق'; });
     regOpen = true; programs.unshift({name, nameEn, gYear, edition, status:'مفتوح', openedAt:Date.now(), weeks, students:expected, circles: plannedCircles || Math.max(1, Math.round(expected/25)), ...extra, teachersNeeded: plan.tch, trackPlan: plan.L.filter(x=>x.on).map(x=>({track:x.t.name, perDay:x.ex, students:x.prog, perTeacher:x.pt, circles:x.circ, circlesPerDay:x.circDay, teachers:x.tch})), fill:0});
@@ -1891,9 +1894,8 @@ function openAddStudentModal(){
       logActivity('add', newStudent, toReserve?'إضافة طالب مؤكد — تجاوز الطاقة ووُضع في حلقة الاحتياط بإذن الإدارة':'إضافة طالب جديد');
       closeModal(); toast(`تمت إضافة «${name}»`+(toReserve?' إلى حلقة الاحتياط':'')); render(currentView);
     };
-    if(strictLimits && newStudent.status==='confirmed' && wouldExceedCapacity(newStudent)){ showLimitBlock(newStudent); return; }
     if(strictLimits && newStudent.status==='reserve-c' && wouldExceedReserveQuota(newStudent)){ toast('اكتمل عدد الاحتياط المحدد لهذا المستوى — لا يمكن الإضافة'); return; }
-    if(newStudent.status==='confirmed' && wouldExceedCapacity(newStudent)){ askOverflowPermission(newStudent, ()=>finishAdd(true)); return; }
+    if(newStudent.status==='confirmed' && wouldExceedCapacity(newStudent)){ showLimitBlock(newStudent); return; }
     finishAdd(false);
   };
 }
@@ -2179,7 +2181,7 @@ function openFullEditStudentModal(studentId, backView){
     }
     const wasConf = ['confirmed','distributed','awaiting-distribution'].includes(s.status);
     const probe = Object.assign({}, s, {track:document.getElementById('feTrack').value, week:document.getElementById('feWeek').value, status:document.getElementById('feStatus').value});
-    if(probe.status==='confirmed' && !wasConf && wouldExceedCapacity(probe)){ askOverflowPermission(probe, ()=>feApply(true)); return; }
+    if(probe.status==='confirmed' && !wasConf && wouldExceedCapacity(probe)){ showLimitBlock(probe); return; }
     feApply(false);
   };
   const feApply = toReserve=>{
@@ -3250,7 +3252,7 @@ function renderTeachers(){
   return `
   <div class="toolbar">
     <div class="filter-chip ${teacherSubView==='directory'?'active':''}" data-tsub="directory">👨‍🏫 المعلمون (${teachers.filter(t=>t.role==='معلم'&&circlesOfTeacherName(t.name).length).length})</div>
-    <div class="filter-chip ${teacherSubView==='free'?'active':''}" data-tsub="free" title="هؤلاء هم معلمو الاحتياط ويُقترحون أولاً عند غياب معلم">🛟 الاحتياط / بلا حلقات (${teachers.filter(t=>t.role==='معلم'&&!circlesOfTeacherName(t.name).length).length})</div>
+    <div class="filter-chip ${teacherSubView==='free'?'active':''}" data-tsub="free" title="معلمون غير مرتبطين بحلقة بعد — بعد فتح الحلقات اربطهم من «الحلقات والتوزيع ← ربط كل المعلمين»، ومن يبقى منهم يكون احتياطاً">🛟 غير مرتبطين بحلقات / الاحتياط (${teachers.filter(t=>t.role==='معلم'&&!circlesOfTeacherName(t.name).length).length})</div>
     <div class="filter-chip" id="ijazahChip" style="cursor:pointer">🎓 مرشحو الإقراء (${ijazahCandidates().filter(e=>!e.teacher).length})</div>
     <div class="filter-chip ${teacherSubView==='staff'?'active':''}" data-tsub="staff">🗂 الإداريون</div>
     <div class="filter-chip ${teacherSubView==='attendance'?'active':''}" data-tsub="attendance">📋 التحضير</div>
@@ -3967,7 +3969,8 @@ function openPlaceModal(ids, cb, title){
   const defW = narr.length ? nextWeekLabel(cur) : cur;
   const sameDays = [...new Set(list.map(x=>parseDays(x.day).join('/')))]; const preDays = sameDays.length===1 ? parseDays(list[0].day) : [];
   openModal(title||'ترحيل الطلاب المحددين', `
-    <div class="mm-sec"><b>${list.length} طالب محدد:</b> <span class="muted">${list.slice(0,8).map(x=>x.name).join('، ')}${list.length>8?` و${list.length-8} آخرين`:''}</span></div>
+    <div class="mm-sec"><b>${list.length} طالب محدد:</b> <span class="muted">${list.slice(0,8).map(x=>x.name).join('، ')}${list.length>8?` و${list.length-8} آخرين`:''}</span>
+      <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${Object.entries(list.reduce((m,x)=>{ const k = x.track+' — '+(parseDays(x.day).join('/')||'بلا يوم'); m[k]=(m[k]||0)+1; return m; },{})).map(([k,n])=>`<span class="pill st-new">${H(k)}: <b>${n}</b></span>`).join('')}</div></div>
     ${narr.length?`<div class="card" style="background:#FFF8E8;border:1px solid #EBD6A6;margin-bottom:10px"><b>✔ ${narr.length} منهم سردوا سابقاً:</b><br>${narr.slice(0,6).map(x=>`${x.name} — ${narratedInfo(x)}`).join('<br>')}<br><span class="muted">اخترنا لهم الأسبوع التالي تلقائياً — يمكنك تغييره.</span></div>`:''}
     <div class="field"><label>ترحيل إلى أي أسبوع؟</label><select id="plWeek">${weekOptions.map(w=>`<option value="${w}" ${w===defW?'selected':''}>الأسبوع ${w}${weekDates[w]?' — '+weekDates[w]:''}</option>`).join('')}</select></div>
     <div class="field"><label>وأي يوم؟ (اتركه دون تحديد للإبقاء على يوم كل طالب)</label><div class="daychecks">${narrDays().map(d=>`<label><input type="checkbox" class="plDay" value="${d}" ${preDays.includes(d)?'checked':''}> ${d}</label>`).join('')}</div></div>`,
@@ -4082,13 +4085,24 @@ function openEditDayWeekModal(studentId, backView){
 /* ---- تأكيد مع التحقق من الأسبوع ---- */
 const OCCUPYING = ['confirmed','reserve-c','distributed','awaiting-distribution'];
 function planWeekCap(track){ const p = trackPlanOf(track); if(!p) return 0; const per = p.circlesPerDay ?? p.teachers ?? 0; return per * Math.max(1, trackCap(track)) * Math.max(1, narrDays().length); }
+/* الاستيعاب حسب المسار + الأسبوع + اليوم (لا يُحسب على مستوى البرنامج أو الأسبوع كله) */
+function dayCapOf(track, day){
+  const cs = circles.filter(c=>c.id!==0 && c.kind!=='reserve' && !c.conflict && c.track===track && hasTeacher(c) && (!day || circleDays(c).includes(day)));
+  if(cs.length) return {cap:cs.reduce((a,c)=>a+circleCapacity(c),0), circles:cs.length, fromPlan:false};
+  const p = trackPlanOf(track); const per = p ? (p.circlesPerDay ?? p.teachers ?? 0) : 0;
+  if(per) return {cap: per*Math.max(1, trackCap(track)) * (day?1:Math.max(1, narrDays().length)), circles:per, fromPlan:true};
+  const all = circles.filter(c=>c.id!==0 && c.kind!=='reserve' && !c.conflict && c.track===track && (!day || circleDays(c).includes(day)));
+  return {cap:all.reduce((a,c)=>a+circleCapacity(c),0), circles:all.length, fromPlan:false};
+}
+const resPerDay = track=>{ const t = trackDefs.find(x=>x.name===track); return t ? Math.max(0, +t.reservePerDay||0) : 0; };
 function confirmCapacityInfo(s){
-  const open = circles.filter(c=>c.id!==0 && !c.conflict && c.track===s.track);
+  const day = parseDays(s.day)[0] || '';
   const td = trackDefs.find(x=>x.name===s.track);
-  let cap = (td && td.limit>0) ? td.limit : aggregateTrackCapacity(s.track);
-  const fromPlan = !(td && td.limit>0) && !open.some(hasTeacher) && planWeekCap(s.track)>cap; if(fromPlan) cap = planWeekCap(s.track);
-  const already = students.filter(x=>x.id!==s.id && x.track===s.track && x.week===s.week && CONF_ST.includes(x.status)).length;
-  return {circlesCount:open.length, per:trackCap(s.track), cap, already, after:already+1, explicit:!!(td && td.limit>0), fromPlan};
+  const dc = dayCapOf(s.track, day);
+  const same = x=> x.id!==s.id && x.track===s.track && x.week===s.week && (!day || parseDays(x.day).includes(day));
+  const already = students.filter(x=>same(x) && CONF_ST.includes(x.status)).length;
+  const resUsed = students.filter(x=>same(x) && x.status==='reserve-c').length, resQ = resPerDay(s.track);
+  return {day, circlesCount:dc.circles, per:trackCap(s.track), cap:dc.cap, already, after:already+1, explicit:false, fromPlan:dc.fromPlan, resQ, resUsed, resFree:Math.max(0,resQ-resUsed)};
 }
 const CONF_ST = ['confirmed','distributed','awaiting-distribution'];
 function trackSeats(trackName, week){
@@ -4100,13 +4114,15 @@ function trackSeats(trackName, week){
 function limitText(info, track, week){
   const res = reserveAvailability(week).find(r=>r.cat===categoryOf(track));
   return `<div style="line-height:2.1"><b style="color:var(--rose)">⛔ اكتمل العدد المحدد — لا يمكن إضافة المزيد</b><br>
-    المسار: <b>${track}</b> — الأسبوع: <b>${week}</b><br>
+    المسار: <b>${track}</b> — الأسبوع: <b>${week}</b>${info.day?` — اليوم: <b>${info.day}</b>`:''}<br>
     العدد المحدد للمؤكدين: <b>${info.cap}</b>${info.explicit?'':info.fromPlan?' (من خطة البرنامج — لم تُفتح حلقات بعد)':` (${info.circlesCount} حلقة × ${info.per})`} — المؤكدون حالياً: <b>${info.already}</b> — المتبقي: <b>${Math.max(0,info.cap-info.already)}</b><br>
-    ${res?`حصة الاحتياط لهذا المستوى: <b>${res.quota}</b> — المستخدم: <b>${res.used}</b> — المتبقي: <b>${res.free}</b><br>`:''}
-    <span class="muted">يمكن زيادة العدد من «الإعدادات ← المسارات» أو فتح حلقات إضافية.</span></div>`;
+    احتياط هذا المسار في اليوم: <b>${info.resQ||0}</b> — المستخدم: <b>${info.resUsed||0}</b> — المتبقي: <b>${info.resFree||0}</b><br>
+    <span class="muted">لزيادة الاستيعاب افتح حلقات إضافية لهذا اليوم، أو حدّد «احتياط في اليوم» للمسار من إعدادات البرنامج (لوحة التحكم ← البرنامج).</span></div>`;
 }
 function showLimitBlock(s){
-  openModal('اكتمل العدد المحدد', limitText(confirmCapacityInfo(s), s.track, s.week), `<button class="pill-btn gold" id="lbOk" type="button">حسناً</button>`);
+  const inf = confirmCapacityInfo(s);
+  openModal('اكتمل العدد المحدد', limitText(inf, s.track, s.week), `${inf.resFree>0 && students.includes(s)?'<button class="pill-btn ghost" id="lbRes" type="button">تحويله احتياطاً</button>':''}<button class="pill-btn gold" id="lbOk" type="button">حسناً</button>`);
+  { const r = document.getElementById('lbRes'); if(r) r.onclick = ()=>{ s.status = 'reserve-c'; logActivity('confirm', s, 'حُوّل احتياطاً لاكتمال الاستيعاب'); closeModal(); toast(`أُضيف «${s.name}» احتياطاً`); render(currentView); }; }
   document.getElementById('lbOk').onclick = closeModal;
 }
 function wouldExceedCapacity(s){ const i = confirmCapacityInfo(s); return i.after > i.cap; }
@@ -4118,7 +4134,7 @@ function moveToReserveCircle(s){
 function overflowText(info, track, week, extra){
   return `<div style="line-height:2.1">
     <b style="color:var(--rose)">تحذير: عدد المؤكدين أكبر من الحلقات المتاحة</b><br>
-    المسار: <b>${track}</b> — الأسبوع: <b>${week}</b><br>
+    المسار: <b>${track}</b> — الأسبوع: <b>${week}</b>${info.day?` — اليوم: <b>${info.day}</b>`:''}<br>
     الحلقات المتاحة: <b>${info.circlesCount}</b> × العدد المسموح في الحلقة: <b>${info.per}</b> = <b>${info.cap}</b> مقعد<br>
     المؤكدون حالياً: <b>${info.already}</b>${extra||` — بعد هذه الإضافة: <b>${info.after}</b>`}<br>
     <span class="muted">لا تتم الإضافة إلا بإذنك. عند الموافقة يُوضع الطالب في <b>حلقة الاحتياط</b> ويُرحَّل إلى حلقة مساره تلقائياً عند توفّر مقعد.</span>
@@ -4139,14 +4155,18 @@ function tryConfirmStudent(s, workWeek, skipCapacityDialog){
     document.getElementById('wkFix').onclick = ()=>openEditDayWeekModal(s.id, 'coordination');
     return false;
   }
-  if(!skipCapacityDialog && strictLimits && wouldExceedCapacity(s)){ showLimitBlock(s); return 'blocked'; }
-  if(!skipCapacityDialog && wouldExceedCapacity(s)){
-    askOverflowPermission(s, ()=>{
-      confirmStudent(s, true); moveToReserveCircle(s);
-      logActivity('confirm', s, 'تأكيد مع تجاوز الطاقة الاستيعابية — وُضع في حلقة الاحتياط بإذن الإدارة');
-      toast(`تم تأكيد «${s.name}» ووُضع في حلقة الاحتياط بإذنك`); render(currentView);
-    });
-    return 'pending';
+  if(!parseDays(s.day).length && narrDays().length){
+    openModal('حدّد يوم السرد أولاً', `<div style="line-height:2">لا يمكن تأكيد «${H(s.name)}» قبل تحديد <b>اليوم</b> — الاستيعاب يُحسب لكل أسبوع ويوم على حدة.</div>`,
+      `<button class="pill-btn ghost" id="ndNo" type="button">إغلاق</button><button class="pill-btn gold" id="ndFix" type="button">تحديد اليوم</button>`);
+    document.getElementById('ndNo').onclick = closeModal; document.getElementById('ndFix').onclick = ()=>openEditDayWeekModal(s.id, 'coordination');
+    return 'blocked';
+  }
+  if(wouldExceedCapacity(s)){
+    const inf = confirmCapacityInfo(s);
+    if(inf.resFree>0){ const prev = s.status; s.status = 'reserve-c'; s.distributionAttempts = 0;
+      logActivity('confirm', s, `اكتمل استيعاب ${s.track} يوم ${inf.day||'—'} (الأسبوع ${s.week}) — حُوّل احتياطاً (${prev} → احتياط)`);
+      toast(`اكتمل استيعاب المسار في ${inf.day||'هذا اليوم'} — أُضيف «${s.name}» احتياطاً`); return 'reserve'; }
+    showLimitBlock(s); return 'blocked';
   }
   confirmStudent(s);
   return true;
@@ -6408,6 +6428,7 @@ function shellAfterRender(view){
   { const b = document.getElementById('stImpLogBtn'); if(b) b.onclick = ()=>openImportBatchesModal('s'); }
   if(view==='dashboard'){ document.querySelectorAll('[data-dprog]').forEach(el=>{ el.onclick = ()=>openProgramModal(+el.dataset.dprog); el.onkeydown = e=>{ if(e.key==='Enter') el.click(); }; }); }
   try{ bindNextDay(); }catch(e){}
+  document.querySelectorAll('[data-captrack]').forEach(el=>{ el.onclick = ()=>{ cFilters.track = cFilters.track===el.dataset.captrack ? '' : el.dataset.captrack; render('coordination'); }; });
   if(view==='dashboard') bindTomorrow();
   if(view==='dashboard'){ const b=document.getElementById('dashAssign'); if(b) b.onclick = ()=>openTeacherBoardModal(); const ar=document.getElementById('dashAgeRep'); if(ar) ar.onclick = ()=>openReportModal(AGE_REP_NAME); }
   if(view==='students'){
@@ -8947,20 +8968,20 @@ function openReserveAdviceModal(week){
 }
 
 /* ---- (5) ترحيل مخطّط: لا ترحيل قبل ربط المعلمين، ولا يغادر الطالب التنسيق إلا لحلقة فعلية ---- */
-function migPlan(week, ex){
+function migPlan(week, ex, day){
   ex = ex || new Set();
   const pri = s=> s.status==='reserve-c' ? 1 : 0;
-  const cand = students.filter(s=>s.week===week && !ex.has(s.id) && ['confirmed','awaiting-distribution','reserve-c'].includes(s.status) && !(circleOf(s.id) && circleOf(s.id).id!==0))
+  const cand = students.filter(s=>s.week===week && (!day || parseDays(s.day).includes(day)) && !ex.has(s.id) && ['confirmed','awaiting-distribution','reserve-c'].includes(s.status) && !(circleOf(s.id) && circleOf(s.id).id!==0))
     .sort((a,b)=>pri(a)-pri(b));
   const load = new Map(circles.map(c=>[c.id, circleLoad(c, week)]));
   const rl = new Map(); const rLeft = (c,t)=>{ const k = c.id+'|'+t; if(!rl.has(k)) rl.set(k, resLeft(c,t,week)); return rl.get(k); };
   const plan = cand.map(s=>{
     const sd = parseDays(s.day);
-    const reg = circles.filter(c=>c.id!==0 && !isResCircle(c) && !c.conflict && hasTeacher(c) && c.track===s.track && load.get(c.id)<circleCapacity(c));
+    const reg = circles.filter(c=>c.id!==0 && !isResCircle(c) && !c.conflict && hasTeacher(c) && c.track===s.track && load.get(c.id)<circleCapacity(c) && (!day || circleDays(c).includes(day)));
     const dm = reg.find(c=>sd.length && circleDays(c).some(d=>sd.includes(d)));
     let c = (s.dayPinned && sd.length) ? dm : (dm || reg[0]);
     if(c){ load.set(c.id, load.get(c.id)+1); return {s, c, type:'teacher'}; }
-    const rs = circles.filter(x=>isResCircle(x) && !x.conflict && rLeft(x, s.track)>0);
+    const rs = circles.filter(x=>isResCircle(x) && !x.conflict && rLeft(x, s.track)>0 && (!day || circleDays(x).includes(day)));
     const rc = rs.find(x=>sd.length && circleDays(x).some(d=>sd.includes(d))) || rs[0];
     if(rc){ rl.set(rc.id+'|'+s.track, rLeft(rc, s.track)-1); return {s, c:rc, type:'reserve'}; }
     const any = circles.filter(x=>x.id!==0 && !isResCircle(x) && x.track===s.track);
@@ -8969,8 +8990,19 @@ function migPlan(week, ex){
   });
   return plan;
 }
-function openMigratePlan(week, view, ex){
+function openMigratePlan(week, view, ex, day){
   week = week || distWeek;
+  day = day || (view==='coordination' ? coordDay : (cFilters.day||''));
+  if(!day){
+    const days = narrDays();
+    openModal('ترحيل الطلاب — اختر الأسبوع واليوم', `<p style="margin-top:0">يُرحَّل الطلاب لكل أسبوع ويوم على حدة حتى لا تختلط الأيام: طلاب يوم الخميس إلى حلقات الخميس فقط، وهكذا.</p>
+      <div class="field-row"><div class="field"><label>الأسبوع</label><select id="mgW">${weekOptions.map(w=>`<option ${w===week?'selected':''}>${H(w)}</option>`).join('')}</select></div>
+      <div class="field"><label>اليوم</label><select id="mgD">${days.map(d=>`<option>${H(d)}</option>`).join('')}</select></div></div>`,
+      `<button class="pill-btn ghost" type="button" id="mgNo">إلغاء</button><button class="pill-btn gold" type="button" id="mgGo">متابعة</button>`);
+    document.getElementById('mgNo').onclick = closeModal;
+    document.getElementById('mgGo').onclick = ()=>{ const w = document.getElementById('mgW').value, d = document.getElementById('mgD').value; closeModal(); setTimeout(()=>openMigratePlan(w, view, ex, d), 60); };
+    return;
+  }
   const real = circles.filter(c=>c.id!==0 && !isResCircle(c));
   if(!real.some(hasTeacher)){
     openModal('لا يمكن ترحيل الطلاب بعد', `<div style="line-height:2">لا يتم ترحيل الطلاب من «التنسيق المباشر» قبل <b>ربط الحلقات بالمعلمين</b>.<br>${real.length?`لديك ${real.length} حلقة كلها بلا معلم.`:'لا توجد حلقات مفتوحة بعد.'} اربط المعلمين أولاً، ثم أعد الترحيل — وسيُرحَّل كل طالب إلى حلقة مساره.</div>`,
@@ -8979,8 +9011,8 @@ function openMigratePlan(week, view, ex){
     const l = document.getElementById('mpLink'); if(l) l.onclick = ()=>{ closeModal(); openMigrateTeachersModal(); };
     return;
   }
-  const plan = migPlan(week, ex);
-  if(!plan.length){ toast(`لا يوجد طلاب مؤكدون بانتظار الترحيل في أسبوع «${week}»`); return; }
+  const plan = migPlan(week, ex, day);
+  if(!plan.length){ toast(`لا يوجد طلاب مؤكدون بانتظار الترحيل في الأسبوع «${week}» يوم ${day}`); return; }
   const T = plan.filter(p=>p.type==='teacher'), R = plan.filter(p=>p.type==='reserve'), S = plan.filter(p=>p.type==='stay');
   const tracks = [...new Set(plan.map(p=>p.s.track))];
   const freeAll = real.filter(c=>hasTeacher(c) && !c.conflict).reduce((a,c)=>a+Math.max(0, circleCapacity(c)-circleLoad(c,week)),0);
@@ -8991,7 +9023,7 @@ function openMigratePlan(week, view, ex){
     const go = R.filter(p=>p.c===c); const by = {}; go.forEach(p=>by[p.s.track]=(by[p.s.track]||0)+1);
     msgs.push(`<div class="mp-m res">🟠 ${H(circleShort(c))} بها <b>${cur.length}</b> طالب${curTr.length>1?` من مسارات مختلفة (${curTr.map(H).join('، ')})`:curTr.length?` (${H(curTr[0])})`:''} — سيُرحَّل إليها <b>${go.length}</b> طالب: ${Object.entries(by).map(([t,n])=>`${H(t)} ×${n}`).join('، ')}.</div>`); });
   if(S.length) msgs.push(`<div class="mp-m stay">⏸ <b>${S.length}</b> طالب لن يُرحَّلوا ويبقون في «التنسيق المباشر» حتى توجد لهم حلقة — افتح حلقة لمسارهم أو حلقة احتياط، أو عدّل مسارهم.</div>`);
-  openModal(`ترحيل الطلاب — الأسبوع ${H(week)}`, `
+  openModal(`ترحيل الطلاب — الأسبوع ${H(week)} · ${H(day)}`, `
     <div class="mp-chips"><span class="ok">إلى حلقات بمعلمين <b>${T.length}</b></span><span class="res">إلى حلقات الاحتياط <b>${R.length}</b></span><span class="stay">يبقون في التنسيق <b>${S.length}</b></span></div>
     ${msgs.join('')}
     <div style="max-height:34vh;overflow:auto;margin-top:8px"><table class="dq-table"><thead><tr><th>المسار</th><th>المرشحون</th><th>حلقات بمعلم</th><th>احتياط</th><th>يبقون</th><th>السبب</th></tr></thead><tbody>
@@ -9202,6 +9234,8 @@ const isRealCircle = c=> c && c.id!==0 && c.kind!=='reserve';
 function trackPlanOf(t){ const p = currentProgram(); return p && Array.isArray(p.trackPlan) ? p.trackPlan.find(x=>x.track===t) : null; }
 function trackCapacity(t, week, day){
   const cs = circles.filter(c=>isRealCircle(c) && c.track===t && (!day || circleDays(c).includes(day)));
+  if(day){ const dc = dayCapOf(t, day); const taken0 = students.filter(s=>s.track===t && (!week || s.week===week) && parseDays(s.day).includes(day) && TAKEN_ST.includes(s.status)).length;
+    return {t, circles:cs.length, teachersN:dc.circles, cap:dc.cap, taken:taken0, left:Math.max(0, dc.cap-taken0), over:Math.max(0, taken0-dc.cap), src:dc.fromPlan?'plan':'circles'}; }
   const withT = cs.filter(hasTeacher);
   const pt = Math.max(1, trackCap(t)), plan = trackPlanOf(t);
   let teachersN = withT.length, cap = withT.reduce((a,c)=>a+circleCapacity(c),0), src = 'circles';
@@ -9210,11 +9244,13 @@ function trackCapacity(t, week, day){
   return {t, circles:cs.length, teachersN, cap, taken, left:Math.max(0, cap-taken), over:Math.max(0, taken-cap), src, plan};
 }
 function coordCapacityStrip(week, day){
+  if(!day) return `<div class="cap-strip"><span class="cap-t">الاستيعاب — الأسبوع ${H(week)}</span><span class="muted" style="align-self:center;font-size:12.5px">اختر يوماً من شريط الأيام أعلاه لعرض استيعاب كل مسار في ذلك اليوم — الاستيعاب والتأكيد يُحسبان لكل يوم على حدة.</span></div>`;
   const R = trackDefs.map(t=>trackCapacity(t.name, week, day)).filter(r=>r.cap || r.taken || r.circles);
   if(!R.length) return '';
   return `<div class="cap-strip"><span class="cap-t">الاستيعاب — الأسبوع ${H(week)}${day?` · ${H(day)}`:''}</span>
-    ${R.map(r=>`<div class="cap-c ${r.left?'':'zero'}" title="${r.src==='plan'?'محسوب من خطة البرنامج (لم تُفتح حلقات بعد)':'من الحلقات المرتبطة بمعلمين'}"><b>${H(r.t)}</b>
-      <span>${r.teachersN} معلم · استيعاب ${r.cap}</span><span>مؤكد ${r.taken}</span><em>${r.left?`متبقٍ ${r.left}`:(r.over?`تجاوز ${r.over}`:'اكتمل — 0')}</em></div>`).join('')}</div>`;
+    ${R.map(r=>{ const rq = day ? resPerDay(r.t) : resPerDay(r.t)*Math.max(1,narrDays().length), ru = students.filter(s=>s.track===r.t && s.week===week && (!day || parseDays(s.day).includes(day)) && s.status==='reserve-c').length;
+      return `<div class="cap-c ${r.left?'':'zero'} ${cFilters.track===r.t?'on':''}" data-captrack="${H(r.t)}" role="button" tabindex="0" title="اضغط لعرض طلاب هذا المسار فقط — ${r.src==='plan'?'محسوب من خطة البرنامج (لم تُربط حلقات بمعلمين بعد)':'من الحلقات المرتبطة بمعلمين'}"><b>${H(r.t)}</b>
+      <span>${r.teachersN} معلم · استيعاب ${r.cap}</span><span>مؤكد ${r.taken}${rq?` · احتياط ${ru}/${rq}`:''}</span><em>${r.left?`متبقٍ ${r.left}`:(r.over?`تجاوز ${r.over}`:(rq>ru?`اكتمل — احتياط متاح ${rq-ru}`:'اكتمل — 0'))}</em></div>`; }).join('')}</div>`;
 }
 function distCapacityBox(week){
   const real = circles.filter(isRealCircle), resC = circles.filter(c=>c.id!==0 && c.kind==='reserve'), pool = circles.find(c=>c.id===0);
@@ -9610,40 +9646,31 @@ function bind(view){
         const DONE = ['confirmed','distributed','awaiting-distribution'];
         const picked = students.filter(s=>coordSelected.has(s.id));
         const wrongWeek = picked.filter(s=>s.week!==workWeek).length;
-        const sel = picked.filter(s=>s.week===workWeek && !DONE.includes(s.status));
-        const groups = {}; sel.forEach(s=>{ (groups[s.track+'|'+s.week] = groups[s.track+'|'+s.week] || []).push(s); });
-        const plan = []; const lines = []; let overTotal = 0;
+        const noDay = picked.filter(s=>s.week===workWeek && !parseDays(s.day).length && !DONE.includes(s.status));
+        const sel = picked.filter(s=>s.week===workWeek && !DONE.includes(s.status) && parseDays(s.day).length);
+        const groups = {}; sel.forEach(s=>{ const k = s.track+'|'+s.week+'|'+parseDays(s.day)[0]; (groups[k] = groups[k] || []).push(s); });
+        const plan = [], rows = [];
         Object.keys(groups).forEach(k=>{
           const list = groups[k]; const info = confirmCapacityInfo(list[0]);
-          const free = Math.max(0, info.cap - info.already);
-          list.forEach((s,i)=>plan.push({s, over: i>=free}));
-          const over = Math.max(0, list.length - free);
-          if(over){ overTotal += over; lines.push(`<div style="padding:8px 0;border-bottom:1px dashed var(--line)">${overflowText(info, list[0].track, list[0].week, ` — المطلوب تأكيدهم الآن: <b>${list.length}</b> ← الزيادة: <b style="color:var(--rose)">${over}</b>`)}</div>`); }
+          const free = Math.max(0, info.cap - info.already); let rf = info.resFree;
+          let c=0, r=0, x=0;
+          list.forEach((s,i)=>{ if(i<free){ plan.push({s, act:'conf'}); c++; } else if(rf>0){ plan.push({s, act:'res'}); rf--; r++; } else { plan.push({s, act:'no'}); x++; } });
+          rows.push(`<tr><td><b>${H(list[0].track)}</b></td><td>${H(info.day)}</td><td>${info.cap}</td><td>${info.already}</td><td style="color:#1E6B3A;font-weight:800">${c}</td><td style="color:#8A4B00;font-weight:800">${r}</td><td style="color:#A33;font-weight:800">${x}</td></tr>`);
         });
-        const run = allowOver=>{
-          let ok=0, toReserve=0, skipped=0;
-          plan.forEach(p=>{
-            if(p.over && !allowOver){ skipped++; return; }
-            confirmStudent(p.s, true); ok++;
-            if(p.over){ moveToReserveCircle(p.s); toReserve++; logActivity('confirm', p.s, 'تأكيد جماعي مع تجاوز الطاقة — وُضع في حلقة الاحتياط بإذن الإدارة'); }
-          });
-          coordSelected.clear(); closeModal(); render('coordination');
-          let msg = `تم تأكيد ${ok} طالب`;
-          if(toReserve) msg += ` — ${toReserve} منهم وُضعوا في حلقة الاحتياط بإذنك`;
-          if(skipped) msg += ` — لم يُؤكَّد ${skipped} (تجاوز السعة)`;
-          if(wrongWeek) msg += ` — تم تجاهل ${wrongWeek} من أسبوع آخر`;
-          toast(msg);
-        };
-        if(!plan.length){ toast(wrongWeek?'الطلاب المحددون مسجلون في أسبوع آخر — عدّل أسبوعهم أولاً':'لا يوجد طلاب بحاجة للتأكيد ضمن التحديد'); return; }
-        if(!overTotal){ run(true); return; }
-        if(strictLimits){ openModal('اكتمل العدد المحدد', plan.length-overTotal>0 ? `<p>سيُؤكَّد <b>${plan.length-overTotal}</b> فقط ضمن العدد المتاح، ويُترك <b>${overTotal}</b> لأن العدد المحدد اكتمل.</p>`+[...new Set(plan.filter(p=>p.over).map(p=>p.s.track+'|'+p.s.week))].map(k=>{ const [tr,wk]=k.split('|'); return limitText(confirmCapacityInfo(plan.find(p=>p.s.track===tr).s),tr,wk); }).join('<hr>') : [...new Set(plan.map(p=>p.s.track+'|'+p.s.week))].map(k=>{ const [tr,wk]=k.split('|'); return limitText(confirmCapacityInfo(plan.find(p=>p.s.track===tr).s),tr,wk); }).join('<hr>'),
-          `<button class="pill-btn ghost" id="bcNo" type="button">إغلاق</button>${plan.length-overTotal>0?'<button class="pill-btn gold" id="bcWithin" type="button">أكّد ضمن العدد المتاح</button>':''}`);
-          document.getElementById('bcNo').onclick = closeModal; const bw=document.getElementById('bcWithin'); if(bw) bw.onclick = ()=>run(false); return; }
-        openModal('تحذير: تجاوز الطاقة الاستيعابية', lines.join(''),
-          `<button class="pill-btn ghost" id="bcNo" type="button">إلغاء</button><button class="pill-btn ghost" id="bcWithin" type="button">أكّد ضمن السعة فقط</button><button class="pill-btn gold" id="bcAll" type="button">أسمح بالزيادة — للاحتياط</button>`);
+        if(!plan.length){ toast(noDay.length?'حدّد يوم السرد للطلاب المحددين أولاً':(wrongWeek?'الطلاب المحددون مسجلون في أسبوع آخر — عدّل أسبوعهم أولاً':'لا يوجد طلاب بحاجة للتأكيد ضمن التحديد')); return; }
+        const nC = plan.filter(p=>p.act==='conf').length, nR = plan.filter(p=>p.act==='res').length, nX = plan.filter(p=>p.act==='no').length;
+        openModal(`التأكيد الجماعي — الأسبوع ${H(workWeek)}`, `
+          <p style="margin-top:0">الاستيعاب يُحسب لكل مسار في كل يوم. هذا ما سيحدث:</p>
+          <div style="overflow:auto"><table><tr><th>المسار</th><th>اليوم</th><th>الاستيعاب</th><th>المؤكدون حالياً</th><th>سيُؤكَّد</th><th>احتياط</th><th>لن يُؤكَّد</th></tr>${rows.join('')}</table></div>
+          ${nX?`<p style="color:#A33">${nX} طالب لن يُؤكَّدوا لاكتمال الاستيعاب والاحتياط — افتح حلقات إضافية لذلك اليوم أو زد «احتياط في اليوم» للمسار.</p>`:''}
+          ${noDay.length?`<p class="muted">${noDay.length} طالب بلا يوم سرد — تُركوا حتى تحديد اليوم.</p>`:''}${wrongWeek?`<p class="muted">تم تجاهل ${wrongWeek} من أسبوع آخر.</p>`:''}`,
+          `<button class="pill-btn ghost" id="bcNo" type="button">إلغاء</button>${nC+nR?`<button class="pill-btn gold" id="bcGo" type="button">تنفيذ (${nC} تأكيد${nR?` + ${nR} احتياط`:''})</button>`:''}`, 820);
         document.getElementById('bcNo').onclick = closeModal;
-        document.getElementById('bcWithin').onclick = ()=>run(false);
-        document.getElementById('bcAll').onclick = ()=>run(true);
+        const g = document.getElementById('bcGo'); if(g) g.onclick = ()=>{
+          plan.forEach(p=>{ if(p.act==='conf') confirmStudent(p.s, true); else if(p.act==='res'){ p.s.status = 'reserve-c'; logActivity('confirm', p.s, 'تأكيد جماعي — اكتمل الاستيعاب فحُوّل احتياطاً'); } });
+          coordSelected.clear(); closeModal(); render('coordination');
+          toast(`تم تأكيد ${nC}${nR?` و${nR} احتياطاً`:''}${nX?` — لم يُؤكَّد ${nX} لاكتمال الاستيعاب`:''}`);
+        };
       }
     });
 
