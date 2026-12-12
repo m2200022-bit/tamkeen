@@ -429,6 +429,14 @@
   .mp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .mp-row .qbtn{font-size:12.5px;min-height:34px}
   .mp-stu{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
   .mp-bar{height:6px;background:var(--sub);border-radius:3px;overflow:hidden} .mp-bar i{display:block;height:6px;border-radius:3px}
+  .wf-card .wf-steps{gap:8px}
+  .wf-card .wf-step{min-height:0;flex-direction:row;align-items:center;gap:10px;padding:8px 10px}
+  .wf-card .wf-t{font-size:12.5px} .wf-card .wf-t span{font-size:11.5px}
+  .att-row{display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:13.5px;line-height:1.6;margin-bottom:6px}
+  .att-row.att-warn{background:var(--warn-bg);border-color:var(--warn-bd)} .att-dot{width:8px;height:8px;border-radius:50%;flex:none}
+  tr.res-grp>td{background:var(--primary-tint);padding:8px 14px;border-top:2px solid var(--border)}
+  .set-grp{font-size:11.5px;font-weight:700;color:var(--muted);padding:12px 12px 4px;letter-spacing:.2px}
+  .set-grp:first-child{padding-top:0}
   .pill-btn.on-f{background:var(--primary);color:#fff;border-color:var(--primary)}
   .dist-modes{display:inline-flex;background:var(--sub);border-radius:10px;padding:3px;gap:3px}
   .dist-modes button{border:0;background:transparent;border-radius:8px;min-height:34px;padding:0 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--text-2);cursor:pointer}
@@ -802,7 +810,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.22</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.23</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1219,10 +1227,6 @@ function renderDashboard(){
   return `
   ${tomorrowCard()}
   ${workflowCard()}
-  ${noTeacher?`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);border:1px solid var(--warn-bd);border-radius:10px;padding:12px 16px;margin-bottom:16px">
-    <span style="width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none"></span>
-    <div style="flex:1;min-width:180px"><b style="font-weight:600">${noTeacher} حلقة بلا معلم</b><div class="muted">أسند المعلمين للحلقات قبل بدء السرد</div></div>
-    <button type="button" class="pill-btn" id="dashAssign">إسناد المعلمين</button></div>`:''}
   <div class="grid grid-4" style="margin:0 0 16px">
     ${kpi('◇','إجمالي الطلاب', total, addedToday?('+'+addedToday+' اليوم'):(selfNew?selfNew+' تسجيل ذاتي جديد':''), true, 'ic-students', 'students')}
     ${kpi('✓','المؤكدون', confirmed, total?('نسبة '+Math.round(confirmed/total*100)+'%'):'', true, 'ic-confirmed', 'students?flag=conf')}
@@ -1231,7 +1235,7 @@ function renderDashboard(){
   </div>
   <div class="grid grid-eq">
     <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-      ${taskCenterCard()}
+      ${taskCenterCard(noTeacher)}
       <div class="card"><h3>نسب الإنجاز</h3>
         ${bar('امتلاء الحلقات', fillP, `${seated} من ${seats} مقعد`, 'distribution?cst=partial')}
         ${bar(`إنجاز الأسبوع ${wk}`, weekP, `${wkDone} من ${wkAll.length} طالب`, 'students?f=done&week='+encodeURIComponent(wk))}
@@ -1319,15 +1323,14 @@ function workflowCard(){
   const dot = {danger:'var(--err)', warn:'var(--gold)', info:'var(--info)'};
   const bg = {danger:'var(--err-bg)', warn:'var(--warn-bg)', info:'var(--info-bg)'}, bd = {danger:'var(--err-bd)', warn:'var(--warn-bd)', info:'var(--info-bd)'};
   return `
-  <div class="card" style="margin-bottom:16px">
-    <h3>مسار العمل <span class="muted" style="font-weight:400">اتبع الخطوات بالترتيب</span></h3>
+  <div class="card wf-card" style="margin-bottom:16px;padding:12px 14px">
     <div class="wf-steps">${steps.map(s=>`
       <button type="button" class="wf-step ${s.state}" data-task-view="${s.view}" style="text-align:right;font:inherit;color:inherit">
         <div class="wf-n">${s.state==='done'?ICON('check'):s.n}</div>
         <div class="wf-t"><b>${s.label}</b><span>${s.info}</span></div>
       </button>`).join('')}</div>
   </div>
-  ${alerts.length?`<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">${alerts.map(a=>`
+  ${''&&alerts.length?`<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">${alerts.map(a=>`
     <div style="display:flex;gap:12px;align-items:center;background:${bg[a.level]};border:1px solid ${bd[a.level]};border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.7;color:var(--text)">
       <span style="width:8px;height:8px;border-radius:50%;background:${dot[a.level]};flex:none"></span>
       <span style="flex:1">${a.text}</span>
@@ -1359,11 +1362,16 @@ function taskCenterItems(){
     {label:'تسجيلات ذاتية جديدة (عبر الرابط)', count:students.filter(s=>s.selfReg && s.status==='new').length, view:'coordination', go:'students?flag=selfnew', ico:'🔗', cls:'ic-coordination'},
   ];
 }
-function taskCenterCard(){
+function taskCenterCard(noTeacher){
   const items = taskCenterItems().filter(i=>i.count>0);
-  return `<div class="card hoverable" style="margin-bottom:16px">
-    <h3>مركز المهام <span class="muted" style="font-weight:500">${items.length? items.length+' عنصر يتطلب إجراءك' : 'لا توجد مهام معلّقة'}</span></h3>
-    ${items.length? `<div style="display:flex;flex-direction:column;gap:8px">
+  const alerts = workflowAlerts().filter(a=>!(a.view==='teachers' && /بلا معلم/.test(a.text)));
+  const dot = {danger:'var(--err)', warn:'var(--gold)', info:'var(--info)'};
+  const n = items.length + alerts.length + (noTeacher?1:0);
+  return `<div class="card" style="margin-bottom:16px">
+    <h3>يحتاج انتباهك اليوم <span class="muted" style="font-weight:500">${n? n+' عنصر' : 'لا توجد مهام معلّقة'}</span></h3>
+    ${noTeacher?`<div class="att-row att-warn"><span class="att-dot" style="background:var(--gold)"></span><span style="flex:1"><b>${noTeacher} حلقة بلا معلم</b> — أسند المعلمين قبل بدء السرد</span><button type="button" class="pill-btn gold" id="dashAssign" style="min-height:34px">إسناد المعلمين</button></div>`:''}
+    ${alerts.map(a=>`<div class="att-row"><span class="att-dot" style="background:${dot[a.level]}"></span><span style="flex:1">${a.text}</span><button type="button" class="qbtn" data-task-view="${a.view}">فتح</button></div>`).join('')}
+    ${items.length? `<div style="display:flex;flex-direction:column;gap:8px;margin-top:${alerts.length||noTeacher?'10px':'0'}">
       ${items.map(i=>`
       <div class="task-item" ${i.go?`data-go="${H(i.go)}" data-go-label="${H(i.label)}"`:`data-task-view="${i.view}"`} role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:.15s;min-height:56px">
         <div class="icon-box ${i.cls}">${i.ico}</div>
@@ -1371,7 +1379,7 @@ function taskCenterCard(){
         <div class="tnum" style="font-weight:600;font-size:18px;color:var(--text)">${i.count}</div>
         <span class="muted">${ICON('arrow')}</span>
       </div>`).join('')}
-    </div>` : `<div class="empty" style="padding:20px">كل شيء على ما يرام — لا توجد إجراءات معلّقة حالياً ✓</div>`}
+    </div>` : (alerts.length||noTeacher ? '' : `<div class="empty" style="padding:20px">كل شيء على ما يرام — لا توجد إجراءات معلّقة حالياً ✓</div>`)}
   </div>`;
 }
 /* ---- شريط مراحل حالة الطالب ---- */
@@ -2382,17 +2390,21 @@ function renderStudents(){
   return `
   <div class="toolbar">
     <input class="search" id="searchBox" placeholder="ابحث بالاسم أو الجوال..." value="${sFilters.q}">
-    <button class="pill-btn ghost" id="impBtn">⇧ استيراد Excel</button>
-    <button class="pill-btn ghost" id="gformBtn" type="button" title="سحب التسجيلات الجديدة من شيت ردود نماذج Google">${ICON('download')} سحب من نماذج Google <span data-gfcount>${gformNew?`(${gformNew} جديد)`:''}</span></button>
+    <span style="margin-inline-start:auto"></span>
     ${(n=>`<button class="pill-btn ${n?'':'ghost'}" id="dqBtn" type="button" style="${n?'background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)':''}">${ICON('alert')} مراجعة البيانات${n?` (${n})`:''}</button>`)(dataIssues().filter(i=>i.r.some(k=>k!=='noage')).length)}
-    <button class="pill-btn gold" id="addStudentBtn">+ إضافة طالب</button>
     <button class="pill-btn ghost" id="trackTransferBtn" title="ترحيل الطلاب من قوائم المؤكدين والاحتياط إلى أي حلقة شاغرة ضمن نفس المستوى">➜ ترحيل حسب المسار</button>
+    <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="stimp">⇧ استيراد${gformNew?` <span class="pill st-new" data-gfcount>${gformNew}</span>`:''}</button>
+      <div class="ov-menu" id="ovmenu-stimp">
+        <button type="button" id="impBtn">⇧ استيراد من ملف Excel أو CSV</button>
+        <button type="button" id="gformBtn" title="سحب التسجيلات الجديدة من شيت ردود نماذج Google">⬇ سحب من نماذج Google ${gformNew?`(${gformNew} جديد)`:''}</button>
+        <button type="button" id="stImpLogBtn">🗂 سجل الاستيراد — حذف ما تم استيراده</button>
+      </div></div>
+    <button class="pill-btn gold" id="addStudentBtn">+ إضافة طالب</button>
     <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="stmore">⋮ المزيد</button>
       <div class="ov-menu" id="ovmenu-stmore">
         <button type="button" id="stRegLinkBtn">🔗 رابط التسجيل الذاتي للطلاب</button>
         <button type="button" id="stWaBtn">📲 واتساب للطلاب المحددين</button>
         <div class="ov-sep"></div>
-        <button type="button" id="stImpLogBtn">🗂 سجل الاستيراد — حذف ما تم استيراده</button>
         <button type="button" class="danger" id="delAllStudentsBtn">🗑 حذف جميع الطلاب</button>
       </div></div>
   </div>
@@ -3607,8 +3619,7 @@ function renderTeacherDirectory(kind){
   <div class="card" style="margin-bottom:16px; background:var(--teal-tint); border:none">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
       <div class="muted">حلقات مفتوحة بلا معلم: <b>${openCircles}</b> · معلمون متاحون غير مرتبطين: <b>${availableTeachers}</b> · معلمون لم تُحدَّد لهم أيام أو أسابيع أو حلقات: <b>${nUnset}</b></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill-btn gold" id="swapTeachersBtn">⇄ نقل / تبديل المعلمين بين الحلقات</button>
-      <button class="pill-btn ghost" id="migrateTeachersBtn">👥 ترحيل المعلمين للحلقات المفتوحة</button></div>
+
     </div>
   </div>`}
   <div class="toolbar">
@@ -3618,11 +3629,18 @@ function renderTeacherDirectory(kind){
     <select class="sel" id="tWeek"><option value="">كل الأسابيع</option>${weekOptions.map(w=>`<option ${tFilters.week===w?'selected':''}>${w}</option>`).join('')}</select>
     <select class="sel" id="tUnset"><option value="">كل المعلمين</option><option value="any" ${tFilters.unset==='any'?'selected':''}>⚠ ناقص التحديد (${nUnset})</option><option value="days" ${tFilters.unset==='days'?'selected':''}>بلا أيام محددة</option><option value="weeks" ${tFilters.unset==='weeks'?'selected':''}>بلا أسابيع محددة</option><option value="circles" ${tFilters.unset==='circles'?'selected':''}>بلا حلقات</option></select>
     <select class="sel" id="tLink"><option value="">الكل (مرتبط وغير مرتبط)</option><option value="linked" ${tFilters.link==='linked'?'selected':''}>مرتبطون بحلقات</option><option value="free" ${tFilters.link==='free'?'selected':''}>معلمون بلا حلقة</option></select>`}
-    ${isStaff?'':`<button class="pill-btn gold" id="tDirectBtn">⇄ ترحيل مباشر (أسبوع · يوم · حلقة)</button>`}
-    <button class="pill-btn ghost" id="tImportBtn">⇧ استيراد Excel</button><button class="pill-btn ghost" id="tImpLogBtn" title="حذف ما تم استيراده">🗂 سجل الاستيراد</button>
-    <button class="pill-btn ghost" id="tPastBtn" type="button">🔎 المعلمون السابقون</button>
-    <button class="pill-btn ghost" id="tLinkAll" type="button">🔗 ربط جميع المعلمين</button>
-    ${(n=>n?`<button class="pill-btn ghost" id="tNoCircle" type="button" style="color:var(--warn);border-color:var(--warn-bd)">⚠ ${n} معلم بلا حلقة</button>`:'')(teachersWithoutCircle().length)}
+  </div>
+  <div class="toolbar">
+    ${isStaff?'':(n=>n?`<button class="pill-btn ghost" id="tNoCircle" type="button" style="color:var(--warn);border-color:var(--warn-bd)">⚠ ${n} معلم بلا حلقة</button>`:'')(teachersWithoutCircle().length)}
+    <span style="margin-inline-start:auto"></span>
+    ${isStaff?'':`<button class="pill-btn ghost" id="tLinkAll" type="button">🔗 ربط جميع المعلمين</button><button class="pill-btn ghost" id="swapTeachersBtn">⇄ نقل / تبديل</button>`}
+    <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="tmore">⋮ أدوات</button>
+      <div class="ov-menu" id="ovmenu-tmore">
+        <button type="button" id="tImportBtn">⇧ استيراد من Excel</button>
+        <button type="button" id="tImpLogBtn">🗂 سجل الاستيراد — حذف ما تم استيراده</button>
+        <button type="button" id="tPastBtn">🔎 المعلمون السابقون</button>
+        ${isStaff?'':`<div class="ov-sep"></div><button type="button" id="tDirectBtn">⇄ ترحيل مباشر (أسبوع · يوم · حلقة)</button><button type="button" id="migrateTeachersBtn">👥 ترحيل المعلمين للحلقات المفتوحة</button>`}
+      </div></div>
     <button class="pill-btn gold" id="tAddBtn">+ إضافة ${isStaff?'إداري/منسوب':'معلم'}</button>
   </div>
   ${isStaff ? '' : `<div class="bulk-bar ${tSelected.size?'show':''}">
@@ -4118,11 +4136,11 @@ function renderCoordination(){
       <h4 style="margin:14px 0 4px">حصص الاحتياط والمتبقي</h4>${reserveAvailHtml(workWeek)}
     </div>` : '';
 
+  const tabCounts = Object.entries(COORD_TABS).map(([k,v])=>[k, v, k==='noCircle' ? weekStudents.filter(isNoCircleStudent).length : k==='stage2' ? weekStudents.filter(isStage2).length : weekStudents.filter(s=>v.statuses.includes(s.status)).length]);
+  const tabShow = tabCounts.filter(([k,,n],i)=>i===0 || n>0 || coordTab===k || coordAllTabs), tabHid = tabCounts.length - tabShow.length;
   const tabBar = `<div class="toolbar">
-    ${Object.entries(COORD_TABS).map(([k,v])=>{
-      const count = k==='noCircle' ? weekStudents.filter(isNoCircleStudent).length : k==='stage2' ? weekStudents.filter(isStage2).length : weekStudents.filter(s=>v.statuses.includes(s.status)).length;
-      return `<div class="filter-chip ${coordTab===k?'active':''}" data-ctab="${k}">${v.label} <span class="muted">(${count})</span></div>`;
-    }).join('')}
+    ${tabShow.map(([k,v,count])=>`<div class="filter-chip ${coordTab===k?'active':''}" data-ctab="${k}">${v.label} <span class="muted">(${count})</span></div>`).join('')}
+    ${tabHid?`<button type="button" class="qbtn" id="coordAllTabs" title="تبويبات ليس فيها طلاب حالياً">+ ${tabHid} تبويبات فارغة</button>`:(coordAllTabs?`<button type="button" class="qbtn" id="coordAllTabs">إخفاء الفارغة</button>`:'')}
   </div>`;
 
   const migrateBtn = (coordTab==='confirmedres' || coordTab==='noCircle') ? `<button class="pill-btn gold" id="coordMigrateBtn">➜ ترحيل الطلاب</button>` : '';
@@ -4557,9 +4575,16 @@ function renderResults(){
   <div class="card" style="padding:0">
     <table>
       <tr><th><input type="checkbox" class="chk" id="resAll"></th><th>اسم الطالب</th><th>الجوال</th><th>الجنسية</th><th>المسار</th><th>الأسبوع / اليوم</th><th>التلعثم</th><th>الأخطاء</th><th>التقدير</th><th>إجراء</th></tr>
-      ${list.map(st=>resultRow(st, categoryOf(st.track)==='قرآن كامل')).join('') || `<tr><td colspan="10"><div class="empty">${q?'لا يوجد طالب جاهز لإدخال النتيجة بهذا الاسم (انظر حالته أعلاه)':'لا يوجد طلاب جاهزون بعد لهذا الأسبوع واليوم (يلزم دخولهم حلقة مربوطة بمعلم)'}</div></td></tr>`}
+      ${resGrouped(list) || `<tr><td colspan="10"><div class="empty">${q?'لا يوجد طالب جاهز لإدخال النتيجة بهذا الاسم (انظر حالته أعلاه)':'لا يوجد طلاب جاهزون بعد لهذا الأسبوع واليوم (يلزم دخولهم حلقة مربوطة بمعلم)'}</div></td></tr>`}
     </table>
   </div>`;
+}
+function resGrouped(list){
+  const by = new Map(); list.forEach(st=>{ const c = circleOf(st.id); const k = c ? c.id : -1; if(!by.has(k)) by.set(k, []); by.get(k).push(st); });
+  const keys = [...by.keys()].sort((a,b)=>{ const ca = circles.find(c=>c.id===a), cb = circles.find(c=>c.id===b); return (ca?circleNo(ca):9999)-(cb?circleNo(cb):9999); });
+  return keys.map(k=>{ const c = circles.find(x=>x.id===k), L = by.get(k); const done = L.filter(x=>x.grade).length;
+    const head = c ? `<b>${H(circleShort(c))}</b> <span class="muted">· ${H(circleDayText(c))} · المعلم: ${hasTeacher(c)?H(c.teacher):'—'}</span>` : '<b>بدون حلقة</b>';
+    return `<tr class="res-grp"><td colspan="10"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center">${head}<span class="pill ${done===L.length?'st-confirmed':'st-new'} tnum">${done}/${L.length} نتيجة</span></div></td></tr>` + L.map(st=>resultRow(st, categoryOf(st.track)==='قرآن كامل')).join(''); }).join('');
 }
 function resultRow(s, isQuranFull){
   const grades = ['ممتاز','جيد جداً','جيد','مقبول','لم يحقق المطلوب'];
@@ -4573,13 +4598,13 @@ function resultRow(s, isQuranFull){
     actionCell = `<button class="qbtn" data-res-final="${s.id}">حفظ النتيجة النهائية</button>
                   <button class="qbtn" data-res-apology="${s.id}" style="margin-top:5px">اعتذر → تحويل لمسار نصف القرآن</button>`;
   } else {
-    actionCell = `<button class="qbtn" data-res-cert="${s.id}">حفظ وترحيل إلى الشهادات</button>`;
+    actionCell = `<button class="qbtn" data-res-cert="${s.id}" title="حفظ النتيجة وترحيل الطالب إلى الشهادات">${ICON('check')} حفظ</button>`;
   }
   return `<tr>
     <td><input type="checkbox" class="chk" data-ressel="${s.id}" ${resultsSelected.has(s.id)?'checked':''}></td>
-    <td style="font-weight:700">${s.name}${isQuranFull?` <span class="muted">(سرد ${s.stage})</span>`:''}${s.notes?`<div class="muted">${s.notes}</div>`:''}</td>
-    <td>${s.phone}</td>
-    <td>${s.nat}</td>
+    <td style="font-weight:700">${s.name}${isQuranFull?` <span class="muted">(سرد ${s.stage||1})</span>`:''}${s.notes?`<div class="muted">${s.notes}</div>`:''}</td>
+    <td class="tnum">${H(s.phone||'—')}</td>
+    <td>${H(s.nat||'—')}</td>
     <td>${s.track}${trackNoteBadge(s)}</td>
     <td>${s.week}<div class="muted">${circleDayText(circleOf(s.id)||{days:''})}</div></td>
     <td><input type="number" class="cellnum" id="stut-${s.id}" value="${dr.stut!==undefined?dr.stut:0}" min="0"></td>
@@ -5835,8 +5860,14 @@ function renderClosingReport(){
   <style>.kpi-grid-cl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px}.kpi-grid-cl .gv-kpi{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--teal-tint)}.kpi-grid-cl .gv-kpi b{display:block;font-size:22px;color:var(--teal)}.kpi-grid-cl .gv-kpi span{font-size:12px;color:var(--ink-soft)}</style>`;
 }
 function reportTabsHtml(){
-  return `<div class="toolbar" style="margin-bottom:14px;gap:8px"><button class="pill-btn ${reportsTab==='reports'?'gold':'ghost'}" data-rtab="reports" type="button">📊 التقارير</button><button class="pill-btn ${reportsTab==='closing'?'gold':'ghost'}" data-rtab="closing" type="button">🏁 التقرير الختامي</button><button class="pill-btn ${reportsTab==='detail'?'gold':'ghost'}" data-rtab="detail" type="button">🧩 التقرير التفصيلي</button><button class="pill-btn ${reportsTab==='programs'?'gold':'ghost'}" data-rtab="programs" type="button">▤ البرامج والمسارات</button><button class="pill-btn ghost" id="repAttSheet" type="button" style="margin-inline-start:auto">🖨 كشف حضور وانصراف</button><button class="pill-btn ghost" id="repForms" type="button">🖨 استمارات المتابعة</button><button class="pill-btn" id="finalRepBtn" type="button">📽 التقرير الختامي (PowerPoint / PDF)</button></div>`;
+  const t = (k,ic,l)=>`<button type="button" role="tab" class="${reportsTab===k?'on':''}" data-rtab="${k}">${ICON(ic)} ${l}</button>`;
+  return `<div class="toolbar" style="margin-bottom:14px;gap:8px"><div class="dist-modes" role="tablist">${t('reports','chart','التقارير')}${t('closing','flag','الختامي')}${t('detail','grid','التفصيلي')}${t('programs','layout','البرامج والمسارات')}</div>
+    <span style="margin-inline-start:auto"></span>
+    <button class="pill-btn gold" id="finalRepBtn" type="button">📽 العرض الختامي (PowerPoint / PDF)</button>
+    <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="repprint">🖨 طباعة</button>
+      <div class="ov-menu" id="ovmenu-repprint"><button type="button" id="repAttSheet">🖨 كشف حضور وانصراف</button><button type="button" id="repForms">🖨 استمارات المتابعة</button></div></div></div>`;
 }
+let coordAllTabs = false;
 function renderReports(){
   const cats = [
     {title:'تقارير تمكين (حسب الملف المرفق — كل الأوراق)', items:[TK_ALL_NAME].concat(Object.keys(TK).filter(k=>k!==TK_ALL_NAME))},
@@ -6220,7 +6251,7 @@ const ICONS = {
   qr:'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>'
 };
 const ICON = n=>`<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.dots}</svg></span>`;
-const EMO = {'🧑‍🏫':'cap','👨‍🏫':'cap','✎':'pencil','✏':'pencil','🗑':'trash','⇩':'download','⬇':'download','⇧':'upload','👁':'eye','🖨':'printer','📄':'file','📑':'file','📋':'clipboard','📅':'calendar','🗓':'calendar','🔀':'swap','⇄':'swap','🔄':'refresh','↻':'refresh','🔁':'repeat','↩':'undo','↶':'undo','⏭':'skip','✓':'check','✔':'check','✅':'check','❌':'x','✕':'x','✖':'x','🚫':'ban','⛔':'ban','⚠':'alert','📲':'msg','☎':'phone','📞':'phone','⭐':'star','☆':'star','✨':'star','👤':'user','👥':'users','🔍':'search','🖼':'image','🔖':'bookmark','⚙':'settings','📌':'pin','💾':'save','⏳':'clock','💰':'wallet','🗂':'folder','📊':'chart','▤':'chart','◆':'chart','🏁':'flag','🧩':'grid','🏅':'award','❖':'award','◎':'target','⭕':'target','▦':'layout','◇':'users','◈':'cap','🌍':'globe','ℹ':'info','➜':'arrow','📷':'camera','🪪':'idcard','⋮':'dots','☰':'menu','🔗':'link','🔒':'lock','🎓':'cap','⎋':'logout','🏫':'grid','🧭':'target','🌐':'globe','🔔':'bell','📖':'mushaf','📚':'mushaf','🕋':'mushaf','📈':'chart','🏆':'award','🎖':'award','🌟':'star','🧾':'file','🔌':'plug','🔴':'alert','🟢':'check','🟠':'alert','🟣':'info','🏛':'flag','🤝':'users','🙏':'star','🎁':'star','🧪':'info','🌓':'pie','🌗':'pie','🛤':'arrow','👨':'user','🧑':'user','🍽':'grid','🔟':'grid','🌙':'star'};
+const EMO = {'🧑‍🏫':'cap','👨‍🏫':'cap','✎':'pencil','✏':'pencil','🗑':'trash','⇩':'download','⬇':'download','⇧':'upload','👁':'eye','🖨':'printer','📄':'file','📑':'file','📋':'clipboard','📅':'calendar','🗓':'calendar','🔀':'swap','⇄':'swap','🔄':'refresh','↻':'refresh','🔁':'repeat','↩':'undo','↶':'undo','⏭':'skip','✓':'check','✔':'check','✅':'check','❌':'x','✕':'x','✖':'x','🚫':'ban','⛔':'ban','⚠':'alert','📲':'msg','☎':'phone','📞':'phone','⭐':'star','☆':'star','✨':'star','👤':'user','👥':'users','🔍':'search','🖼':'image','🔖':'bookmark','⚙':'settings','📌':'pin','💾':'save','⏳':'clock','💰':'wallet','🗂':'folder','📊':'chart','▤':'chart','◆':'chart','🏁':'flag','🧩':'grid','🏅':'award','❖':'award','◎':'target','⭕':'target','▦':'layout','◇':'users','◈':'cap','🌍':'globe','ℹ':'info','➜':'arrow','📷':'camera','🪪':'idcard','⋮':'dots','☰':'menu','🔗':'link','🔒':'lock','🎓':'cap','⎋':'logout','🏫':'grid','🧭':'target','🌐':'globe','🔔':'bell','📖':'mushaf','📚':'mushaf','🕋':'mushaf','📈':'chart','🏆':'award','🎖':'award','🌟':'star','🧾':'file','🔌':'plug','🔴':'alert','🟢':'check','🟠':'alert','🟣':'info','🏛':'flag','🤝':'users','🙏':'star','🎁':'star','🧪':'info','🌓':'pie','🌗':'pie','🛤':'arrow','👨':'user','🧑':'user','🍽':'grid','🔟':'grid','🌙':'star','🎯':'target','📽':'chart','📝':'note','↺':'undo','📍':'pin','⚖':'settings','🔎':'search','💡':'info','⏸':'clock','🚑':'alert','🛟':'users','🏦':'wallet','🧮':'chart','🏷':'bookmark','🛠':'settings','📎':'link','🪙':'wallet','🪄':'sparkle','⏱':'clock','⏰':'clock','📂':'folder','➕':'plus','📉':'chart','📕':'mushaf','🚩':'flag','📸':'camera','🗺':'globe','🧹':'trash','🥇':'award','🥈':'award','🥉':'award','📵':'ban','🚷':'ban'};
 const EMO_BOX = {'!':'alert','◐':'pie','∅':'ban','👥':'users'};
 const EMO_RE = new RegExp('(' + Object.keys(EMO).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|') + ')\\uFE0F?', 'g');
 const ICO_SEL = 'button, .k-ico, .icon-box, .nav-ico, .filter-chip, .rep-ic, h3, .act-btn, .qbtn, .mini-btn, .wf-n';
@@ -6786,22 +6817,30 @@ function shellAfterRender(view){
 }
 /* الإعدادات: قائمة داخلية للأقسام */
 let setSec = '';
+const SET_GROUPS = [
+  ['الحسابات والصلاحيات والنسخ', /حسابات|النسخ|تقنية|البلوك|السعة|الصلاحيات/],
+  ['البرنامج والمسارات', /أيام السرد|مسار|حلقات|الحلقات|الاحتياط|الأسابيع|تصفير|ساعات|المتابعة الذكية/],
+  ['الأجور والحضور', /الأجر|الحضور|الرواتب|التحضير/],
+  ['الهوية والطباعة والتواصل', /الهوية|الشعار|التقرير|الاستمار|الكشوف|الروابط|واتساب/]];
 function buildSettingsLayout(){
-  const c = document.getElementById('content'); const cards = [...c.children].filter(x=>x.classList.contains('card'));
+  const c = document.getElementById('content'); const cards = [...c.children].filter(x=>x.nodeType===1 && (x.classList.contains('card') || x.querySelector('h3')));
   if(!cards.length) return;
   const lay = document.createElement('div'); lay.className = 'set-layout';
   const nav = document.createElement('nav'); nav.className = 'set-nav'; nav.setAttribute('aria-label','أقسام الإعدادات');
   const main = document.createElement('div'); main.className = 'set-main';
-  cards.forEach((card,i)=>{
-    const h = card.querySelector('h3'); const t = h ? h.textContent.replace(/\s+/g,' ').trim() : ('القسم '+(i+1));
-    card.id = card.id || ('setsec-'+i); const short = t.split(/[—\-:(]/)[0].trim().slice(0,38);
-    const btn = document.createElement('button'); btn.type='button'; btn.textContent = short; btn.dataset.sec = card.id;
-    if((setSec||cards[0].id)===card.id) btn.classList.add('on');
-    btn.onclick = ()=>{ setSec = card.id; nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===btn)); card.scrollIntoView({behavior:'smooth', block:'start'}); };
-    nav.appendChild(btn); main.appendChild(card);
-  });
+  const info = cards.map((card,i)=>{ const h = card.querySelector('h3'); const t = h ? h.textContent.replace(/\s+/g,' ').trim() : ('القسم '+(i+1));
+    card.id = card.id || ('setsec-'+i); const g = SET_GROUPS.findIndex(([,re])=>re.test(t)); return {card, t, short:t.split(/[—\-:(]/)[0].trim().slice(0,38), g: g<0 ? SET_GROUPS.length : g}; });
+  const groups = SET_GROUPS.map(x=>x[0]).concat(['أخرى']);
+  let cur = info.find(x=>x.card.id===setSec) || info[0];
+  const show = ()=>{ info.forEach(x=>{ x.card.style.display = x.g===cur.g ? '' : 'none'; }); nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.sec===cur.card.id)); };
+  groups.forEach((gn,gi)=>{ const its = info.filter(x=>x.g===gi); if(!its.length) return;
+    const h = document.createElement('div'); h.className = 'set-grp'; h.textContent = gn; nav.appendChild(h);
+    its.forEach(x=>{ const btn = document.createElement('button'); btn.type='button'; btn.textContent = x.short; btn.dataset.sec = x.card.id;
+      btn.onclick = ()=>{ setSec = x.card.id; cur = x; show(); x.card.scrollIntoView({behavior:'smooth', block:'start'}); };
+      nav.appendChild(btn); }); });
+  info.forEach(x=>main.appendChild(x.card));
   [...c.childNodes].forEach(n=>main.appendChild(n));
-  lay.append(nav, main); c.appendChild(lay);
+  lay.append(nav, main); c.appendChild(lay); show();
 }
 /* قائمة البرامج في بطاقة «البرنامج الحالي» */
 (function(){
@@ -7753,7 +7792,7 @@ function riskOf(s){
   const SC = smartCfg(); if(sc<SC.riskMed) return {sc, why, l:'منخفض', c:''};
   return sc>=SC.riskHigh ? {sc, why, l:'مرتفع', c:'st-apology'} : {sc, why, l:'متوسط', c:'st-new'};
 }
-function riskBadge(s){ const r = riskOf(s); if(!r || !r.c) return ''; return `<span class="pill ${r.c}" title="${H(r.why.join('\n'))}">${ICON('alert')} خطر انسحاب ${r.l}</span>`; }
+function riskBadge(s){ const r = riskOf(s); if(!r || !r.c || r.l!=='مرتفع') return ''; return `<span class="pill ${r.c}" title="${H(r.why.join('\n'))}">${ICON('alert')} خطر انسحاب ${r.l}</span>`; }
 function openRiskModal(){
   const list = students.map(x=>({x, r:riskOf(x)})).filter(o=>o.r && o.r.c).sort((a,b)=>b.r.sc-a.r.sc);
   const resv = t=> students.filter(y=>y.track===t && ['reserve-c','reserve'].includes(y.status) && !y.blocked).length;
@@ -9943,6 +9982,7 @@ function bind(view){
     document.querySelectorAll('[data-coslotd]').forEach(b=>b.onclick=()=>{ coordDay = b.dataset.coslotd; coordSelected.clear(); render('coordination'); });
     document.getElementById('coPullBtn').onclick = openPullStudentsModal;
     document.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{ coordTab = b.dataset.ctab; coordSelected.clear(); render('coordination'); });
+    { const at = document.getElementById('coordAllTabs'); if(at) at.onclick = ()=>{ coordAllTabs = !coordAllTabs; render('coordination'); }; }
     document.getElementById('coordAddBtn').onclick = openAddStudentModal;
     document.getElementById('coordPasteBtn').onclick = openPasteStudentsModal;
     { const pt = document.getElementById('coPickToggle'); if(pt) pt.onclick = ()=>{ pickOpen = !pickOpen; render('coordination'); }; }
