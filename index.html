@@ -720,6 +720,9 @@
   .res-act{min-height:36px;font-size:12.5px;white-space:nowrap} .res-save{background:#12A27A;color:#fff;border-color:#12A27A}
   .qa.xs{background:#FFF8E6;border-color:#F0C98A;color:#8A4B00;font-weight:600}
   .res-info{display:block;width:100%;font-size:11.5px;color:#067647;background:#ECFDF3;border:1px solid #ABEFC6;border-radius:6px;padding:1px 8px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ds-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--border);border-radius:10px;padding:8px 14px;margin:6px 0 10px}
+  .ds-head img{max-height:52px;max-width:140px;object-fit:contain} .ds-head div{text-align:center;flex:1} .ds-head b{display:block;color:var(--primary);font-size:15px} .ds-head span{font-size:12.5px;color:var(--muted)}
+  .ds-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px} .ds-tbl th{background:var(--neu-bg);color:var(--muted);font-weight:600;padding:8px;position:sticky;top:0} .ds-tbl td{padding:7px 8px;border-bottom:1px solid var(--border)}
   .full-banner{background:var(--err-bg);border:1px solid var(--err-bd);border-radius:12px;padding:12px 16px;margin-bottom:12px;color:#7A271A}
   .fb-h{font-weight:700;font-size:14.5px;color:var(--err);margin-bottom:6px} .fb-list{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
   .fb-i{background:#fff;border:1px solid var(--err-bd);border-radius:8px;padding:3px 10px} .fb-note{font-size:12.5px;margin-top:6px}
@@ -886,7 +889,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.28</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.29</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -2250,7 +2253,7 @@ function openBulkTrackTransferModal(studentIds, backView){
   const used = {}; // circleId -> عدد المقاعد المستهلكة مؤقتاً أثناء المعاينة
   const rows = cands.map(s=>{
     const cur = circleOf(s.id);
-    const eligible = circles.filter(c=>c.id!==0 && !c.conflict && sameCategory(c.track, s.track));
+    const sdx = parseDays(s.day); const eligible = circles.filter(c=>c.id!==0 && !c.conflict && sameCategory(c.track, s.track) && (!sdx.length || !circleDays(c).length || circleDays(c).some(d=>sdx.includes(d))));
     const options = eligible.map(c=>{
       const consumed = used[c.id]||0;
       const seats = circleCapacity(c)-circleLoad(c, s.week)-consumed - (cur&&cur.id===c.id?0:0);
@@ -2658,8 +2661,8 @@ function findMatchingCircle(s, week){
   const candidates = circles.filter(x=>x.id!==0 && !x.conflict && x.track===s.track && !isFull(x, w));
   const sd = parseDays(s.day);
   const dayMatch = candidates.find(x=>sd.length && circleDays(x).some(d=>sd.includes(d)));
-  if(s.dayPinned && sd.length) return dayMatch || null; // اليوم المثبّت: لا يُوزّع إلا على حلقة بنفس اليوم
-  return dayMatch || candidates[0] || null;
+  if(sd.length) return dayMatch || candidates.find(x=>!circleDays(x).length) || null; // لا خلط بين الأيام: طالب السبت لا يدخل حلقة الجمعة
+  return candidates[0] || null;
 }
 function migrateConfirmedToCircles(week){
   let moved=0, waiting=0, toReserve=0, reserveMoved=0;
@@ -3069,6 +3072,7 @@ function renderDistribution(){
     <span style="margin-inline-start:auto"></span>
     <button class="pill-btn ghost" id="linkAllBtn" type="button">🔗 ربط جميع المعلمين</button>
     <button class="pill-btn ghost" id="migrateStudentsBtn">➜ ترحيل الطلاب</button>
+    <button class="pill-btn ghost" id="daySheetBtn" type="button" title="مشاهدة أو طباعة كشف اليوم والأسبوع">🖨 كشف اليوم</button>
     <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="distmore">⋮ أدوات</button>
       <div class="ov-menu" id="ovmenu-distmore">
         <button type="button" id="reqStuBtn">🎯 طلب طلاب للحلقات الفارغة</button>
@@ -3078,6 +3082,7 @@ function renderDistribution(){
         <button type="button" id="distMigTeachersBtn">👥 ترحيل المعلمين حسب الأيام</button>
         <button type="button" id="distSwapBtn">⇄ تبديل ربع القرآن مع 5 أجزاء</button>
         <div class="ov-sep"></div>
+        <button type="button" id="daySheetBtn2">🖨 كشف اليوم والأسبوع (المعلم · الحلقة · الطالب)</button>
         <button type="button" id="formsBtn">🖨 استمارات المتابعة</button>
         <button type="button" id="printRosterBtn">🖨 طباعة كشف الحلقات</button>
         <button type="button" id="forecastBtn">${ICON('chart')} توقع الاحتياج</button>
@@ -3170,7 +3175,8 @@ function circleLine(c, week, autoOpen){
       <button type="button" class="qbtn" data-cforms="${c.id}">طباعة الاستمارة</button></div>`;
   const rows = studs.map(s=>{ const stx = statusMap[s.status]||{l:s.status,c:''}; const res = s.grade || s.week1Grade;
     return `<tr><th scope="row"><div class="cl-sname">${H(s.name.trim().charAt(0)) ? `<span class="cl-av">${H(s.name.trim().charAt(0))}</span>`:''}<span title="${H(stuTip(s))}" style="cursor:help">${H(s.name)}</span>${trackNoteBadge(s)}</div></th>
-      <td class="tnum" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td><td>${H(parseDays(s.day).join('/')||'—')}</td>
+      <td><span class="pill tr-pill" ${s.track!==c.track?'style="background:#FFF8E6;border-color:#F0C98A;color:#8A4B00" title="مسار الطالب يختلف عن مسار الحلقة"':''}>${H(s.track)}</span></td>
+      <td class="tnum" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td><td ${circleDays(c).length && parseDays(s.day).length && !circleDays(c).some(d=>parseDays(s.day).includes(d))?'style="color:var(--err);font-weight:700" title="يوم الطالب يختلف عن يوم الحلقة"':''}>${H(parseDays(s.day).join('/')||'—')}</td>
       <td><span class="pill ${stx.c}" style="font-size:11.5px">${H(stx.l)}</span>${res?` <span class="cr-res" style="font-size:12px">${H(res)}</span>`:''}</td>
       <td class="cl-sacts">
         <button type="button" class="icon-btn" title="نقل لحلقة أخرى" aria-label="نقل" data-move="${s.id}" data-from="${c.id}">🔄</button>
@@ -3180,7 +3186,7 @@ function circleLine(c, week, autoOpen){
         <button type="button" class="icon-btn" title="استبدال مسار بملاحظة" aria-label="استبدال المسار" data-trsub2="${s.id}">🔁</button>
         ${s.originalTrack?`<button type="button" class="icon-btn" title="إعادة لمساره الأصلي" aria-label="إعادة" data-treturn2="${s.id}">↩</button>`:''}
         <button type="button" class="icon-btn" style="color:var(--err)" title="اعتذار" aria-label="اعتذار" data-apo="${s.id}" data-from="${c.id}">❌</button></td></tr>`; }).join('');
-  const body = studs.length ? `<table class="cl-tbl"><thead><tr><th scope="col" style="width:34%">الطالب</th><th scope="col" style="width:14%">الجوال</th><th scope="col" style="width:12%">اليوم</th><th scope="col" style="width:16%">الحالة</th><th scope="col" style="width:24%;text-align:left">إجراءات</th></tr></thead><tbody>${rows}</tbody></table>`
+  const body = studs.length ? `<table class="cl-tbl"><thead><tr><th scope="col" style="width:27%">الطالب</th><th scope="col" style="width:17%">المسار</th><th scope="col" style="width:12%">الجوال</th><th scope="col" style="width:9%">اليوم</th><th scope="col" style="width:14%">الحالة</th><th scope="col" style="width:21%;text-align:left">إجراءات</th></tr></thead><tbody>${rows}</tbody></table>`
     : `<div class="cr-nost" style="display:flex;gap:10px;align-items:center">لا يوجد طلاب لهذا الأسبوع ${isReserve?'':`<button type="button" class="qbtn" data-reqstu="${c.id}">🎯 طلب طلاب</button>`}</div>`;
   const more = !isReserve && !isFull(c, week) && studs.length ? `<button type="button" class="qbtn" data-addstud="${c.id}" style="align-self:flex-start">+ إضافة طالب (${cap-load} مقعد متاح)</button>` : '';
   return `<div class="cl cl-${ms} cl-open" id="cbox-${c.id}">${sum}<div class="cl-body">${tline}${body}${more}</div></div>`;
@@ -3221,6 +3227,44 @@ function askConfirmApproval(s, week, go){
   document.getElementById('apNo').onclick = closeModal;
   const ok = document.getElementById('apOk'), g = document.getElementById('apGo');
   if(ok && g){ ok.onchange = ()=>{ g.disabled = !ok.checked; }; g.onclick = ()=>{ if(!ok.checked) return; closeModal(); go(); }; }
+}
+
+
+/* كشف اليوم والأسبوع: شعار الوزارة · شعار البرنامج · عنوان البرنامج — م · المعلم · هاتفه · رقم الحلقة · الطالب · الجنسية · هاتفه · المسار */
+function daySheetRows(week, day){
+  const rows = [];
+  circlesOrdered(circles.filter(c=>c.id!==0 && (!day || !circleDays(c).length || circleDays(c).includes(day)))).forEach(c=>{
+    const t = hasTeacher(c) ? teachers.find(x=>x.name===c.teacher) : null;
+    const st = c.assigned.map(id=>students.find(x=>x.id===id)).filter(x=>x && x.week===week && (!day || !parseDays(x.day).length || parseDays(x.day).includes(day)));
+    (st.length ? st : [null]).forEach(x=>rows.push({c, teacher: hasTeacher(c)?c.teacher:'— بدون معلم —', tphone: t&&t.phone||'', s:x}));
+  });
+  return rows;
+}
+function daySheetTable(rows){
+  const flag = n=>{ const f = (typeof FLAGS!=='undefined') && (FLAGS[n] || FLAGS[String(n||'').replace(/ة$/,'')]); return f ? f+' ' : ''; };
+  return `<table class="ds-tbl"><thead><tr><th>م</th><th>اسم المعلم</th><th>هاتف المعلم</th><th>رقم الحلقة</th><th>اسم الطالب</th><th>الجنسية</th><th>هاتف الطالب</th><th>المسار</th></tr></thead><tbody>
+    ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${H(r.teacher)}</td><td dir="ltr">${H(r.tphone||'—')}</td><td><b>${circleNo(r.c)}</b></td><td>${r.s?H(r.s.name):'<span style="color:#999">لا يوجد طلاب</span>'}</td><td>${r.s&&r.s.nat?flag(r.s.nat)+H(r.s.nat):'—'}</td><td dir="ltr">${r.s?H(r.s.phone||'—'):'—'}</td><td>${r.s?H(r.s.track):H(r.c.track)}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+function openDaySheet(week, day){
+  const draw = ()=>{
+    const rows = daySheetRows(week, day);
+    openModal('كشف اليوم والأسبوع', `
+      <div class="field-row"><div class="field"><label>الأسبوع</label><select id="dsW">${weekOptions.map(w=>`<option ${w===week?'selected':''}>${H(w)}</option>`).join('')}</select></div>
+      <div class="field"><label>اليوم</label><select id="dsD"><option value="">كل الأيام</option>${narrDays().map(d=>`<option ${d===day?'selected':''}>${H(d)}</option>`).join('')}</select></div></div>
+      <div class="ds-head"><img src="${branding.ministryLogo || MIN_LOGO}" alt="شعار الوزارة"><div><b>${H(brandProgramName())}</b><span>كشف الحلقات — ${H(week)}${day?' · '+H(day):''}</span></div><img src="${branding.programLogo || TMK_LOGO}" alt="شعار تمكين"></div>
+      <div style="max-height:52vh;overflow:auto">${rows.length?daySheetTable(rows):'<div class="empty">لا توجد حلقات لهذا اليوم</div>'}</div>`,
+      `<button class="pill-btn ghost" type="button" id="dsNo">إغلاق</button><button class="pill-btn gold" type="button" id="dsPrint">🖨 طباعة / PDF</button>`, 1100);
+    document.getElementById('dsNo').onclick = closeModal;
+    document.getElementById('dsW').onchange = e=>{ week = e.target.value; draw(); };
+    document.getElementById('dsD').onchange = e=>{ day = e.target.value; draw(); };
+    document.getElementById('dsPrint').onclick = ()=>{
+      const title = `كشف الحلقات — ${week}${day?' · يوم '+day:''}`;
+      const html = govReportDoc(title, `<style>.ds-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.ds-tbl th,.ds-tbl td{border:1px solid #999;padding:5px 6px;text-align:center}.ds-tbl th{background:#0E5C52;color:#fff}.ds-tbl tr:nth-child(even) td{background:#F6F8F7}</style>${daySheetTable(daySheetRows(week, day))}`, `${daySheetRows(week, day).filter(r=>r.s).length} طالب`);
+      const w = openGovWindow(html); if(w) setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} }, 500);
+    };
+  };
+  draw();
 }
 
 function circleRow(c, week){
@@ -4976,6 +5020,25 @@ const certFill = (txt, s, tpl)=>{
   return String(txt).replace(/\{([^}]+)\}/g,(m,k)=> k in map ? map[k] : m);
 };
 const escH = t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* خطوط الجهاز: queryLocalFonts إن أُذن، وإلا فحص قائمة واسعة من الخطوط الشائعة بالقياس */
+let _fontCache = null;
+const FONT_CANDIDATES = ['Sakkal Majalla','Traditional Arabic','Simplified Arabic','Arabic Typesetting','Arial','Tahoma','Segoe UI','Calibri','Times New Roman','Andalus','Aldhabi','Urdu Typesetting','Microsoft Uighur','Simplified Arabic Fixed','Al Bayan','Geeza Pro','Baghdad','Damascus','Diwan Kufi','Diwan Thuluth','Farah','Farisi','KufiStandardGK','Mishafi','Mishafi Gold','Muna','Nadeem','Noto Naskh Arabic','Noto Kufi Arabic','Noto Sans Arabic','Amiri','Cairo','Tajawal','Lusail','Dubai','Almarai','Changa','El Messiri','Harmattan','Lateef','Mada','Reem Kufi','Scheherazade New','Markazi Text','IBM Plex Sans Arabic','Alexandria','Readex Pro','Rubik','Lalezar','Aref Ruqaa','Katibeh','Rakkas','Jomhuria','Mirza','Lemonada','Vibes','Marhey','Noto Nastaliq Urdu','DIN Next LT Arabic','GE SS Two','GE Dinar One','Droid Arabic Kufi','Droid Arabic Naskh','AdobeArabic-Regular','Adobe Arabic','Myriad Arabic','Frutiger LT Arabic','Hacen Tunisia','Hacen Maghreb','Neo Sans Arabic','Helvetica Neue LT Arabic','Bahij TheSansArabic','Sultan Medium','Thuluth','Diwani Letter','Verdana','Georgia','Trebuchet MS','Garamond','Cambria','Candara','Constantia','Corbel','Gill Sans MT','Palatino Linotype','Book Antiqua','Century Gothic','Franklin Gothic Medium','Lucida Sans','Consolas','Courier New','Comic Sans MS','Impact','Helvetica','Roboto','Open Sans','Montserrat','Lato','Poppins','Inter'];
+function fontInstalled(name){
+  try{ const cv = fontInstalled.cv || (fontInstalled.cv = document.createElement('canvas')); const x = cv.getContext('2d'); const t = 'سرد القرآن mmmmmmmmmmlli 1234';
+    return ['monospace','serif','sans-serif'].some(b=>{ x.font = `40px ${b}`; const w0 = x.measureText(t).width; x.font = `40px '${name}', ${b}`; return x.measureText(t).width !== w0; }); }catch(e){ return false; }
+}
+async function installedFonts(ask){
+  if(_fontCache && !ask) return _fontCache;
+  let fam = [];
+  if(window.queryLocalFonts){ try{ const st = navigator.permissions ? await navigator.permissions.query({name:'local-fonts'}).catch(()=>null) : null;
+    if(ask || (st && st.state==='granted')){ const fl = await window.queryLocalFonts(); fam = [...new Set(fl.map(f=>f.family))]; } }catch(e){} }
+  try{ await document.fonts.ready; }catch(e){}
+  const det = FONT_CANDIDATES.filter(fontInstalled);
+  _fontCache = [...new Set(fam.concat(det))].sort((a,b)=>a.localeCompare(b));
+  return _fontCache;
+}
+
 function certificateCardHtml(s, tpl, out){
   tpl = tpl || certTemplate;
   const f = tpl.fields;
@@ -5178,6 +5241,7 @@ async function openCertTemplateEditor(){
     if(ev.key==='ArrowLeft') tg.x = Math.max(0, +(tg.x - st).toFixed(1)); else if(ev.key==='ArrowRight') tg.x = Math.min(100, +(tg.x + st).toFixed(1));
     else if(ev.key==='ArrowUp') tg.y = Math.max(0, +(tg.y - st).toFixed(1)); else if(ev.key==='ArrowDown') tg.y = Math.min(100, +(tg.y + st).toFixed(1));
     else if(ev.key==='+' || ev.key==='=') tg.size = (tg.size||14) + 1; else if(ev.key==='-') tg.size = Math.max(6, (tg.size||14) - 1);
+    else if(ev.key==='[' && draft.fields[selK]) tg.w = Math.max(5, (tg.w||90) - 2); else if(ev.key===']' && draft.fields[selK]) tg.w = Math.min(100, (tg.w||90) + 2);
     else if(ev.key==='Delete' && draft.fields[selK]) tg.show = false; else used = false;
     if(used){ ev.preventDefault(); ev.stopImmediatePropagation && ev.stopImmediatePropagation(); snap(); if(draft.fields[selK]) syncBox(selK); paint(); }
   };
@@ -5186,9 +5250,16 @@ async function openCertTemplateEditor(){
     const zoom = Math.max(.3, Math.min(1, (prev.clientWidth-24)/CERT_W));
     prev.innerHTML = `<div id="cteBox" style="zoom:${zoom}">${certificateCardHtml(sample, draft)}</div>`;
     const root = prev.querySelector('[data-cert-root]');
+    if(selK && draft.fields[selK]){ const el = root.querySelector(`[data-cf="${selK}"]`); if(el){ el.style.outline = '2px dashed #C9A24E'; el.style.outlineOffset = '2px';
+      ['r','l'].forEach(side=>{ const h = document.createElement('span'); h.className = 'cte-wh'; h.title = 'اسحب لتقصير أو تطويل مربع النص'; h.style.cssText = `position:absolute;top:50%;${side==='r'?'right':'left'}:-9px;width:14px;height:28px;margin-top:-14px;background:#C9A24E;border:2px solid #fff;border-radius:5px;cursor:ew-resize;z-index:5;box-shadow:0 1px 4px rgba(0,0,0,.3)`;
+        h.onpointerdown = ev=>{ ev.preventDefault(); ev.stopPropagation(); snap(); const rect = root.getBoundingClientRect(); const f = draft.fields[selK];
+          const mv = e=>{ const cx = rect.left + f.x/100*rect.width; f.w = Math.max(5, Math.min(100, Math.round(Math.abs(e.clientX-cx)*2/rect.width*100))); el.style.width = f.w+'%'; const box = document.querySelector(`.cte-f[data-k="${selK}"] [data-p="w"]`); if(box) box.value = f.w; };
+          const up = ()=>{ document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',up); paint(); };
+          document.addEventListener('pointermove',mv); document.addEventListener('pointerup',up); };
+        el.appendChild(h); }); } }
     root.querySelectorAll('[data-cf]').forEach(el=>{
       el.onpointerdown = ev=>{
-        ev.preventDefault(); const k=el.dataset.cf; snap(); selectK(k); const rect = root.getBoundingClientRect(); const tg = k==='stamp' ? draft.stamp : k==='qr' ? draft.qr : draft.fields[k];
+        ev.preventDefault(); const k=el.dataset.cf; snap(); const was = selK; selectK(k); if(was!==k && draft.fields[k]) setTimeout(paint, 0); const rect = root.getBoundingClientRect(); const tg = k==='stamp' ? draft.stamp : k==='qr' ? draft.qr : draft.fields[k];
         const mv = e=>{ tg.x = Math.max(0,Math.min(100,Math.round((e.clientX-rect.left)/rect.width*1000)/10)); tg.y = Math.max(0,Math.min(100,Math.round((e.clientY-rect.top)/rect.height*1000)/10));
           el.style.left = tg.x+'%'; el.style.top = tg.y+'%';
           if(k==='stamp'){ document.getElementById('cteStX').value = tg.x; document.getElementById('cteStY').value = tg.y; }
@@ -5212,10 +5283,14 @@ async function openCertTemplateEditor(){
   document.getElementById('cteVarOnly').onclick = ()=>{ snap(); Object.keys(draft.fields).forEach(k=>{ draft.fields[k].show = ['name','grade','serial','mid'].includes(k); }); if(draft.fields.mid){ draft.fields.mid.text = '«{المسار}»'; } draft.qr.show = false; document.getElementById('cteQrShow').checked = false; Object.keys(draft.fields).forEach(syncBox); paint(); toast('بقيت الحقول المتغيرة فقط — اسحبها إلى أماكنها فوق النصوص المطبوعة في القالب'); };
   document.getElementById('cteFont').oninput = e=>{ draft.fontFamily = e.target.value.trim()||'Cairo'; paint(); };
   document.getElementById('cteFontSel').onchange = e=>{ if(e.target.value){ draft.fontFamily=e.target.value; document.getElementById('cteFont').value=e.target.value; paint(); } };
+  (async ()=>{ const sel = document.getElementById('cteFontSel'); if(!sel) return; const fam = await installedFonts(false);
+    sel.innerHTML = `<option value="">— اختر من خطوط جهازك (${fam.length}) —</option>` + fam.map(f=>`<option value="${escH(f).replace(/"/g,'&quot;')}" style="font-family:'${escH(f).replace(/'/g,'')}'">${escH(f)}</option>`).join('');
+    const dl = document.getElementById('cteFontList'); if(dl) dl.innerHTML = fam.map(f=>`<option value="${escH(f).replace(/"/g,'&quot;')}">`).join(''); })();
   document.getElementById('cteFontLoad').onclick = async ()=>{
     if(!window.queryLocalFonts){ toast('متصفحك لا يدعم قراءة خطوط الجهاز — اكتب اسم الخط يدوياً في الحقل'); return; }
     try{ const fl = await window.queryLocalFonts(); const fam = [...new Set(fl.map(f=>f.family))].sort((a,b)=>a.localeCompare(b));
-      document.getElementById('cteFontSel').innerHTML = '<option value="">— اختر من الخطوط المتاحة —</option>'+fam.map(f=>`<option value="${escH(f).replace(/"/g,'&quot;')}">${escH(f)}</option>`).join(''); toast(`تم تحميل ${fam.length} خطاً من جهازك`); }
+      const all = [...new Set(fam.concat(await installedFonts(false)))].sort((a,b)=>a.localeCompare(b)); _fontCache = all;
+      document.getElementById('cteFontSel').innerHTML = `<option value="">— اختر من خطوط جهازك (${all.length}) —</option>`+all.map(f=>`<option value="${escH(f).replace(/"/g,'&quot;')}" style="font-family:'${escH(f).replace(/'/g,'')}'">${escH(f)}</option>`).join(''); toast(`تم تحميل ${all.length} خطاً من جهازك`); }
     catch(e){ toast('لم يُمنح الإذن لقراءة الخطوط — اكتب اسم الخط يدوياً'); }
   };
   document.getElementById('cteHijri').oninput = e=>{ draft.issuedHijri = e.target.value; paint(); };
@@ -8129,7 +8204,7 @@ function buildDistPlan(week){
     const all = circles.filter(c=>c.id!==0 && !c.conflict && c.track===s.track);
     const pool = all.filter(c=>load[c.id] < circleCapacity(c));
     let m = sd.length ? pool.filter(c=>circleDays(c).some(d=>sd.includes(d))) : pool;
-    if(!m.length && !s.dayPinned) m = pool;
+    if(sd.length) m = pool.filter(c=>!circleDays(c).length || circleDays(c).some(d=>sd.includes(d)));
     if(!m.length){ un.push({s, why: !all.length ? 'لا توجد حلقة لهذا المسار' : !pool.length ? 'كل حلقات المسار ممتلئة' : 'لا توجد حلقة شاغرة في يومه المثبّت'}); return; }
     m.sort((a,b)=> load[a.id]/circleCapacity(a) - load[b.id]/circleCapacity(b));
     const c = m[0]; load[c.id]++; (plan[c.id] = plan[c.id]||[]).push(s.id);
@@ -9210,11 +9285,24 @@ function pastFlagWarn(ids, title, go){
 const linkableTeacher = t=> t.role==='معلم' && !t.reserve && !t.dismissed && !/احتياط|مشرف/.test((t.role||'')+' '+(t.task||''));
 const teachersWithoutCircle = ()=> teachers.filter(t=>linkableTeacher(t) && !circlesOfTeacherName(t.name).some(c=>c.id!==0));
 /* الحلقات الناقصة حسب خطة البرنامج (حلقات/يوم لكل مسار × أيام السرد) */
-function planMissingCircles(){
+/* اليوم الذي تُفتح حلقاته الآن: لا يُفتح اليوم التالي إلا بعد انتهاء اليوم السابق */
+function dayEnded(d, week){
+  const dt = programDays.find(x=>weekOf(x)===week && dowName(x)===d); if(dt && dt < todayIso()) return true;
+  return !students.some(s=>s.week===week && parseDays(s.day).includes(d) && (s.status==='distributed' || (circleOf(s.id) && circleOf(s.id).id!==0 && s.status!=='done')));
+}
+function nextOpenDay(week){
+  week = week || distWeek; const days = narrDays();
+  for(let i=0;i<days.length;i++){ const d = days[i];
+    if(circles.some(c=>c.id!==0 && !isResCircle(c) && circleDays(c).includes(d))) continue;
+    if(i>0 && !dayEnded(days[i-1], week)) return {day:null, waitFor:days[i-1]};
+    return {day:d}; }
+  return {day:null};
+}
+function planMissingCircles(dayOnly){
   const p = currentProgram(); if(!p || !Array.isArray(p.trackPlan)) return null;
-  const out = [];
+  const out = []; if(dayOnly===undefined){ const nd = nextOpenDay(); dayOnly = nd.day || '__none'; }
   p.trackPlan.forEach(tp=>{ const per = +(tp.circlesPerDay ?? tp.teachers ?? 0) || 0; if(per<=0) return;
-    narrDays().forEach(day=>{ const have = circles.filter(c=>c.id!==0 && !isResCircle(c) && c.track===tp.track && circleDays(c).includes(day)).length;
+    narrDays().filter(d=>!dayOnly || d===dayOnly).forEach(day=>{ const have = circles.filter(c=>c.id!==0 && !isResCircle(c) && c.track===tp.track && circleDays(c).includes(day)).length;
       if(per>have) out.push({track:tp.track, day, n:per-have, per, have}); }); });
   return out;
 }
@@ -9225,10 +9313,16 @@ function openPlanCircles(missing){
   return made;
 }
 function openLinkAllTeachersModal(skipPlan){
-  const miss = planMissingCircles();
+  const nd = nextOpenDay(); const miss = planMissingCircles(nd.day || '__none');
+  if(!skipPlan && nd.waitFor && !circles.some(c=>c.id!==0 && !isResCircle(c) && !hasTeacher(c))){
+    openModal('لم ينتهِ اليوم السابق بعد', `<div style="line-height:2">حلقات <b>اليوم التالي</b> ومعلموه لا تُفتح إلا بعد انتهاء يوم <b>${H(nd.waitFor)}</b> (إدخال نتائج طلابه أو مرور تاريخه).<br>بعد الانتهاء اضغط «ربط جميع المعلمين» مرة أخرى لفتح حلقات اليوم التالي وربط معلميه.</div>`,
+      `<button class="pill-btn ghost" type="button" id="lwNo">إغلاق</button><button class="pill-btn ghost" type="button" id="lwRes">ربط بالحلقات الموجودة فقط</button>`);
+    document.getElementById('lwNo').onclick = closeModal; document.getElementById('lwRes').onclick = ()=>{ closeModal(); setTimeout(()=>openLinkAllTeachersModal(true), 60); }; return;
+  }
   if(!skipPlan && miss && miss.length){
     const tot = miss.reduce((a,m)=>a+m.n,0);
-    openModal('ربط جميع المعلمين — فتح الحلقات أولاً', `
+    openModal(`ربط جميع المعلمين — فتح حلقات يوم ${H(nd.day||'')}`, `
+      <div class="note-box" style="margin-bottom:8px;background:var(--info-bg);border-color:var(--info-bd)">تُفتح حلقات <b>يوم ${H(nd.day||'')}</b> فقط. حلقات اليوم التالي تُفتح بعد انتهاء هذا اليوم والضغط على «ربط جميع المعلمين» مرة أخرى.</div>
       <div class="note-box" style="margin-bottom:10px">لا يمكن ربط المعلمين قبل وجود حلقات. حسب خطة البرنامج (حلقات في اليوم لكل مسار × أيام السرد ${H(narrDays().join(' و '))}) ينقص <b>${tot}</b> حلقة، سيتم فتحها ثم ربط المعلمين بها مباشرة:</div>
       <div style="max-height:40vh;overflow:auto"><table class="dq-table"><thead><tr><th>المسار</th><th>اليوم</th><th>المطلوب في اليوم</th><th>المفتوح</th><th>سيُفتح</th></tr></thead><tbody>
       ${miss.map(m=>`<tr><td><b>${H(m.track)}</b></td><td>${H(m.day)}</td><td class="tnum">${m.per}</td><td class="tnum">${m.have}</td><td class="tnum"><b>${m.n}</b></td></tr>`).join('')}
@@ -9658,7 +9752,7 @@ function migPlan(week, ex, day){
     const sd = parseDays(s.day);
     const reg = circles.filter(c=>c.id!==0 && !isResCircle(c) && !c.conflict && hasTeacher(c) && (convTo.get(c.id)||c.track)===s.track && load.get(c.id)<(convTo.has(c.id)?trackCap(s.track):circleCapacity(c)) && (!day || circleDays(c).includes(day)));
     const dm = (s.prefTeacher && reg.find(c=>c.teacher===s.prefTeacher && sd.length && circleDays(c).some(d=>sd.includes(d)))) || reg.find(c=>sd.length && circleDays(c).some(d=>sd.includes(d)));
-    let c = (s.dayPinned && sd.length) ? dm : (dm || reg[0]);
+    let c = sd.length ? (dm || reg.find(x=>!circleDays(x).length)) : reg[0];
     if(c){ load.set(c.id, load.get(c.id)+1); return {s, c, type:'teacher', convert: convTo.has(c.id) ? s.track : null}; }
     /* حلقة فارغة بمعلم لمسار آخر لا يحتاجها أحد الآن ← تتحوّل لمسار الطالب ويُعاد تسميتها (ربع القرآن طالبان، 5 أجزاء 3 طلاب…) */
     const cv = circles.filter(x=>x.id!==0 && !isResCircle(x) && !x.conflict && hasTeacher(x) && !convTo.has(x.id) && x.track!==s.track && categoryOf(x.track)!=='قرآن كامل' && load.get(x.id)===0 && !candTracks.has(x.track) && dayOk(x, sd))
@@ -10096,6 +10190,7 @@ function bind(view){
     document.querySelectorAll('[data-qf]').forEach(b=>b.onclick=()=>{ cFilters.qf = b.dataset.qf; render('distribution'); });
     $o('reqStuBtn').onclick = ()=>openRequestStudentsModal(null, distWeek);
     $o('delEmptyBtn').onclick = ()=>openDelToReserveModal();
+    $o('daySheetBtn').onclick = $o('daySheetBtn2').onclick = ()=>openDaySheet(distWeek, cFilters.day||'');
     $o('delNoTBtn').onclick = $o('delNoTBtn2').onclick = ()=>{ const ids = circlesOrdered(circles.filter(c=>c.id!==0 && !hasTeacher(c))).map(c=>c.id); if(!ids.length){ toast('لا توجد حلقات بدون معلم'); return; } openDelToReserveModal(ids, `حذف الحلقات المفتوحة بدون معلم (${ids.length})`); };
     document.querySelectorAll('[data-reqstu]').forEach(b=>b.onclick=()=>openRequestStudentsModal([+b.dataset.reqstu], distWeek));
     document.querySelectorAll('[data-delres]').forEach(b=>b.onclick=()=>openDelToReserveModal([+b.dataset.delres]));
