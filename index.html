@@ -159,6 +159,12 @@
 
   /* بطاقة إحصاء */
   .kpi{padding:18px 20px;}
+  .m-section .track-chip-row{display:grid!important;grid-template-columns:minmax(140px,1fr) auto 54px auto 64px auto 22px 118px;align-items:center;gap:6px 8px}
+  .m-section .track-chip-row input[type=number]{width:100%!important}.tp-out{font-size:12.5px;color:var(--teal-dark,#1F6F78);white-space:nowrap}
+  @media(max-width:720px){.m-section .track-chip-row{grid-template-columns:1fr auto 54px;}.m-section .track-chip-row>label{grid-column:1/-1}}
+  .tp-sum{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--sub,#F6F6F4);font-size:13.5px}
+  .sheet-ask{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel,#fff);color:var(--text)}
+  .sheet-ask .sa-list{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}.sheet-ask label{display:flex;gap:8px;align-items:center;font-weight:400}
   .fm-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}@media(max-width:640px){.fm-two{grid-template-columns:1fr}}
   .fm-card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--panel,#fff)}
   .fm-card b{font-size:15px}.fm-card label{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px}.fm-card input{width:80px}.fm-card select{max-width:220px}
@@ -730,7 +736,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.14</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.15</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1327,13 +1333,28 @@ function studentStepper(s){
 }
 function ring(label,p){ return `<div class="card stat-card"><div class="ring" style="--p:${p}" data-v="${p}٪"></div><div class="stat-label">${label}</div></div>`; }
 
+/* ---- اختيار ورقة Excel عند وجود أكثر من ورقة ---- */
+function askSheet(statusEl, wb, multi){
+  return new Promise(res=>{
+    const L = wb.SheetNames.map(n=>({n, c: XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:''}).filter(r=>r.some(c=>String(c).trim()!=='')).length})).filter(x=>x.c);
+    if(L.length<=1) return res(L.length ? L.map(x=>x.n) : wb.SheetNames.slice(0,1));
+    statusEl.innerHTML = `<div class="sheet-ask"><b>📑 الملف فيه ${L.length} أوراق — من أي ورقة يتم جلب البيانات؟</b>
+      <div class="sa-list">${L.map((x,i)=>`<label><input type="${multi?'checkbox':'radio'}" name="shPick" value="${H(x.n)}" ${i===0?'checked':''}> <b>${H(x.n)}</b> <span class="muted">(${x.c} صف)</span></label>`).join('')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${multi?'<button type="button" class="qbtn" id="shAll">تحديد كل الأوراق</button>':''}<button type="button" class="pill-btn gold" id="shGo">متابعة الاستيراد</button></div></div>`;
+    const a = document.getElementById('shAll'); if(a) a.onclick = ()=>statusEl.querySelectorAll('[name=shPick]').forEach(c=>c.checked = true);
+    document.getElementById('shGo').onclick = ()=>{ const v = [...statusEl.querySelectorAll('[name=shPick]:checked')].map(c=>c.value); if(!v.length){ toast('اختر ورقة واحدة على الأقل'); return; } statusEl.textContent = 'جارٍ قراءة '+(v.length>1?`${v.length} أوراق`:`ورقة «${v[0]}»`)+'...'; res(v); };
+  });
+}
+
 /* ---- program creation modal ---- */
 function openProgramModal(){
   const tracksHtml = trackDefs.map((t,i)=>`
     <div class="track-chip-row">
       <label style="display:flex;align-items:center;gap:6px;flex:1"><input type="checkbox" class="chk" checked data-track-en="${i}"> ${t.name}</label>
-      <span class="muted">طلاب/معلم</span><input type="number" value="${t.perTeacher}" data-track-pt="${i}">
+      <span class="muted">طلاب/معلم في اليوم</span><input type="number" min="1" value="${t.perTeacher}" data-track-pt="${i}">
+      <span class="muted">طلاب متوقعون</span><input type="number" min="0" value="${t.planExp ?? 36}" data-track-exp="${i}" style="width:70px">
       <span class="muted">شهادة</span><input type="checkbox" ${t.cert?'checked':''} data-track-cert="${i}">
+      <span class="tp-out" data-track-out="${i}"></span>
     </div>`).join('');
   const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
   const body = `
@@ -1357,25 +1378,27 @@ function openProgramModal(){
         <div class="field"><label>مكان التنفيذ</label><input id="pfPlace" placeholder="مسجد / منصة عن بُعد"></div>
       </div>
       <div class="field"><label>أيام التنفيذ</label>
-        <div class="daychecks">${days.map(d=>`<label><input type="checkbox" class="pfDay"> ${d}</label>`).join('')}</div>
+        <div class="daychecks">${days.map(d=>`<label><input type="checkbox" class="pfDay" value="${d}" ${narrDays().includes(d)&&narrDays().length<7?'checked':''}> ${d}</label>`).join('')}</div>
       </div>
     </div>
     <div class="m-section">
       <div class="m-section-title">المسارات وقوانينها (نصاب كل معلم)</div>
+      <div class="muted" style="font-size:12.5px;margin-bottom:6px">النصاب في سرد اليوم الواحد: القرآن كاملاً ونصف القرآن بكل مساراته طالب لكل معلم، ربع القرآن طالبان لكل معلم، 5 أجزاء 3 طلاب لكل معلم. اكتب عدد الطلاب المتوقع لكل مسار فيُحسب المعلمون والحلقات تلقائياً.</div>
       ${tracksHtml}
+      <div class="tp-sum" id="pfTrackSum"></div>
     </div>
     <div class="m-section">
       <div class="m-section-title">صلاحيات المعلمين والمشرفين</div>
       <div class="field-row">
-        <div class="field"><label>عدد المعلمين</label><input type="number" id="pfTeachers" value="5"></div>
+        <div class="field"><label>عدد المعلمين المطلوب (يُحسب تلقائياً من المسارات أعلاه)</label><input type="number" id="pfTeachers" value="5" readonly style="background:var(--sub,#F6F6F4);font-weight:800"></div>
         <div class="field"><label>عدد المشرفين</label><input type="number" id="pfSupers" value="2"></div>
       </div>
     </div>
     <div class="m-section">
       <div class="m-section-title">توزيع الحلقات</div>
       <div class="field-row">
-        <div class="field"><label>عدد الطلاب المتوقع للبرنامج</label><input type="number" id="pfExpected" value="180"></div>
-        <div class="field"><label>عدد الحلقات المفترضة (مثلاً 40)</label><input type="number" min="0" id="pfPlanned" value="${plannedCircles||40}"></div>
+        <div class="field"><label>عدد الطلاب المتوقع (مجموع المسارات)</label><input type="number" id="pfExpected" value="180" readonly style="background:var(--sub,#F6F6F4);font-weight:800"></div>
+        <div class="field"><label>عدد الحلقات (يُحسب حسب المسار — يمكنك تعديله)</label><input type="number" min="0" id="pfPlanned" value="${plannedCircles||40}"></div>
       </div>
       <button class="qbtn" id="pfCalcBtn" type="button">↻ احسب توزيع الحلقات تلقائياً</button>
       <div id="pfCalcResult" class="muted" style="margin-top:10px;line-height:2"></div>
@@ -1397,17 +1420,24 @@ function openProgramModal(){
   document.getElementById('pfCancel').onclick = closeModal;
   document.getElementById('pfImportBtn').onclick = openImportChoiceModal;
   document.getElementById('pfBackupBtn').onclick = ()=> downloadBackup();
+  /* حساب تلقائي: لكل مسار — الحلقات = الطلاب ÷ نصاب المعلم في اليوم، والمعلمون = الحلقات ÷ أيام السرد */
+  const pfPlan = ()=>{
+    const D = Math.max(1, document.querySelectorAll('.pfDay:checked').length);
+    const L = trackDefs.map((t,i)=>{ const on = document.querySelector(`[data-track-en="${i}"]`).checked, pt = Math.max(1, +document.querySelector(`[data-track-pt="${i}"]`).value||1), ex = Math.max(0, +document.querySelector(`[data-track-exp="${i}"]`).value||0);
+      const circ = on && ex ? Math.ceil(ex/pt) : 0, tch = on && ex ? Math.ceil(ex/(pt*D)) : 0; return {t, i, on, pt, ex, circ, tch}; });
+    L.forEach(x=>{ const o = document.querySelector(`[data-track-out="${x.i}"]`); o.innerHTML = x.on && x.ex ? `<b>${x.circ}</b> حلقة · <b>${x.tch}</b> معلم` : '<span class="muted">—</span>'; });
+    const on = L.filter(x=>x.on), ex = on.reduce((a,x)=>a+x.ex,0), circ = on.reduce((a,x)=>a+x.circ,0), tch = on.reduce((a,x)=>a+x.tch,0);
+    document.getElementById('pfTrackSum').innerHTML = `المجموع: <b>${ex}</b> طالب · <b>${circ}</b> حلقة · <b>${tch}</b> معلم ${D>1?`<span class="muted">(على ${D} أيام سرد — المعلم الواحد يغطي حلقة في كل يوم)</span>`:'<span class="muted">(يوم سرد واحد — اختر أيام التنفيذ أعلاه لتوزيع المعلمين على الأيام)</span>'}`;
+    document.getElementById('pfTeachers').value = tch; document.getElementById('pfExpected').value = ex;
+    return {L, ex, circ, tch, D};
+  };
+  document.querySelectorAll('[data-track-en],[data-track-pt],[data-track-exp],.pfDay').forEach(e=>e.addEventListener('input', ()=>{ const r = pfPlan(); document.getElementById('pfPlanned').value = r.circ; }));
+  { const r = pfPlan(); document.getElementById('pfPlanned').value = r.circ; }
   document.getElementById('pfCalcBtn').onclick = ()=>{
-    const expected = +document.getElementById('pfExpected').value || 0;
-    const enabled = trackDefs.map((t,i)=>({t,i,on:document.querySelector(`[data-track-en="${i}"]`).checked, pt: +document.querySelector(`[data-track-pt="${i}"]`).value}))
-      .filter(x=>x.on);
-    const per = Math.floor(expected/enabled.length);
-    const lines = enabled.map(x=>{
-      const circlesNeeded = Math.max(1, Math.ceil(per / x.pt));
-      return `<div>• <b>${x.t.name}</b> — ${per} طالب متوقع ÷ ${x.pt} نصاب = <b>${circlesNeeded}</b> حلقة</div>`;
-    }).join('');
-    const totalNeed = enabled.reduce((s,x)=>s+Math.max(1,Math.ceil(per/x.pt)),0); document.getElementById('pfPlanned').value = totalNeed;
-    document.getElementById('pfCalcResult').innerHTML = lines + `<div style="margin-top:6px">الإجمالي التقريبي: <b>${totalNeed}</b> حلقة (وُضع في «عدد الحلقات المفترضة» ويمكنك تعديله)</div>`;
+    const r = pfPlan();
+    document.getElementById('pfPlanned').value = r.circ;
+    document.getElementById('pfCalcResult').innerHTML = r.L.filter(x=>x.on && x.ex).map(x=>`<div>• <b>${x.t.name}</b> — ${x.ex} طالب ÷ ${x.pt} لكل معلم = <b>${x.circ}</b> حلقة، بـ <b>${x.tch}</b> معلم${r.D>1?` على ${r.D} أيام`:''}</div>`).join('')
+      + `<div style="margin-top:6px">الإجمالي: <b>${r.circ}</b> حلقة و<b>${r.tch}</b> معلم (وُضع في الخانات ويمكنك تعديل عدد الحلقات)</div>`;
   };
   const pfUpd = ()=>{ const p = {nameEn:document.getElementById('pfNameEn').value, gYear:document.getElementById('pfGYear').value, edition:document.getElementById('pfEdition').value};
     document.getElementById('pfCode').textContent = programCode(p); document.getElementById('pfCertEx').textContent = certNoFor(p, 345); };
@@ -1424,8 +1454,11 @@ function openProgramModal(){
     const weeks = +document.getElementById('pfWeeks').value || 1;
     const expected = +document.getElementById('pfExpected').value || 0;
     plannedCircles = Math.max(0, +document.getElementById('pfPlanned').value || 0);
+    const plan = pfPlan();
+    plan.L.forEach(x=>{ x.t.perTeacher = x.pt; x.t.planExp = x.ex; const c = document.querySelector(`[data-track-cert="${x.i}"]`); if(c) x.t.cert = c.checked; });
+    const pd = [...document.querySelectorAll('.pfDay:checked')].map(e=>e.value); if(pd.length) narrationDays = pd;
     programs.forEach(p=>{ if(p.status==='مفتوح') p.status='مغلق'; });
-    regOpen = true; programs.unshift({name, nameEn, gYear, edition, status:'مفتوح', openedAt:Date.now(), weeks, students:expected, circles: plannedCircles || Math.max(1, Math.round(expected/25)), fill:0});
+    regOpen = true; programs.unshift({name, nameEn, gYear, edition, status:'مفتوح', openedAt:Date.now(), weeks, students:expected, circles: plannedCircles || Math.max(1, Math.round(expected/25)), teachersNeeded: plan.tch, trackPlan: plan.L.filter(x=>x.on).map(x=>({track:x.t.name, students:x.ex, perTeacher:x.pt, circles:x.circ, teachers:x.tch})), fill:0});
     closeModal();
     toast(`تم فتح «${name}» — الحلقات المفترضة ${plannedCircles}، افتحها من «الإعدادات ← فتح الحلقات»`);
     render('programs');
@@ -1652,11 +1685,14 @@ function openImportModal(pre){
     const reader = new FileReader();
     reader.onerror = ()=>{ statusEl.innerHTML = '⚠ تعذّرت قراءة الملف من القرص — أعد المحاولة بملف آخر.'; };
     const isCsv = /\.csv$/i.test(file.name);
-    reader.onload = (evt)=>{
+    reader.onload = async (evt)=>{
       let sheets = [];
+      let wb0;
+      try{ wb0 = isCsv ? XLSX.read(evt.target.result, {type:'string'}) : XLSX.read(new Uint8Array(evt.target.result), {type:'array'}); }catch(err){ statusEl.innerHTML = `⚠ تعذّر قراءة الملف — تأكد أنه بصيغة Excel (.xlsx) أو CSV سليمة وغير محمية بكلمة مرور. (${err && err.message ? err.message : 'خطأ غير معروف'})`; return; }
+      const chosenSheets = await askSheet(statusEl, wb0, true);
       try{
-        const wb = isCsv ? XLSX.read(evt.target.result, {type:'string'}) : XLSX.read(new Uint8Array(evt.target.result), {type:'array'});
-        wb.SheetNames.forEach(nm=>{ const part = XLSX.utils.sheet_to_json(wb.Sheets[nm], {header:1, defval:'', raw:false}).filter(r=>r.some(c=>String(c).trim()!=='')); if(part.length) sheets.push({nm, rows:part}); });
+        const wb = wb0;
+        chosenSheets.forEach(nm=>{ const part = XLSX.utils.sheet_to_json(wb.Sheets[nm], {header:1, defval:'', raw:false}).filter(r=>r.some(c=>String(c).trim()!=='')); if(part.length) sheets.push({nm, rows:part}); });
       } catch(err){
         statusEl.innerHTML = `⚠ تعذّر قراءة الملف — تأكد أنه بصيغة Excel (.xlsx) أو CSV سليمة وغير محمية بكلمة مرور. (${err && err.message ? err.message : 'خطأ غير معروف'})`;
         return;
@@ -3298,11 +3334,14 @@ function openImportTeachersModal(){
     const reader = new FileReader();
     reader.onerror = ()=>{ statusEl.innerHTML = '⚠ تعذّرت قراءة الملف من القرص — أعد المحاولة بملف آخر.'; };
     const isCsv = /\.csv$/i.test(file.name);
-    reader.onload = (evt)=>{
+    reader.onload = async (evt)=>{
       let rows;
+      let wb0;
+      try{ wb0 = isCsv ? XLSX.read(evt.target.result, {type:'string'}) : XLSX.read(new Uint8Array(evt.target.result), {type:'array'}); }catch(err){ statusEl.innerHTML = `⚠ تعذّر قراءة الملف — تأكد أنه بصيغة Excel (.xlsx) أو CSV سليمة. (${err && err.message ? err.message : 'خطأ غير معروف'})`; return; }
+      const chosenSheet = (await askSheet(statusEl, wb0, false))[0];
       try{
-        const wb = isCsv ? XLSX.read(evt.target.result, {type:'string'}) : XLSX.read(new Uint8Array(evt.target.result), {type:'array'});
-        rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:'', raw:false});
+        const wb = wb0;
+        rows = XLSX.utils.sheet_to_json(wb.Sheets[chosenSheet], {header:1, defval:'', raw:false});
       } catch(err){
         statusEl.innerHTML = `⚠ تعذّر قراءة الملف — تأكد أنه بصيغة Excel (.xlsx) أو CSV سليمة. (${err && err.message ? err.message : 'خطأ غير معروف'})`;
         return;
