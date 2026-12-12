@@ -810,7 +810,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.23</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.24</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -2808,7 +2808,7 @@ function autoAttMap(){
 function autoPresent(id, date){ const t = teachers.find(x=>x.id===id); return !!(t && t.role==='معلم' && autoAttMap()[date+'|'+t.name]); }
 
 /* ================= v10.5.20 — عرض الخريطة لصفحة الحلقات والتوزيع ================= */
-let distMode = 'map', mapSel = null, mapHi = '', mapQ = '';
+let distMode = 'list', mapSel = null, mapHi = '', mapQ = '';
 const mapReal = ()=> circles.filter(c=>c.id!==0);
 function mapStatus(c, week){
   if(c.conflict || isOverCapacity(c, week)) return 'bad';
@@ -2824,7 +2824,7 @@ function mapMatchQ(c, week){
 }
 function mapChip(c, week){
   const st = mapStatus(c, week), ld = circleLoad(c, week), cap = circleCapacity(c);
-  const dim = (mapHi==='nolo' && ld>0) || (mapHi==='nt' && st!=='nt') || (mapHi==='free' && st!=='part' && st!=='empty') || (mapHi==='full' && st!=='full') || !mapMatchQ(c, week);
+  const dim = !qfMatch(c, mapHi, week) || !mapMatchQ(c, week);
   const tip = `${circleShort(c)} — ${hasTeacher(c)?'المعلم: '+c.teacher:'بدون معلم'} — ${ld}/${cap}`;
   return `<button type="button" class="mchip m-${st}${dim?' dim':''}${mapSel===c.id?' sel':''}" data-mapc="${c.id}" title="${H(tip)}" aria-label="${H(tip)}">${circleNo(c)}<span>${ld}/${cap===Infinity?'∞':cap}</span></button>`;
 }
@@ -2877,10 +2877,11 @@ function mapPanel(week){
 }
 function renderDistMap(week, alertsN){
   const real = mapReal().filter(c=>!isResCircle(c)), resC = mapReal().filter(isResCircle);
-  const days = narrDays().slice(); if(real.some(c=>!circleDays(c).length)) days.push('بدون يوم');
+  let days = narrDays().slice(); if(real.some(c=>!circleDays(c).length)) days.push('بدون يوم'); if(cFilters.day) days = days.filter(d=>d===cFilters.day);
   const inDay = (c,d)=> d==='بدون يوم' ? !circleDays(c).length : circleDays(c).includes(d);
   const tracks = trackDefs.map(t=>t.name).filter(n=>real.some(c=>c.track===n) || trackPlanOf(n));
   real.forEach(c=>{ if(!tracks.includes(c.track)) tracks.push(c.track); });
+  if(cFilters.track){ const keep = tracks.filter(n=>n===cFilters.track || categoryOf(n)===cFilters.track); tracks.length = 0; tracks.push(...keep); }
   const noT = real.filter(c=>!hasTeacher(c)).length;
   const freeSeats = real.filter(hasTeacher).reduce((a,c)=>a+Math.max(0, circleCapacity(c)-circleLoad(c,week)),0);
   const waiting = unassignedConfirmed(week).length, tFree = teachersWithoutCircle().length;
@@ -2897,16 +2898,7 @@ function renderDistMap(week, alertsN){
     : `<div class="card" style="text-align:center;padding:30px"><div style="font-weight:700;font-size:16px">لا توجد حلقات مفتوحة بعد</div><p class="muted">افتح الحلقات من خطة البرنامج واربط المعلمين بها بخطوة واحدة.</p><button type="button" class="pill-btn gold" data-maplinkall="1">فتح الحلقات وربط المعلمين</button></div>`;
   return `
   <div class="map-head">
-    <div class="map-cards">
-      <button type="button" class="map-card mc-err${mapHi==='nt'?' on':''}" data-maphi="nt"><span>حلقات بلا معلم</span><b>${noT}</b></button>
-      <button type="button" class="map-card${mapHi==='nolo'?' on':''}" data-maphi="nolo"><span>حلقات بلا طلاب</span><b>${real.filter(c=>!circleLoad(c,week)).length}</b></button>
-      <button type="button" class="map-card mc-warn${mapHi==='free'?' on':''}" data-maphi="free"><span>مقاعد فارغة</span><b>${freeSeats}</b></button>
-      <button type="button" class="map-card mc-info" data-mapwait="1"><span>بانتظار الترحيل</span><b>${waiting}</b></button>
-      <button type="button" class="map-card" data-mapfreet="1"><span>معلمون غير مرتبطين</span><b>${tFree}</b></button>
-      <button type="button" class="map-card" data-mapalerts="1"><span>ملاحظات</span><b>${alertsN}</b></button>
-    </div>
-    <div class="map-legend"><span><i class="lg m-full"></i>مكتملة</span><span><i class="lg m-part"></i>بها مقاعد</span><span><i class="lg m-empty"></i>فارغة</span><span><i class="lg m-nt"></i>بلا معلم</span><span><i class="lg m-bad"></i>تعارض / تجاوز</span><span class="muted">الرقم الكبير = رقم الحلقة · الصغير = الطلاب/الاستيعاب</span>
-      <input class="search" id="mapSearch" placeholder="ابحث عن طالب أو معلم أو رقم حلقة" value="${H(mapQ)}" style="margin-inline-start:auto;max-width:300px"></div>
+    <div class="map-legend"><span><i class="lg m-full"></i>مكتملة</span><span><i class="lg m-part"></i>بها مقاعد</span><span><i class="lg m-empty"></i>فارغة</span><span><i class="lg m-nt"></i>بلا معلم</span><span><i class="lg m-bad"></i>تعارض / تجاوز</span><span class="muted">الرقم الكبير = رقم الحلقة · الصغير = الطلاب/الاستيعاب</span></div>
   </div>
   <div class="map-wrap"><div class="map-main">${table}</div>${mapPanel(week)}</div>`;
 }
@@ -2959,7 +2951,7 @@ function renderDistribution(){
     const okT = !cFilters.teacher || (cFilters.teacher==='__none' ? (c.id!==0 && !hasTeacher(c)) : c.teacher===cFilters.teacher);
     const okD = !cFilters.day || circleDays(c).includes(cFilters.day);
     const okTr = !cFilters.track || categoryOf(c.track)===cFilters.track || c.track===cFilters.track;
-    const okQF = !cFilters.qf || c.id!==0 && (cFilters.qf==='nolo' ? !circleLoad(c,distWeek) : !hasTeacher(c));
+    const okQF = !cFilters.qf || (c.id!==0 && qfMatch(c, cFilters.qf, distWeek));
     const okS = okQF && (!cFilters.status || circleStatusOf(c,distWeek)===cFilters.status || (cFilters.status==='all_real' && c.id!==0));
     return okQ && okT && okD && okTr && okS;
   });
@@ -2984,69 +2976,64 @@ function renderDistribution(){
         ${(a.acts||[]).map(x=>btn(x,a.cid)).join('')}${a.act?btn(a.act,a.cid):''}</div>`).join('')}
       </div>
     </details>` : '';
-  const modeBar = `<div class="toolbar" style="margin-bottom:10px">
-    <div class="dist-modes" role="tablist"><button type="button" role="tab" class="${distMode==='map'?'on':''}" data-distmode="map">الخريطة</button><button type="button" role="tab" class="${distMode==='list'?'on':''}" data-distmode="list">القائمة</button></div>
-    <select class="sel" id="distWeekSel">${weekOptions.map(w=>`<option value="${w}" ${distWeek===w?'selected':''}>${w}${weekDates[w]?` — ${weekDates[w]}`:''}</option>`).join('')}</select>
-    <button type="button" class="pill-btn ghost${(distMode==='map'?mapHi:cFilters.qf)==='nolo'?' on-f':''}" data-qf="nolo">∅ بلا طلاب</button>
-    <button type="button" class="pill-btn ghost${(distMode==='map'?mapHi:cFilters.qf)==='nt'?' on-f':''}" data-qf="nt">👤 بلا معلم</button>
+  mapHi = cFilters.qf||''; mapQ = cFilters.q||'';
+  const realC = circles.filter(c=>c.id!==0 && !isResCircle(c));
+  const qfCount = k=> realC.filter(c=>qfMatch(c, k, distWeek)).length;
+  const chip = (k,l)=>`<button type="button" role="tab" class="filter-chip ${(cFilters.qf||'')===k?'active':''}" data-qf="${k}" aria-selected="${(cFilters.qf||'')===k}">${l} <span class="muted">(${k?qfCount(k):realC.length})</span></button>`;
+  const freeSeats = realC.filter(hasTeacher).reduce((a,c)=>a+Math.max(0, circleCapacity(c)-circleLoad(c,distWeek)),0);
+  const waitN = unassignedConfirmed(distWeek).length, tFreeN = teachersWithoutCircle().length;
+  const head = `<div class="toolbar">
+    <input class="search" id="distSearch" placeholder="ابحث باسم الطالب أو المعلم أو رقم الحلقة..." value="${H(cFilters.q||'')}">
     <span style="margin-inline-start:auto"></span>
-    <button class="pill-btn gold" id="openCircleBtn">+ فتح حلقة</button>
     <button class="pill-btn ghost" id="linkAllBtn" type="button">🔗 ربط جميع المعلمين</button>
     <button class="pill-btn ghost" id="migrateStudentsBtn">➜ ترحيل الطلاب</button>
     <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="distmore">⋮ أدوات</button>
       <div class="ov-menu" id="ovmenu-distmore">
         <button type="button" id="reqStuBtn">🎯 طلب طلاب للحلقات الفارغة</button>
-        <button type="button" id="delEmptyBtn" class="danger">🗑 حذف الحلقات الفارغة وتحويل معلميها للاحتياط</button>
         <button type="button" id="distPlanBtn">${ICON('sparkle')} خطة توزيع ذكية</button>
         <button type="button" id="openResCircleBtn">🟠 فتح حلقة احتياط</button>
         <button type="button" id="distSwapTeachersBtn">⇄ نقل / تبديل المعلمين</button>
         <button type="button" id="distMigTeachersBtn">👥 ترحيل المعلمين حسب الأيام</button>
         <button type="button" id="distSwapBtn">⇄ تبديل ربع القرآن مع 5 أجزاء</button>
+        <div class="ov-sep"></div>
         <button type="button" id="formsBtn">🖨 استمارات المتابعة</button>
         <button type="button" id="printRosterBtn">🖨 طباعة كشف الحلقات</button>
         <button type="button" id="forecastBtn">${ICON('chart')} توقع الاحتياج</button>
-        ${(n=>n?`<button type="button" id="noCircleBtn">⚠ ${n} معلم بلا حلقة</button>`:'')(teachersWithoutCircle().length)}
+        <div class="ov-sep"></div>
+        <button type="button" id="delEmptyBtn" class="danger">🗑 حذف الحلقات الفارغة وتحويل معلميها للاحتياط</button>
       </div></div>
-  </div>`;
-  if(distMode==='map') return modeBar + renderDistMap(distWeek, alerts.length);
-  const sc = (key, ico, label, val, cls)=>`<div class="stat-click ${cFilters.status===key?'on':''}" data-cstatus="${key}">${kpi(ico,label,val,'',true,cls)}</div>`;
-  return `${modeBar}
-  ${distCapacityBox(distWeek)}
-  <div class="grid grid-4" style="margin-bottom:12px">
-    ${kpi('✓','مؤكدون (هذا الأسبوع)', stats.confirmedCount, '', true, 'ic-confirmed', 'students?flag=conf&week='+encodeURIComponent(distWeek))}
-    ${kpi('➜','موزّعون', stats.distributedCount, '', true, 'ic-students', 'students?f=distributed&week='+encodeURIComponent(distWeek))}
-    ${kpi('⏳','غير موزّعين', stats.undistributed, stats.undistributed?'يحتاج متابعة':'', !stats.undistributed, 'ic-waiting', 'coordination?tab=noCircle')}
-    ${kpi('!','حلقات مطلوب فتحها', stats.neededTotal, stats.neededTotal?'نقص':'مكتمل', !stats.neededTotal, 'ic-alerts')}
+    <button class="pill-btn gold" id="openCircleBtn">+ فتح حلقة</button>
   </div>
-  <div class="card" style="margin-bottom:16px">
-    <h3 style="margin-bottom:10px">إحصائيات الحلقات <span class="muted" style="font-weight:500">— اضغط على أي بطاقة لتصفية الحلقات</span></h3>
-    <div class="grid grid-4">
-      ${sc('all_real','◎','إجمالي الحلقات', cs.total, 'ic-distribution')}
-      ${sc('nt_s','👥','حلقات بها طلاب بدون معلم', cs.by.nt_s.length, 'ic-alerts')}
-      ${sc('nt_e','∅','حلقات فارغة (لا معلم ولا طالب)', cs.by.nt_e.length, 'ic-alerts')}
-      ${sc('t_e','◈','حلقات بمعلم وبلا طلاب', cs.by.t_e.length, 'ic-waiting')}
-      ${sc('full','✔','حلقات مكتملة', cs.by.full.length, 'ic-confirmed')}
-      ${sc('partial','◐','حلقات بها مقاعد شاغرة', cs.by.partial.length, 'ic-students')}
-      ${kpi('▦','المقاعد: المشغول / الإجمالي', `${cs.seated} / ${cs.seats}`, `إشغال ${cs.fill}% — شاغر ${cs.freeSeats}`, true, 'ic-reports', 'distribution?cst=partial')}
-      ${kpi('◇','معلمون بلا حلقة · طلاب الاحتياط', `${cs.teachersFree} · ${cs.reserveCount}`, '', true, 'ic-teachers', 'fn?f=unassignedTeachers')}
-    </div>
-    <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center"><span class="muted">الحلقات حسب اليوم:</span>
-      ${Object.keys(cs.byDay).map(d=>`<span class="pill ${cFilters.day===d?'st-confirmed':'st-new'}" style="cursor:pointer" data-cday="${d}">${d}: ${cs.byDay[d]}</span>`).join('') || '<span class="muted">—</span>'}
-    </div>
+  <div class="tabs-main" role="tablist" aria-label="حالة الحلقة" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+    ${chip('','الكل')}${chip('nt','بلا معلم')}${chip('nolo','بلا طلاب')}${chip('free','بها مقاعد')}${chip('full','مكتملة')}
+    <span style="margin-inline-start:auto"></span>
+    <div class="dist-modes" role="tablist" aria-label="طريقة العرض"><button type="button" class="${distMode==='list'?'on':''}" data-distmode="list">القائمة</button><button type="button" class="${distMode==='map'?'on':''}" data-distmode="map">الخريطة</button></div>
   </div>
-  ${banner}
   <div class="toolbar">
-    <input class="search" id="distSearch" placeholder="بحث باسم الطالب أو جزء منه أو رقم الحلقة..." value="${cFilters.q}">
-    <select class="sel" id="distTeacher"><option value="">كل المعلمين</option><option value="__none" ${cFilters.teacher==='__none'?'selected':''}>— حلقات بلا معلم —</option>${teacherVals.map(t=>`<option ${cFilters.teacher===t?'selected':''}>${t}</option>`).join('')}</select>
+    <select class="sel" id="distWeekSel">${weekOptions.map(w=>`<option value="${w}" ${distWeek===w?'selected':''}>${w}${weekDates[w]?` — ${weekDates[w]}`:''}</option>`).join('')}</select>
     <select class="sel" id="distDay"><option value="">كل الأيام</option>${narrDays().map(d=>`<option ${cFilters.day===d?'selected':''}>${d}</option>`).join('')}</select>
     <select class="sel" id="distTrack"><option value="">كل المسارات</option>${getTrackCategories().map(t=>`<option ${cFilters.track===t?'selected':''}>${t}</option>`).join('')}</select>
-    <select class="sel" id="distStatus"><option value="">كل حالات الحلقات</option>${[['nt_s','بها طلاب بلا معلم'],['nt_e','فارغة بلا معلم'],['t_e','بمعلم وبلا طلاب'],['full','مكتملة'],['partial','بها شاغر']].map(x=>`<option value="${x[0]}" ${cFilters.status===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>
+    ${distMode==='list'?`<select class="sel" id="distTeacher"><option value="">كل المعلمين</option>${teacherVals.map(t=>`<option ${cFilters.teacher===t?'selected':''}>${H(t)}</option>`).join('')}</select>`:''}
     <button class="pill-btn ghost" id="distResetF">✕ مسح التصفية</button>
-    <span class="muted" style="margin-right:auto">التحقق من السعة: ${capacityEnforced?'<b style="color:var(--moss)">مفعّل</b>':'<b style="color:var(--rose)">معطّل</b>'} · المعروض ${list.length} حلقة</span>
+    <span class="muted" style="margin-inline-start:auto">المعروض ${distMode==='list'?list.length:realC.length} حلقة</span>
   </div>
+  <div class="grid grid-4" style="margin-bottom:12px">
+    ${kpi('▦','المقاعد المشغولة', `${cs.seated} / ${cs.seats}`, `إشغال ${cs.fill}%`, true, 'ic-reports')}
+    ${kpi('◐','مقاعد فارغة', freeSeats, '', true, 'ic-students')}
+    ${kpi('⏳','بانتظار الترحيل', waitN, waitN?'يحتاج ترحيل':'', !waitN, 'ic-waiting', 'fn?f=distWait')}
+    ${kpi('◇','معلمون غير مرتبطين', tFreeN, '', true, 'ic-teachers', 'fn?f=unassignedTeachers')}
+  </div>
+  <details class="card dist-cap" style="margin-bottom:12px;padding:10px 16px"><summary style="cursor:pointer;font-weight:600">الاستيعاب حسب المسار</summary>${distCapacityBox(distWeek)}</details>
+  ${banner}`;
+  if(distMode==='map') return head + renderDistMap(distWeek, alerts.length);
+  return `${head}
   ${list.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table">
     <thead><tr><th style="width:21%">الحلقة</th><th style="width:20%">المعلم</th><th>الطلاب</th><th style="width:96px">الإشغال</th><th style="text-align:left;width:140px">الإجراءات</th></tr></thead>
     <tbody>${list.map(c=>circleRow(c, distWeek)).join('')}</tbody></table></div></div>` : '<div class="empty">لا توجد حلقات مطابقة</div>'}`;
+}
+function qfMatch(c, k, week){
+  if(!k) return true; const ld = circleLoad(c, week);
+  return k==='nt' ? !hasTeacher(c) : k==='nolo' ? !ld : k==='free' ? (hasTeacher(c) && !isFull(c, week)) : k==='full' ? isFull(c, week) : true;
 }
 function circleRow(c, week){
   const isReserve = c.id===0;
@@ -9103,7 +9090,7 @@ function resetForNewProgram(){
 let coordSt = '';
 let goLabel = null;
 const goSig = ()=> JSON.stringify([activeFilter, sFilters, coordSt, coordTab, cFilters, tFilters, teacherSubView]);
-const GO_FNS = { unassignedTeachers: ()=>openUnassignedTeachersModal(), ncReport: ()=>openReportModal(NC_REP_NAME), ageReport: ()=>openReportModal(AGE_REP_NAME) };
+const GO_FNS = { unassignedTeachers: ()=>openUnassignedTeachersModal(), distWait: ()=>{ const m=document.getElementById('migrateStudentsBtn'); if(m) m.click(); }, ncReport: ()=>openReportModal(NC_REP_NAME), ageReport: ()=>openReportModal(AGE_REP_NAME) };
 function coordStMatch(s){
   if(!coordSt) return true;
   if(coordSt==='__contacted') return s.status!=='new';
@@ -9797,7 +9784,7 @@ function bind(view){
   if(view==='distribution'){
     const $o=id=>document.getElementById(id)||{};
     if(distMode==='map') bindDistMap();
-    document.querySelectorAll('[data-qf]').forEach(b=>b.onclick=()=>{ const k=b.dataset.qf; if(distMode==='map') mapHi = mapHi===k?'':k; else cFilters.qf = cFilters.qf===k?'':k; render('distribution'); });
+    document.querySelectorAll('[data-qf]').forEach(b=>b.onclick=()=>{ cFilters.qf = b.dataset.qf; render('distribution'); });
     $o('reqStuBtn').onclick = ()=>openRequestStudentsModal(null, distWeek);
     $o('delEmptyBtn').onclick = ()=>openDelToReserveModal();
     document.querySelectorAll('[data-reqstu]').forEach(b=>b.onclick=()=>openRequestStudentsModal([+b.dataset.reqstu], distWeek));
@@ -9831,7 +9818,7 @@ function bind(view){
       }
     };
     $o('printRosterBtn').onclick = ()=>printCirclesRoster(distWeek);
-    $o('distSearch').oninput = e=>{ cFilters.q = e.target.value; render('distribution'); };
+    $o('distSearch').oninput = e=>{ cFilters.q = e.target.value; const p=e.target.selectionStart; render('distribution'); const n=document.getElementById('distSearch'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(_){} } };
     $o('distTeacher').onchange = e=>{ cFilters.teacher = e.target.value; render('distribution'); };
     $o('distDay').onchange = e=>{ cFilters.day = e.target.value; render('distribution'); };
     $o('distTrack').onchange = e=>{ cFilters.track = e.target.value; render('distribution'); };
