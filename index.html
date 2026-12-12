@@ -632,11 +632,17 @@
   .card > table, .card > div > table{border-radius:8px;overflow:visible}
   .tbl-scroll{overflow:visible}
   .card.tbl-card{padding:0}
-  .st-table td:nth-child(4){white-space:nowrap}
-  .st-table td:nth-child(7) > div{flex-wrap:nowrap!important}
+  .st-table{width:100%;table-layout:auto}
+  .st-table .c-circ{min-width:150px;max-width:240px} .st-table .c-when{min-width:120px} .st-table .c-st{min-width:96px}
+  .st-table .c-name{min-width:170px!important}
+  @media (max-width:1250px){ .tbl-card .tbl-scroll{overflow-x:auto} .st-table th{position:static} .st-table .who .avatar{display:none} }
+  .st-circ{display:flex;gap:8px;align-items:center} .st-cno{flex:none;width:30px;height:30px;border-radius:8px;background:var(--primary-tint);color:var(--primary);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+  .st-ct{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .st-cs{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res-info.st-res{white-space:normal;margin-top:5px;max-width:260px}
+  .tabs-main .mig-chip{font-size:12.5px;white-space:nowrap}
   .st-table td{padding:8px 12px}
   .st-table .c-name{min-width:200px}
-  .st-table .c-teacher{min-width:150px}
+  .st-table .td-act{width:44px}
   .nowrap{white-space:nowrap}
   .bulk-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;background:var(--primary-tint);border-bottom:1px solid #D3E3E0;font-size:13px}
   .bulk-inline .grow{flex:1}
@@ -880,7 +886,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.27</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.28</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -2439,17 +2445,14 @@ function renderStudents(){
   const allSel = pageList.length && pageList.every(x=>selected.has(x.id));
   const row = s=>{
     const st = statusMap[s.status]||{l:s.status,c:''}; const c = circleOf(s.id); const sel = selected.has(s.id);
-    const circleCell = c ? (c.id===0 ? '<span class="pill st-reserve">حلقة الاحتياط</span>' : `<div style="font-weight:500">${H(circleShort(c))}</div><div class="muted" style="font-size:12px">${H(circleDayText(c))}</div>`) : '<span class="muted">بلا حلقة</span>';
-    const teacherCell = c && c.id!==0 ? (hasTeacher(c) ? H(c.teacher) : '<span class="pill st-apology">بلا معلم</span>') : '<span class="muted">—</span>';
+    const circleCell = c ? (c.id===0 ? '<span class="pill st-reserve">حلقة الاحتياط</span>' : `<div class="st-circ"><span class="st-cno">${circleNo(c)}</span><div style="min-width:0"><div class="st-ct" title="${H(circleShort(c))}">${c.kind==='reserve'?'حلقة احتياط':H(c.track)}</div><div class="st-cs">${hasTeacher(c)?H(c.teacher):'<span style="color:var(--err)">بلا معلم</span>'}</div></div></div>`) : '<span class="muted">بلا حلقة</span>';
     return `<tr class="${sel?'row-sel':''}">
       <td class="td-chk"><input type="checkbox" class="chk" data-sel="${s.id}" aria-label="تحديد ${H(s.name)}" ${sel?'checked':''}></td>
       <td class="c-name"><div class="who">${avatarHtml(s.name)}<div style="min-width:0"><button type="button" class="link-name" data-sfile="${s.id}">${H(s.name)}</button><div class="muted" style="font-size:12px">${s.regNo?`<span class="tnum">#${s.regNo}</span> · `:''}${H(s.track)}${s.nat?' · '+H(s.nat):''}${ageOf(s)!==null?' · '+ageTxt(s):''}</div>${(b=>b?`<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${b}</div>`:'')(pastBadge(s)+pastRuleBadge(s)+riskBadge(s)+nextTrackBadge(s))}</div></div></td>
       <td class="tnum nowrap" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td>
-      <td>${circleCell}${resInfoText(s)?`<span class="res-info" style="margin-top:4px" title="${H(resInfoText(s))}">${H(resInfoText(s))}</span>`:''}</td>
-      <td class="c-teacher">${teacherCell}</td>
-      <td class="nowrap">${wkChip(s.week)}</td>
-      <td><div style="display:flex;gap:4px;flex-wrap:wrap">${dayChip(s.day)}</div>${movedBadges(s)?`<div style="margin-top:4px">${movedBadges(s)}</div>`:''}</td>
-      <td><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="pill ${st.c}">${st.l}</span>${isStage2(s)?'<span class="pill st-reserve">السرد الثاني</span>':''}${trackNoteBadge(s)}</div></td>
+      <td class="c-circ">${circleCell}${resInfoText(s)?`<span class="res-info st-res" title="${H(resInfoText(s))}">${H(resInfoText(s))}</span>`:''}</td>
+      <td class="c-when"><div style="display:flex;gap:4px;flex-wrap:wrap">${wkChip(s.week)}${dayChip(s.day)}</div>${movedBadges(s)?`<div style="margin-top:4px">${movedBadges(s)}</div>`:''}</td>
+      <td class="c-st"><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="pill ${st.c}">${st.l}</span>${isStage2(s)?'<span class="pill st-reserve">السرد الثاني</span>':''}${trackNoteBadge(s)}</div></td>
       <td class="td-act"><div class="ov-wrap"><button type="button" class="ov-dots" data-ovtoggle="s${s.id}" aria-label="إجراءات ${H(s.name)}">⋮</button>
         <div class="ov-menu" id="ovmenu-s${s.id}">
           <button type="button" data-sfile="${s.id}">📄 ملف الطالب</button>
@@ -2487,7 +2490,7 @@ function renderStudents(){
   </div>
   <div class="tabs-main" role="tablist" aria-label="حالة الطالب">
     ${statFilters.map(([k,l])=>`<button type="button" role="tab" class="filter-chip ${activeFilter===k?'active':''}" data-f="${k}" aria-selected="${activeFilter===k}">${l}</button>`).join('')}
-    ${(n=>n?`<button type="button" class="qbtn" id="stShowMig" style="margin-inline-start:auto" title="الطلاب الذين رُحّلوا إلى الحلقات أو أنهوا السرد مخفيون هنا للترتيب — تجدهم في صفحة الحلقات">${sFilters.showMig?'إخفاء':'إظهار'} المرحّلين للحلقات (${n})</button>`:'')(students.filter(studentMigrated).length)}
+    ${(n=>n?`<button type="button" class="filter-chip mig-chip ${sFilters.showMig?'active':''}" id="stShowMig" style="margin-inline-start:auto" title=""الطلاب الذين رُحّلوا إلى الحلقات أو أنهوا السرد مخفيون هنا للترتيب — تجدهم في صفحة الحلقات">${sFilters.showMig?'إخفاء':'إظهار'} المرحّلين للحلقات (${n})</button>`:'')(students.filter(studentMigrated).length)}
   </div>
   <div class="toolbar">
     <select class="sel" id="fTrack" aria-label="المسار"><option value="">كل المسارات</option>${tracks.map(t=>`<option ${sFilters.track===t?'selected':''}>${t} (${trackCount(t)})</option>`).join('')}</select>
@@ -2521,7 +2524,7 @@ function renderStudents(){
       <button type="button" data-bulk="confirmed">✅ تأكيد جماعي</button><button type="button" data-bulk="reserve">⭐ احتياط جماعي</button>
       <button type="button" data-bulk="track-transfer">➜ ترحيل حسب المسار</button><button type="button" data-bulk="wa">📲 واتساب</button><button type="button" data-bulk="clear">إلغاء التحديد</button></div>` : ''}
     ${list.length ? `<div class="tbl-scroll"><table class="st-table">
-      <thead><tr><th class="td-chk"><input type="checkbox" class="chk" id="stAll" aria-label="تحديد كل طلاب الصفحة" ${allSel?'checked':''}></th><th>الطالب</th><th>الجوال</th><th>الحلقة</th><th>المعلم</th><th>الأسبوع</th><th>اليوم</th><th>الحالة</th><th class="td-act"><span class="sr-only">إجراءات</span></th></tr></thead>
+      <thead><tr><th class="td-chk"><input type="checkbox" class="chk" id="stAll" aria-label="تحديد كل طلاب الصفحة" ${allSel?'checked':''}></th><th>الطالب</th><th>الجوال</th><th>الحلقة والمعلم</th><th>الأسبوع واليوم</th><th>الحالة</th><th class="td-act"><span class="sr-only">إجراءات</span></th></tr></thead>
       <tbody>${pageList.map(row).join('')}</tbody></table></div>
     <div class="pager"><span class="muted tnum">عرض ${from+1}–${from+pageList.length} من ${list.length}</span>
       <div style="display:flex;gap:8px"><button type="button" class="pill-btn ghost" id="stPrev" ${stPage<=1?'disabled':''}>السابق</button><button type="button" class="pill-btn ghost" id="stNext" ${stPage>=pages?'disabled':''}>التالي</button></div></div>`
