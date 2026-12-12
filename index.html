@@ -169,9 +169,10 @@
   .cap-box{margin-bottom:14px}.cap-tbl td,.cap-tbl th{text-align:center;padding:6px 8px;font-size:13px}.cap-tbl td:first-child,.cap-tbl th:first-child{text-align:right}
   .cap-tbl td.ok{color:#1E6B3A;font-weight:800}.cap-tbl td.zero{color:#A33;font-weight:800}.cap-tbl tr.tot td{font-weight:800;border-top:2px solid var(--line)}
   .cap-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cap-chips span{border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12.5px;background:var(--sub,#F6F6F4)}.cap-chips b.z{color:#A33}
-  .m-section .track-chip-row{display:grid!important;grid-template-columns:minmax(140px,1fr) auto 54px auto 64px auto 22px 118px;align-items:center;gap:6px 8px}
-  .m-section .track-chip-row input[type=number]{width:100%!important}.tp-out{font-size:12.5px;color:var(--teal-dark,#1F6F78);white-space:nowrap}
-  @media(max-width:720px){.m-section .track-chip-row{grid-template-columns:1fr auto 54px;}.m-section .track-chip-row>label{grid-column:1/-1}}
+  .tp-tbl{width:100%;border-collapse:collapse;font-size:13px}.tp-tbl th{background:var(--sub,#F6F6F4);font-weight:700;font-size:12px;padding:6px 4px;text-align:center;line-height:1.3}.tp-tbl th small{font-weight:400;color:var(--muted)}
+  .tp-tbl td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:center}.tp-tbl td.tn{text-align:right;font-weight:600;min-width:130px}
+  .tp-tbl input[type=number]{width:62px!important;text-align:center;padding:5px 4px}.tp-tbl td.o{font-weight:800;color:var(--teal-dark,#1F6F78)}
+  .tp-tbl tfoot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0;background:var(--sub,#F6F6F4)}
   .tp-sum{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--sub,#F6F6F4);font-size:13.5px}
   .sheet-ask{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel,#fff);color:var(--text)}
   .sheet-ask .sa-list{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}.sheet-ask label{display:flex;gap:8px;align-items:center;font-weight:400}
@@ -746,7 +747,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.16</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.17</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1361,14 +1362,17 @@ function openProgramModal(editIndex){
   const EP = (editIndex!==undefined && editIndex!==null && programs[editIndex]) ? programs[editIndex] : null;
   const tpOf = n=> EP && Array.isArray(EP.trackPlan) ? EP.trackPlan.find(x=>x.track===n) : null;
   const tOn = n=> !EP || !Array.isArray(EP.trackPlan) || !EP.trackPlan.length || !!tpOf(n);
-  const tracksHtml = trackDefs.map((t,i)=>`
-    <div class="track-chip-row">
-      <label style="display:flex;align-items:center;gap:6px;flex:1"><input type="checkbox" class="chk" ${tOn(t.name)?'checked':''} data-track-en="${i}"> ${t.name}</label>
-      <span class="muted">طلاب/معلم في اليوم</span><input type="number" min="1" value="${t.perTeacher}" data-track-pt="${i}">
-      <span class="muted">طلاب متوقعون</span><input type="number" min="0" value="${(tpOf(t.name)||{}).students ?? t.planExp ?? 36}" data-track-exp="${i}" style="width:70px">
-      <span class="muted">شهادة</span><input type="checkbox" ${t.cert?'checked':''} data-track-cert="${i}">
-      <span class="tp-out" data-track-out="${i}"></span>
-    </div>`).join('');
+  const perDayOf = t=>{ const p = tpOf(t.name); return p ? (p.perDay ?? p.students ?? 0) : (t.planExp ?? 0); };
+  const tracksHtml = `<div style="overflow:auto"><table class="tp-tbl">
+    <thead><tr><th></th><th>المسار</th><th>طلاب لكل معلم<br><small>في اليوم</small></th><th>الطلاب المتوقعون<br><small>في اليوم</small></th><th>الطلاب المتوقعون<br><small>في البرنامج كاملاً</small></th><th>حلقات<br><small>في اليوم</small></th><th>معلمون<br><small>في اليوم</small></th><th>شهادة</th></tr></thead>
+    <tbody>${trackDefs.map((t,i)=>`<tr>
+      <td><input type="checkbox" class="chk" ${tOn(t.name)?'checked':''} data-track-en="${i}"></td>
+      <td class="tn">${H(t.name)}</td>
+      <td><input type="number" min="1" value="${t.perTeacher}" data-track-pt="${i}"></td>
+      <td><input type="number" min="0" value="${perDayOf(t)}" data-track-exp="${i}"></td>
+      <td class="o" data-track-prog="${i}">—</td><td class="o" data-track-circ="${i}">—</td><td class="o" data-track-tch="${i}">—</td>
+      <td><input type="checkbox" ${t.cert?'checked':''} data-track-cert="${i}"></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td></td><td>الإجمالي</td><td></td><td id="tpSumDay">0</td><td id="tpSumProg">0</td><td id="tpSumCirc">0</td><td id="tpSumTch">0</td><td></td></tr></tfoot></table></div>`;
   const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
   const body = `
     <div class="m-section">
@@ -1398,22 +1402,22 @@ function openProgramModal(editIndex){
     </div>
     <div class="m-section">
       <div class="m-section-title">المسارات وقوانينها (نصاب كل معلم)</div>
-      <div class="muted" style="font-size:12.5px;margin-bottom:6px">النصاب في سرد اليوم الواحد: القرآن كاملاً ونصف القرآن بكل مساراته طالب لكل معلم، ربع القرآن طالبان لكل معلم، 5 أجزاء 3 طلاب لكل معلم. اكتب عدد الطلاب المتوقع لكل مسار فيُحسب المعلمون والحلقات تلقائياً.</div>
+      <div class="muted" style="font-size:12.5px;margin-bottom:6px">اكتب عدد الطلاب المتوقع <b>في اليوم الواحد</b> لكل مسار. النصاب: القرآن كاملاً ونصف القرآن بكل مساراته طالب لكل معلم، ربع القرآن طالبان، 5 أجزاء 3 طلاب. حلقات اليوم = طلاب اليوم ÷ النصاب، ولكل حلقة معلم. طلاب البرنامج كاملاً = طلاب اليوم × أيام السرد × الأسابيع.</div>
       ${tracksHtml}
       <div class="tp-sum" id="pfTrackSum"></div>
     </div>
     <div class="m-section">
       <div class="m-section-title">صلاحيات المعلمين والمشرفين</div>
       <div class="field-row">
-        <div class="field"><label>عدد المعلمين المطلوب (يُحسب تلقائياً من المسارات أعلاه)</label><input type="number" id="pfTeachers" value="5" readonly style="background:var(--sub,#F6F6F4);font-weight:800"></div>
+        <div class="field"><label>عدد المعلمين المطلوب في اليوم (يُحسب تلقائياً من المسارات أعلاه)</label><input type="number" id="pfTeachers" value="5" readonly style="background:var(--sub,#F6F6F4);font-weight:800"></div>
         <div class="field"><label>عدد المشرفين</label><input type="number" id="pfSupers" value="${EP&&EP.supers!=null?EP.supers:2}"></div>
       </div>
     </div>
     <div class="m-section">
       <div class="m-section-title">توزيع الحلقات</div>
       <div class="field-row">
-        <div class="field"><label>عدد الطلاب المتوقع (مجموع المسارات)</label><input type="number" id="pfExpected" value="180" readonly style="background:var(--sub,#F6F6F4);font-weight:800"></div>
-        <div class="field"><label>عدد الحلقات (يُحسب حسب المسار — يمكنك تعديله)</label><input type="number" min="0" id="pfPlanned" value="${plannedCircles||40}"></div>
+        <div class="field"><label>عدد الطلاب المتوقع في البرنامج كاملاً (من المسارات)</label><input type="number" id="pfExpected" value="180" readonly style="background:var(--sub,#F6F6F4);font-weight:800"></div>
+        <div class="field"><label>عدد الحلقات في الأسبوع (حلقات اليوم × أيام السرد — يمكنك تعديله)</label><input type="number" min="0" id="pfPlanned" value="${plannedCircles||40}"></div>
       </div>
       <button class="qbtn" id="pfCalcBtn" type="button">↻ احسب توزيع الحلقات تلقائياً</button>
       <div id="pfCalcResult" class="muted" style="margin-top:10px;line-height:2"></div>
@@ -1438,22 +1442,24 @@ function openProgramModal(editIndex){
   document.getElementById('pfBackupBtn').onclick = ()=> downloadBackup();
   /* حساب تلقائي: لكل مسار — الحلقات = الطلاب ÷ نصاب المعلم في اليوم، والمعلمون = الحلقات ÷ أيام السرد */
   const pfPlan = ()=>{
-    const D = Math.max(1, document.querySelectorAll('.pfDay:checked').length);
+    const D = Math.max(1, document.querySelectorAll('.pfDay:checked').length), W = Math.max(1, +document.getElementById('pfWeeks').value||1);
     const L = trackDefs.map((t,i)=>{ const on = document.querySelector(`[data-track-en="${i}"]`).checked, pt = Math.max(1, +document.querySelector(`[data-track-pt="${i}"]`).value||1), ex = Math.max(0, +document.querySelector(`[data-track-exp="${i}"]`).value||0);
-      const circ = on && ex ? Math.ceil(ex/pt) : 0, tch = on && ex ? Math.ceil(ex/(pt*D)) : 0; return {t, i, on, pt, ex, circ, tch}; });
-    L.forEach(x=>{ const o = document.querySelector(`[data-track-out="${x.i}"]`); o.innerHTML = x.on && x.ex ? `<b>${x.circ}</b> حلقة · <b>${x.tch}</b> معلم` : '<span class="muted">—</span>'; });
-    const on = L.filter(x=>x.on), ex = on.reduce((a,x)=>a+x.ex,0), circ = on.reduce((a,x)=>a+x.circ,0), tch = on.reduce((a,x)=>a+x.tch,0);
-    document.getElementById('pfTrackSum').innerHTML = `المجموع: <b>${ex}</b> طالب · <b>${circ}</b> حلقة · <b>${tch}</b> معلم ${D>1?`<span class="muted">(على ${D} أيام سرد — المعلم الواحد يغطي حلقة في كل يوم)</span>`:'<span class="muted">(يوم سرد واحد — اختر أيام التنفيذ أعلاه لتوزيع المعلمين على الأيام)</span>'}`;
-    document.getElementById('pfTeachers').value = tch; document.getElementById('pfExpected').value = ex;
-    return {L, ex, circ, tch, D};
+      const circDay = on && ex ? Math.ceil(ex/pt) : 0, prog = on ? ex*D*W : 0; return {t, i, on, pt, ex, prog, circDay, tch:circDay, circ:circDay*D}; });
+    const set = (k,i,v)=>{ const e = document.querySelector(`[data-track-${k}="${i}"]`); if(e) e.textContent = v; };
+    L.forEach(x=>{ set('prog',x.i, x.on&&x.ex?x.prog:'—'); set('circ',x.i, x.on&&x.ex?x.circDay:'—'); set('tch',x.i, x.on&&x.ex?x.tch:'—'); });
+    const on = L.filter(x=>x.on), ex = on.reduce((a,x)=>a+x.ex,0), prog = on.reduce((a,x)=>a+x.prog,0), circDay = on.reduce((a,x)=>a+x.circDay,0), tch = circDay, circ = circDay*D;
+    document.getElementById('tpSumDay').textContent = ex; document.getElementById('tpSumProg').textContent = prog; document.getElementById('tpSumCirc').textContent = circDay; document.getElementById('tpSumTch').textContent = tch;
+    document.getElementById('pfTrackSum').innerHTML = `في اليوم الواحد: <b>${ex}</b> طالب في <b>${circDay}</b> حلقة بـ <b>${tch}</b> معلم · أيام السرد في الأسبوع: <b>${D}</b> · الأسابيع: <b>${W}</b> · البرنامج كاملاً: <b>${prog}</b> طالب، و<b>${circ}</b> حلقة في الأسبوع (حلقات كل يوم مستقلة)`;
+    document.getElementById('pfTeachers').value = tch; document.getElementById('pfExpected').value = prog;
+    return {L, ex, prog, circ, circDay, tch, D, W};
   };
-  document.querySelectorAll('[data-track-en],[data-track-pt],[data-track-exp],.pfDay').forEach(e=>e.addEventListener('input', ()=>{ const r = pfPlan(); document.getElementById('pfPlanned').value = r.circ; }));
+  document.querySelectorAll('[data-track-en],[data-track-pt],[data-track-exp],.pfDay,#pfWeeks').forEach(e=>e.addEventListener('input', ()=>{ const r = pfPlan(); document.getElementById('pfPlanned').value = r.circ; }));
   { const r = pfPlan(); if(!EP) document.getElementById('pfPlanned').value = r.circ; else document.getElementById('pfPlanned').value = plannedCircles || r.circ; }
   document.getElementById('pfCalcBtn').onclick = ()=>{
     const r = pfPlan();
     document.getElementById('pfPlanned').value = r.circ;
-    document.getElementById('pfCalcResult').innerHTML = r.L.filter(x=>x.on && x.ex).map(x=>`<div>• <b>${x.t.name}</b> — ${x.ex} طالب ÷ ${x.pt} لكل معلم = <b>${x.circ}</b> حلقة، بـ <b>${x.tch}</b> معلم${r.D>1?` على ${r.D} أيام`:''}</div>`).join('')
-      + `<div style="margin-top:6px">الإجمالي: <b>${r.circ}</b> حلقة و<b>${r.tch}</b> معلم (وُضع في الخانات ويمكنك تعديل عدد الحلقات)</div>`;
+    document.getElementById('pfCalcResult').innerHTML = r.L.filter(x=>x.on && x.ex).map(x=>`<div>• <b>${x.t.name}</b> — ${x.ex} طالب في اليوم ÷ ${x.pt} لكل معلم = <b>${x.circDay}</b> حلقة و<b>${x.tch}</b> معلم في اليوم (× ${r.D} أيام = ${x.circ} حلقة في الأسبوع)</div>`).join('')
+      + `<div style="margin-top:6px">الإجمالي: <b>${r.circDay}</b> حلقة و<b>${r.tch}</b> معلم في اليوم — <b>${r.circ}</b> حلقة في الأسبوع (وُضعت في «عدد الحلقات» ويمكنك تعديله)</div>`;
   };
   const pfUpd = ()=>{ const p = {nameEn:document.getElementById('pfNameEn').value, gYear:document.getElementById('pfGYear').value, edition:document.getElementById('pfEdition').value};
     document.getElementById('pfCode').textContent = programCode(p); document.getElementById('pfCertEx').textContent = certNoFor(p, 345); };
@@ -1473,7 +1479,7 @@ function openProgramModal(editIndex){
       if(ns==='مفتوح' && EP.status!=='مفتوح'){ programs.forEach(x=>{ if(x!==EP && x.status==='مفتوح') x.status='مغلق'; }); EP.reopenedAt = Date.now(); }
       if(ns!=='مفتوح' && EP.status==='مفتوح') EP.closedAt = Date.now();
       Object.assign(EP, extra, {name: name || EP.name, nameEn, gYear:gY, edition:ed, status:ns, weeks:+document.getElementById('pfWeeks').value || EP.weeks,
-        teachersNeeded: plan.tch, trackPlan: plan.L.filter(x=>x.on).map(x=>({track:x.t.name, students:x.ex, perTeacher:x.pt, circles:x.circ, teachers:x.tch}))});
+        teachersNeeded: plan.tch, trackPlan: plan.L.filter(x=>x.on).map(x=>({track:x.t.name, perDay:x.ex, students:x.prog, perTeacher:x.pt, circles:x.circ, circlesPerDay:x.circDay, teachers:x.tch}))});
       if(extra.place){ try{ branding.rep = Object.assign({}, branding.rep||{}, {place:extra.place}); }catch(e){} }
       closeModal(); toast(`حُفظت إعدادات «${EP.name}»`); render(currentView); return;
     }
@@ -1490,7 +1496,7 @@ function openProgramModal(editIndex){
     plan.L.forEach(x=>{ x.t.perTeacher = x.pt; x.t.planExp = x.ex; const c = document.querySelector(`[data-track-cert="${x.i}"]`); if(c) x.t.cert = c.checked; });
     const pd = [...document.querySelectorAll('.pfDay:checked')].map(e=>e.value); if(pd.length) narrationDays = pd;
     programs.forEach(p=>{ if(p.status==='مفتوح') p.status='مغلق'; });
-    regOpen = true; programs.unshift({name, nameEn, gYear, edition, status:'مفتوح', openedAt:Date.now(), weeks, students:expected, circles: plannedCircles || Math.max(1, Math.round(expected/25)), ...extra, teachersNeeded: plan.tch, trackPlan: plan.L.filter(x=>x.on).map(x=>({track:x.t.name, students:x.ex, perTeacher:x.pt, circles:x.circ, teachers:x.tch})), fill:0});
+    regOpen = true; programs.unshift({name, nameEn, gYear, edition, status:'مفتوح', openedAt:Date.now(), weeks, students:expected, circles: plannedCircles || Math.max(1, Math.round(expected/25)), ...extra, teachersNeeded: plan.tch, trackPlan: plan.L.filter(x=>x.on).map(x=>({track:x.t.name, perDay:x.ex, students:x.prog, perTeacher:x.pt, circles:x.circ, circlesPerDay:x.circDay, teachers:x.tch})), fill:0});
     closeModal();
     toast(`تم فتح «${name}» — الحلقات المفترضة ${plannedCircles}، افتحها من «الإعدادات ← فتح الحلقات»`);
     render('programs');
@@ -4075,16 +4081,19 @@ function openEditDayWeekModal(studentId, backView){
 
 /* ---- تأكيد مع التحقق من الأسبوع ---- */
 const OCCUPYING = ['confirmed','reserve-c','distributed','awaiting-distribution'];
+function planWeekCap(track){ const p = trackPlanOf(track); if(!p) return 0; const per = p.circlesPerDay ?? p.teachers ?? 0; return per * Math.max(1, trackCap(track)) * Math.max(1, narrDays().length); }
 function confirmCapacityInfo(s){
   const open = circles.filter(c=>c.id!==0 && !c.conflict && c.track===s.track);
   const td = trackDefs.find(x=>x.name===s.track);
-  const cap = (td && td.limit>0) ? td.limit : aggregateTrackCapacity(s.track);
+  let cap = (td && td.limit>0) ? td.limit : aggregateTrackCapacity(s.track);
+  const fromPlan = !(td && td.limit>0) && !open.some(hasTeacher) && planWeekCap(s.track)>cap; if(fromPlan) cap = planWeekCap(s.track);
   const already = students.filter(x=>x.id!==s.id && x.track===s.track && x.week===s.week && CONF_ST.includes(x.status)).length;
-  return {circlesCount:open.length, per:trackCap(s.track), cap, already, after:already+1, explicit:!!(td && td.limit>0)};
+  return {circlesCount:open.length, per:trackCap(s.track), cap, already, after:already+1, explicit:!!(td && td.limit>0), fromPlan};
 }
 const CONF_ST = ['confirmed','distributed','awaiting-distribution'];
 function trackSeats(trackName, week){
-  const td = trackDefs.find(x=>x.name===trackName); const cap = (td && td.limit>0) ? td.limit : aggregateTrackCapacity(trackName);
+  const td = trackDefs.find(x=>x.name===trackName); let cap = (td && td.limit>0) ? td.limit : aggregateTrackCapacity(trackName);
+  if(!(td && td.limit>0) && !circles.some(c=>c.id!==0 && !c.conflict && c.track===trackName && hasTeacher(c)) && planWeekCap(trackName)>cap) cap = planWeekCap(trackName);
   const conf = students.filter(x=>x.track===trackName && (!week || x.week===week) && CONF_ST.includes(x.status)).length;
   return {cap, conf, left:Math.max(0,cap-conf)};
 }
@@ -4092,7 +4101,7 @@ function limitText(info, track, week){
   const res = reserveAvailability(week).find(r=>r.cat===categoryOf(track));
   return `<div style="line-height:2.1"><b style="color:var(--rose)">⛔ اكتمل العدد المحدد — لا يمكن إضافة المزيد</b><br>
     المسار: <b>${track}</b> — الأسبوع: <b>${week}</b><br>
-    العدد المحدد للمؤكدين: <b>${info.cap}</b>${info.explicit?'':` (${info.circlesCount} حلقة × ${info.per})`} — المؤكدون حالياً: <b>${info.already}</b> — المتبقي: <b>${Math.max(0,info.cap-info.already)}</b><br>
+    العدد المحدد للمؤكدين: <b>${info.cap}</b>${info.explicit?'':info.fromPlan?' (من خطة البرنامج — لم تُفتح حلقات بعد)':` (${info.circlesCount} حلقة × ${info.per})`} — المؤكدون حالياً: <b>${info.already}</b> — المتبقي: <b>${Math.max(0,info.cap-info.already)}</b><br>
     ${res?`حصة الاحتياط لهذا المستوى: <b>${res.quota}</b> — المستخدم: <b>${res.used}</b> — المتبقي: <b>${res.free}</b><br>`:''}
     <span class="muted">يمكن زيادة العدد من «الإعدادات ← المسارات» أو فتح حلقات إضافية.</span></div>`;
 }
@@ -9196,7 +9205,7 @@ function trackCapacity(t, week, day){
   const withT = cs.filter(hasTeacher);
   const pt = Math.max(1, trackCap(t)), plan = trackPlanOf(t);
   let teachersN = withT.length, cap = withT.reduce((a,c)=>a+circleCapacity(c),0), src = 'circles';
-  if(!withT.length && plan){ const D = Math.max(1, narrDays().length); teachersN = plan.teachers||0; cap = day ? (plan.teachers||0)*pt : (plan.teachers||0)*pt*D; src = 'plan'; }
+  if(!withT.length && plan){ const D = Math.max(1, narrDays().length), perDay = plan.circlesPerDay ?? plan.teachers ?? 0; teachersN = perDay; cap = day ? perDay*pt : perDay*pt*D; src = 'plan'; }
   const taken = students.filter(s=>s.track===t && (!week || s.week===week) && (!day || parseDays(s.day).includes(day)) && TAKEN_ST.includes(s.status)).length;
   return {t, circles:cs.length, teachersN, cap, taken, left:Math.max(0, cap-taken), over:Math.max(0, taken-cap), src, plan};
 }
