@@ -748,7 +748,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.18</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.19</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -8573,7 +8573,46 @@ function pastFlagWarn(ids, title, go){
 /* ---- ربط جميع المعلمين بالحلقات (عدا الاحتياط والمشرفين) + من بقي بلا حلقة ---- */
 const linkableTeacher = t=> t.role==='معلم' && !t.reserve && !/احتياط|مشرف/.test((t.role||'')+' '+(t.task||''));
 const teachersWithoutCircle = ()=> teachers.filter(t=>linkableTeacher(t) && !circlesOfTeacherName(t.name).some(c=>c.id!==0));
-function openLinkAllTeachersModal(){
+/* الحلقات الناقصة حسب خطة البرنامج (حلقات/يوم لكل مسار × أيام السرد) */
+function planMissingCircles(){
+  const p = currentProgram(); if(!p || !Array.isArray(p.trackPlan)) return null;
+  const out = [];
+  p.trackPlan.forEach(tp=>{ const per = +(tp.circlesPerDay ?? tp.teachers ?? 0) || 0; if(per<=0) return;
+    narrDays().forEach(day=>{ const have = circles.filter(c=>c.id!==0 && !isResCircle(c) && c.track===tp.track && circleDays(c).includes(day)).length;
+      if(per>have) out.push({track:tp.track, day, n:per-have, per, have}); }); });
+  return out;
+}
+function openPlanCircles(missing){
+  let made = 0;
+  missing.forEach(m=>{ for(let i=0;i<m.n;i++){ const nc = {id:genId(circles), no:nextCircleNo(), name:'', track:m.track, teacher:'— بدون معلم', sup:'—', days:m.day, assigned:[], conflict:false}; nc.name = circleBaseName(nc); circles.push(nc); made++; } });
+  if(made) logActivity('circle', null, `فتح ${made} حلقة من خطة البرنامج: ${missing.map(m=>`${m.n} «${m.track}» ${m.day}`).join('، ')}`);
+  return made;
+}
+function openLinkAllTeachersModal(skipPlan){
+  const miss = planMissingCircles();
+  if(!skipPlan && miss && miss.length){
+    const tot = miss.reduce((a,m)=>a+m.n,0);
+    openModal('ربط جميع المعلمين — فتح الحلقات أولاً', `
+      <div class="note-box" style="margin-bottom:10px">لا يمكن ربط المعلمين قبل وجود حلقات. حسب خطة البرنامج (حلقات في اليوم لكل مسار × أيام السرد ${H(narrDays().join(' و '))}) ينقص <b>${tot}</b> حلقة، سيتم فتحها ثم ربط المعلمين بها مباشرة:</div>
+      <div style="max-height:40vh;overflow:auto"><table class="dq-table"><thead><tr><th>المسار</th><th>اليوم</th><th>المطلوب في اليوم</th><th>المفتوح</th><th>سيُفتح</th></tr></thead><tbody>
+      ${miss.map(m=>`<tr><td><b>${H(m.track)}</b></td><td>${H(m.day)}</td><td class="tnum">${m.per}</td><td class="tnum">${m.have}</td><td class="tnum"><b>${m.n}</b></td></tr>`).join('')}
+      <tr style="font-weight:800"><td colspan="4">الإجمالي</td><td class="tnum">${tot}</td></tr></tbody></table></div>
+      <p class="muted" style="margin-bottom:0">لتعديل عدد الحلقات: من لوحة التحكم اضغط على البرنامج ← جدول المسارات.</p>`,
+      `<button class="pill-btn ghost" type="button" id="lpNo">إلغاء</button><button class="pill-btn ghost" type="button" id="lpSkip">ربط بالحلقات الموجودة فقط</button><button class="pill-btn gold" type="button" id="lpGo">فتح ${tot} حلقة ومتابعة الربط</button>`, 820);
+    document.getElementById('lpNo').onclick = closeModal;
+    document.getElementById('lpSkip').onclick = ()=>{ closeModal(); setTimeout(()=>openLinkAllTeachersModal(true), 60); };
+    document.getElementById('lpGo').onclick = ()=>{
+      if(!perm.editCircles){ toast('لا تملك صلاحية فتح الحلقات'); return; }
+      const n = openPlanCircles(miss); closeModal(); toast(`تم فتح ${n} حلقة من خطة البرنامج`); render(currentView);
+      setTimeout(()=>openLinkAllTeachersModal(true), 80);
+    };
+    return;
+  }
+  if(!circles.some(c=>c.id!==0 && !isResCircle(c))){
+    openModal('لا توجد حلقات مفتوحة', `<div style="line-height:2">لا توجد حلقات لربط المعلمين بها، ولم تُحدَّد في خطة البرنامج عدد الحلقات في اليوم لكل مسار.<br>افتح الحلقات من «الإعدادات ← فتح الحلقات»، أو حدّد «الطلاب المتوقعون في اليوم» لكل مسار من إعدادات البرنامج (لوحة التحكم ← اضغط على البرنامج).</div>`,
+      `<button class="pill-btn ghost" type="button" id="lnNo">إغلاق</button>`);
+    document.getElementById('lnNo').onclick = closeModal; return;
+  }
   const empty = circlesOrdered(circles.filter(c=>c.id!==0 && !hasTeacher(c)));
   const pool = teachersWithoutCircle(), pending = {}, used = new Set(), pairs = [];
   empty.forEach(c=>{ const t = pool.find(t=>!used.has(t.name) && teacherFits(t, c, pending)); if(t){ used.add(t.name); pending[c.id] = t.name; pairs.push([c,t]); } });
@@ -9006,8 +9045,9 @@ function openMigratePlan(week, view, ex, day){
   const real = circles.filter(c=>c.id!==0 && !isResCircle(c));
   if(!real.some(hasTeacher)){
     openModal('لا يمكن ترحيل الطلاب بعد', `<div style="line-height:2">لا يتم ترحيل الطلاب من «التنسيق المباشر» قبل <b>ربط الحلقات بالمعلمين</b>.<br>${real.length?`لديك ${real.length} حلقة كلها بلا معلم.`:'لا توجد حلقات مفتوحة بعد.'} اربط المعلمين أولاً، ثم أعد الترحيل — وسيُرحَّل كل طالب إلى حلقة مساره.</div>`,
-      `<button class="pill-btn ghost" type="button" id="mpNo">إغلاق</button>${real.length?'<button class="pill-btn gold" type="button" id="mpLink">👤 ترحيل المعلمين للحلقات</button>':''}`);
+      `<button class="pill-btn ghost" type="button" id="mpNo">إغلاق</button>${real.length?'<button class="pill-btn gold" type="button" id="mpLink">👤 ترحيل المعلمين للحلقات</button>':'<button class="pill-btn gold" type="button" id="mpOpen">فتح الحلقات وربط المعلمين</button>'}`);
     document.getElementById('mpNo').onclick = closeModal;
+    { const o = document.getElementById('mpOpen'); if(o) o.onclick = ()=>{ closeModal(); setTimeout(()=>openLinkAllTeachersModal(), 60); }; }
     const l = document.getElementById('mpLink'); if(l) l.onclick = ()=>{ closeModal(); openMigrateTeachersModal(); };
     return;
   }
@@ -9403,7 +9443,7 @@ function bind(view){
     document.getElementById('distPlanBtn').onclick = ()=>openDistPlanModal(distWeek);
     document.getElementById('forecastBtn').onclick = openForecastModal;
     document.getElementById('formsBtn').onclick = ()=>openFormsModal();
-    document.getElementById('linkAllBtn').onclick = openLinkAllTeachersModal;
+    document.getElementById('linkAllBtn').onclick = ()=>openLinkAllTeachersModal();
     { const nb = document.getElementById('noCircleBtn'); if(nb) nb.onclick = ()=>openUnassignedTeachersModal(); }
     document.querySelectorAll('[data-csup]').forEach(b=>b.onclick = ()=>openCircleSupModal(+b.dataset.csup));
     document.querySelectorAll('[data-cforms]').forEach(b=>b.onclick = ()=>openFormsModal(+b.dataset.cforms));
@@ -9523,7 +9563,7 @@ function bind(view){
       on('tLink','onchange',e=>{ tFilters.link = e.target.value; render('teachers'); });
       on('tImportBtn','onclick',openImportTeachersModal); on('tImpLogBtn','onclick',()=>openImportBatchesModal('t'));
       on('tPastBtn','onclick',()=>openPastTeachersModal(''));
-      on('tLinkAll','onclick',openLinkAllTeachersModal);
+      on('tLinkAll','onclick',()=>openLinkAllTeachersModal());
       on('tNoCircle','onclick',()=>openUnassignedTeachersModal());
       on('tAddBtn','onclick',()=>openAddTeacherModal(undefined, teacherSubView==='staff'?'مشرف':'معلم'));
       document.querySelectorAll('[data-tsel]').forEach(c=>c.onchange=()=>{ if(c.checked) tSelected.add(+c.dataset.tsel); else tSelected.delete(+c.dataset.tsel); render('teachers'); });
