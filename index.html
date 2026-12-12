@@ -672,6 +672,30 @@
   .cr-occn{display:flex;align-items:baseline;gap:3px} .cr-occn b{font-size:20px} .cr-occn span{font-size:12px;color:var(--muted)}
   .cr-occ .mp-bar{margin:6px 0 4px} .cr-st{font-size:11.5px;color:var(--text-2)}
   .cr-acts .ct-acts{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:6px}
+  .cl-head{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-size:12.5px}
+  .cl-list{display:flex;flex-direction:column;gap:8px}
+  .cl{background:var(--surface);border:1px solid var(--border);border-radius:12px;transition:border-color .15s, box-shadow .15s}
+  .cl:hover{border-color:var(--border-input)} .cl.cl-open{border-color:var(--primary);box-shadow:var(--shadow-md)}
+  .cl-sum{display:grid;grid-template-columns:12px 78px minmax(120px,1.2fr) 90px minmax(130px,1.2fr) minmax(90px,1fr) 120px auto 20px;align-items:center;gap:14px;padding:11px 16px;cursor:pointer;min-height:52px}
+  .cl-sum:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;border-radius:12px}
+  .cl-dot{width:10px;height:10px;border-radius:50%}
+  .cl-no{font-size:15px;font-weight:700;white-space:nowrap} .cl-track{font-size:13px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-t{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cl-t.cl-nt{color:var(--err);font-weight:600}
+  .cl-avs{display:flex;padding-inline-start:8px} .cl-av{width:28px;height:28px;border-radius:50%;background:var(--primary-tint);color:var(--primary);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--surface);margin-inline-start:-8px;flex:none}
+  .cl-more{background:var(--sub);color:var(--neu)}
+  .cl-occ{display:flex;align-items:center;gap:8px} .cl-occ .mp-bar{flex:1} .cl-occ b{font-size:13px;min-width:30px;text-align:left}
+  .cl-acts{display:flex;align-items:center;gap:2px}
+  .cl-chev{color:var(--muted);display:inline-flex}
+  .cl-body{border-top:1px solid var(--border);padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px;background:#FCFCFD;border-radius:0 0 12px 12px}
+  .cl-tline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .cl-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:clip}
+  .cl-tbl th,.cl-tbl td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:right;font-weight:400}
+  .cl-tbl thead th{background:var(--neu-bg);font-size:12px;color:var(--muted);font-weight:600}
+  .cl-tbl tbody tr:last-child>*{border-bottom:0} .cl-tbl tbody tr:hover>*{background:#FAFBFB}
+  .cl-tbl tbody th{background:transparent;position:static}
+  .cl-sname{display:flex;align-items:center;gap:8px;font-weight:600} .cl-sname .cl-av{margin:0}
+  .cl-sacts{text-align:left;white-space:nowrap}
+  @media (max-width:1100px){ .cl-sum{grid-template-columns:12px 70px minmax(0,1fr) auto 20px} .cl-track,.cl-avs,.cl-occ,.cl-day{display:none} }
   .cs-row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
   .cs-row:last-child{border-bottom:none}
   .cs-row .nm{font-weight:500;flex:1;min-width:0}
@@ -810,7 +834,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.24</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.25</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -2678,7 +2702,7 @@ function circleStats(week){
           reserveCount: res ? res.assigned.length : 0, teachersFree: teachers.filter(t=>t.role==='معلم' && !circlesOfTeacherName(t.name).length).length};
 }
 function focusCircle(cid){
-  cFilters.q=''; cFilters.status=''; cFilters.teacher=''; cFilters.day=''; cFilters.track='';
+  cFilters.q=''; cFilters.status=''; cFilters.teacher=''; cFilters.day=''; cFilters.track=''; cFilters.qf=''; distMode='list'; distOpen.add(cid);
   render('distribution');
   const el = document.getElementById('cbox-'+cid);
   if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'), 3600); }
@@ -3027,14 +3051,81 @@ function renderDistribution(){
   ${banner}`;
   if(distMode==='map') return head + renderDistMap(distWeek, alerts.length);
   return `${head}
-  ${list.length ? `<div class="card tbl-card"><div class="tbl-scroll"><table class="ct-table">
-    <thead><tr><th style="width:21%">الحلقة</th><th style="width:20%">المعلم</th><th>الطلاب</th><th style="width:96px">الإشغال</th><th style="text-align:left;width:140px">الإجراءات</th></tr></thead>
-    <tbody>${list.map(c=>circleRow(c, distWeek)).join('')}</tbody></table></div></div>` : '<div class="empty">لا توجد حلقات مطابقة</div>'}`;
+  ${list.length ? `<div class="cl-head"><span class="muted">اضغط على أي حلقة لعرض طلابها وإجراءاتهم</span><span style="flex:1"></span><button type="button" class="qbtn" id="clOpenAll">فتح الكل</button><button type="button" class="qbtn" id="clCloseAll">طي الكل</button></div>
+  <div class="cl-list">${list.map(c=>circleLine(c, distWeek, !!(cFilters.q && cFilters.q.trim()) || list.length<=3)).join('')}</div>` : '<div class="empty">لا توجد حلقات مطابقة</div>'}`;
 }
 function qfMatch(c, k, week){
   if(!k) return true; const ld = circleLoad(c, week);
   return k==='nt' ? !hasTeacher(c) : k==='nolo' ? !ld : k==='free' ? (hasTeacher(c) && !isFull(c, week)) : k==='full' ? isFull(c, week) : true;
 }
+/* ===== v10.5.25 — سطر الحلقة المختصر القابل للتوسيع ===== */
+const distOpen = new Set();
+function circleLine(c, week, autoOpen){
+  const isReserve = c.id===0;
+  let ids = isReserve ? c.assigned : c.assigned.filter(id=>{ const s=students.find(x=>x.id===id); return s && s.week===week; });
+  if(cFilters.q){ const hit = c.name.includes(cFilters.q) || String(circleNo(c))===cFilters.q.trim() || (c.teacher||'').includes(cFilters.q);
+    if(!hit) ids = ids.filter(id=>{ const s=students.find(x=>x.id===id); return s && (s.name.includes(cFilters.q)||(s.phone||'').includes(cFilters.q)); }); }
+  const studs = ids.map(id=>students.find(x=>x.id===id)).filter(Boolean);
+  const cap = circleCapacity(c), load = isReserve ? c.assigned.length : circleLoad(c, week);
+  const ms = isReserve ? 'empty' : mapStatus(c, week), pct = cap===Infinity ? 0 : Math.min(100, Math.round(load/Math.max(1,cap)*100));
+  const col = {full:'#067647', part:'#C9A24E', empty:'#98A2B3', nt:'#B42318', bad:'#B42318'}[ms];
+  const msTxt = isReserve ? 'الاحتياط العام' : {full:'مكتملة', part:'بها مقاعد', empty:'بلا طلاب', nt:'بلا معلم', bad:'تعارض / تجاوز'}[ms];
+  const open = autoOpen || distOpen.has(c.id);
+  const tObj = hasTeacher(c) ? teachers.find(t=>t.name===c.teacher) : null;
+  const avs = studs.slice(0,5).map(s=>`<span class="cl-av" title="${H(stuTip(s))}">${H(String(s.name||'؟').trim().charAt(0))}</span>`).join('') + (studs.length>5?`<span class="cl-av cl-more">+${studs.length-5}</span>`:'');
+  const title = isReserve ? 'حلقة الاحتياط' : c.kind==='reserve' ? `احتياط ${circleNo(c)}` : `حلقة ${circleNo(c)}`;
+  const sum = `<div class="cl-sum" data-clopen="${c.id}" role="button" tabindex="0" aria-expanded="${open}">
+    <span class="cl-dot" style="background:${col}" title="${msTxt}"></span>
+    <b class="cl-no">${title}</b>
+    <span class="cl-track">${isReserve?'كل المسارات':c.kind==='reserve'?'حلقة احتياط':H(c.track)}</span>
+    <span class="cl-day">${isReserve?'':(circleDays(c).length?dayChip(circleDays(c).join('/')):'<span class="muted">—</span>')}</span>
+    <span class="cl-t ${!isReserve&&!hasTeacher(c)?'cl-nt':''}">${isReserve?'<span class="muted">—</span>':hasTeacher(c)?H(c.teacher):'بدون معلم'}${c.conflict?' <span class="pill st-apology">غير معتمدة</span>':''}</span>
+    <span class="cl-avs">${avs || '<span class="muted" style="font-size:12px">لا طلاب</span>'}</span>
+    <span class="cl-occ"><span class="mp-bar"><i style="width:${pct}%;background:${col}"></i></span><b class="tnum">${load}/${cap===Infinity?'∞':cap}</b></span>
+    <span class="cl-acts">
+      <button type="button" class="icon-btn" data-addstud="${c.id}" title="إضافة طالب" aria-label="إضافة طالب">${ICON('plus')}</button>
+      ${isReserve?'':`<div class="ov-wrap"><button type="button" class="icon-btn" data-ovtoggle="cl${c.id}" aria-label="إجراءات الحلقة">${ICON('dots')}</button>
+        <div class="ov-menu" id="ovmenu-cl${c.id}">
+          <button type="button" data-linkteacher="${c.id}">👤 ${hasTeacher(c)?'تغيير المعلم':'ربط معلم'}</button>
+          <button type="button" data-reqstu="${c.id}">🎯 طلب طلاب للحلقة</button>
+          <button type="button" data-cforms="${c.id}">🖨 استمارات متابعة الطلاب</button>
+          <button type="button" data-csup="${c.id}">🧭 مشرف الحلقة</button>
+          <button type="button" data-tabsent="${c.id}">🚑 غياب المعلم / بديل</button>
+          <button type="button" data-swapteacher="${c.id}">⇄ تبديل المعلم</button>
+          ${c.kind==='reserve'?`<button type="button" data-resrules="${c.id}">⚖ قوانين حلقة الاحتياط</button>`:`<button type="button" data-editcircle="${c.id}">✎ تعديل الحلقة</button>`}
+          <div class="ov-sep"></div>
+          <button type="button" class="danger" data-alert-del="${c.id}">🗑 حذف الحلقة</button>
+          <button type="button" class="danger" data-delres="${c.id}">🗑 حذف وتحويل المعلم للاحتياط</button>
+        </div></div>`}
+    </span>
+    <span class="cl-chev">${ICON('chevrons')}</span>
+  </div>`;
+  if(!open) return `<div class="cl cl-${ms}" id="cbox-${c.id}">${sum}</div>`;
+  const tline = isReserve ? `<div class="muted" style="font-size:12.5px">المتوفر في الاحتياط حسب المسار:</div>${reserveAvailHtml(week)}`
+    : `<div class="cl-tline">${hasTeacher(c)?`<span class="cr-av cr-av-t" aria-hidden="true">${H(c.teacher.trim().charAt(0))}</span><div><b>${H(c.teacher)}</b><span class="cr-sub"><span class="tnum" dir="ltr">${H(tObj&&tObj.phone||'—')}</span>${c.sup&&c.sup!=='—'?` · المشرف: ${H(c.sup)}`:''}</span>${subPill(c)}</div>`
+        :`<span class="cr-av" style="background:var(--err-bg);color:var(--err)">!</span><div><b style="color:var(--err)">لا يوجد معلم</b><span class="cr-sub">اربط معلماً متاحاً في ${H(circleDayText(c))}</span></div>`}
+      <span style="flex:1"></span>
+      <button type="button" class="qbtn" data-linkteacher="${c.id}">${hasTeacher(c)?'تبديل المعلم':'ربط معلم'}</button>
+      ${hasTeacher(c)?`<button type="button" class="qbtn" data-tabsent="${c.id}">غياب المعلم</button>`:''}
+      <button type="button" class="qbtn" data-cforms="${c.id}">طباعة الاستمارة</button></div>`;
+  const rows = studs.map(s=>{ const stx = statusMap[s.status]||{l:s.status,c:''}; const res = s.grade || s.week1Grade;
+    return `<tr><th scope="row"><div class="cl-sname">${H(s.name.trim().charAt(0)) ? `<span class="cl-av">${H(s.name.trim().charAt(0))}</span>`:''}<span title="${H(stuTip(s))}" style="cursor:help">${H(s.name)}</span>${trackNoteBadge(s)}</div></th>
+      <td class="tnum" dir="ltr" style="text-align:right">${H(s.phone||'—')}</td><td>${H(parseDays(s.day).join('/')||'—')}</td>
+      <td><span class="pill ${stx.c}" style="font-size:11.5px">${H(stx.l)}</span>${res?` <span class="cr-res" style="font-size:12px">${H(res)}</span>`:''}</td>
+      <td class="cl-sacts">
+        <button type="button" class="icon-btn" title="نقل لحلقة أخرى" aria-label="نقل" data-move="${s.id}" data-from="${c.id}">🔄</button>
+        ${isReserve?'':`<button type="button" class="icon-btn" title="ترحيل إلى الأسبوع التالي" aria-label="ترحيل" data-nextwk="${s.id}">⏭</button>`}
+        <button type="button" class="icon-btn" title="غياب / ملاحظة / لم يرد" aria-label="ملاحظة" data-sact="${s.id}">📝</button>
+        <button type="button" class="icon-btn" title="تعديل اليوم والأسبوع" aria-label="تعديل" data-edit="${s.id}">✎</button>
+        <button type="button" class="icon-btn" title="استبدال مسار بملاحظة" aria-label="استبدال المسار" data-trsub2="${s.id}">🔁</button>
+        ${s.originalTrack?`<button type="button" class="icon-btn" title="إعادة لمساره الأصلي" aria-label="إعادة" data-treturn2="${s.id}">↩</button>`:''}
+        <button type="button" class="icon-btn" style="color:var(--err)" title="اعتذار" aria-label="اعتذار" data-apo="${s.id}" data-from="${c.id}">❌</button></td></tr>`; }).join('');
+  const body = studs.length ? `<table class="cl-tbl"><thead><tr><th scope="col" style="width:34%">الطالب</th><th scope="col" style="width:14%">الجوال</th><th scope="col" style="width:12%">اليوم</th><th scope="col" style="width:16%">الحالة</th><th scope="col" style="width:24%;text-align:left">إجراءات</th></tr></thead><tbody>${rows}</tbody></table>`
+    : `<div class="cr-nost" style="display:flex;gap:10px;align-items:center">لا يوجد طلاب لهذا الأسبوع ${isReserve?'':`<button type="button" class="qbtn" data-reqstu="${c.id}">🎯 طلب طلاب</button>`}</div>`;
+  const more = !isReserve && !isFull(c, week) && studs.length ? `<button type="button" class="qbtn" data-addstud="${c.id}" style="align-self:flex-start">+ إضافة طالب (${cap-load} مقعد متاح)</button>` : '';
+  return `<div class="cl cl-${ms} cl-open" id="cbox-${c.id}">${sum}<div class="cl-body">${tline}${body}${more}</div></div>`;
+}
+
 function circleRow(c, week){
   const isReserve = c.id===0;
   let shownIds = isReserve ? c.assigned : c.assigned.filter(id=>{ const s=students.find(x=>x.id===id); return s && s.week===week; });
@@ -9784,6 +9875,10 @@ function bind(view){
   if(view==='distribution'){
     const $o=id=>document.getElementById(id)||{};
     if(distMode==='map') bindDistMap();
+    document.querySelectorAll('[data-clopen]').forEach(el=>{ const tg = e=>{ if(e.target.closest('button,a,.ov-wrap,select,input')) return; const id=+el.dataset.clopen; if(distOpen.has(id)) distOpen.delete(id); else distOpen.add(id); render('distribution'); };
+      el.onclick = tg; el.onkeydown = e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(e); } }; });
+    $o('clOpenAll').onclick = ()=>{ circles.forEach(c=>distOpen.add(c.id)); render('distribution'); };
+    $o('clCloseAll').onclick = ()=>{ distOpen.clear(); render('distribution'); };
     document.querySelectorAll('[data-qf]').forEach(b=>b.onclick=()=>{ cFilters.qf = b.dataset.qf; render('distribution'); });
     $o('reqStuBtn').onclick = ()=>openRequestStudentsModal(null, distWeek);
     $o('delEmptyBtn').onclick = ()=>openDelToReserveModal();
