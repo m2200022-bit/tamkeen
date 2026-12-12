@@ -404,7 +404,7 @@
   .ov-dots{border:1px solid var(--border-input); background:var(--surface); border-radius:var(--r-ctl); width:36px; height:36px; font-size:16px; cursor:pointer; color:var(--text-2); line-height:1; display:inline-flex;align-items:center;justify-content:center}
   .ov-dots:hover{background:var(--bg); color:var(--text)}
   .map-head{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
-  .map-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .map-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
   .map-card{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;padding:8px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font:inherit;font-size:13.5px;font-weight:600;color:var(--neu);cursor:pointer;text-align:right}
   .map-card b{font-size:22px;font-variant-numeric:tabular-nums}
   .map-card.mc-err{background:var(--err-bg);border-color:var(--err-bd);color:var(--err)} .map-card.mc-warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn)} .map-card.mc-info{background:var(--info-bg);border-color:var(--info-bd);color:var(--info)}
@@ -429,6 +429,7 @@
   .mp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .mp-row .qbtn{font-size:12.5px;min-height:34px}
   .mp-stu{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
   .mp-bar{height:6px;background:var(--sub);border-radius:3px;overflow:hidden} .mp-bar i{display:block;height:6px;border-radius:3px}
+  .pill-btn.on-f{background:var(--primary);color:#fff;border-color:var(--primary)}
   .dist-modes{display:inline-flex;background:var(--sub);border-radius:10px;padding:3px;gap:3px}
   .dist-modes button{border:0;background:transparent;border-radius:8px;min-height:34px;padding:0 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--text-2);cursor:pointer}
   .dist-modes button.on{background:var(--surface);color:var(--primary);box-shadow:var(--shadow-xs)}
@@ -778,7 +779,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.20</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.21</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -2672,6 +2673,105 @@ function distAlerts(week){
   });
   return out;
 }
+/* ================= v10.5.21 ================= */
+/* تفاصيل الطالب عند المرور بالماوس */
+function stuTip(s){
+  if(!s) return '';
+  const a = (typeof ageInfo==='function') ? ageInfo(s) : null, st = statusMap[s.status]||{l:s.status};
+  const L = [s.name, `الجوال: ${s.phone||'—'}`, `المسار الحالي: ${s.track}`, `المسار المسجَّل: ${s.regTrack||s.originalTrack||s.track}`,
+    `الأسبوع: ${s.week||'—'} · اليوم: ${parseDays(s.day).join('/')||s.day||'—'}`, `الحالة: ${st.l}`];
+  if(a) L.push(`العمر: ${a.age}`); if(s.nat) L.push(`الجنسية: ${s.nat}`); if(s.memLevel) L.push(`مستوى الحفظ: ${s.memLevel}`);
+  if(s.grade) L.push(`النتيجة: ${s.grade}`); else if(s.week1Grade) L.push(`السرد الأول: ${s.week1Grade}`);
+  try{ const iss = pastIssues(s); if(iss.length) L.push('ملاحظات سابقة: '+iss.join('، ')); }catch(e){}
+  if(s.notes) L.push('ملاحظات: '+String(s.notes).slice(0,120));
+  return L.join('\n');
+}
+/* حذف حلقة وتحويل معلمها إلى الاحتياط */
+function deleteCircleToReserve(c){
+  const studs = c.assigned.map(id=>students.find(x=>x.id===id)).filter(Boolean);
+  studs.forEach(x=>{ if(['distributed','awaiting-distribution'].includes(x.status)) x.status='confirmed'; });
+  let tn = '';
+  if(hasTeacher(c)){ tn = c.teacher; const t = teachers.find(x=>x.name===tn); if(t && !circles.some(x=>x.id!==c.id && x.teacher===tn)) t.reserve = true; }
+  const i = circles.findIndex(x=>x.id===c.id); if(i>=0) circles.splice(i,1);
+  logActivity('circle', null, `حذف ${circleShort(c)}${tn?` وتحويل «${tn}» إلى الاحتياط`:''}${studs.length?` — عاد ${studs.length} طالب للمؤكدين`:''}`);
+  return {tn, n:studs.length};
+}
+function openDelToReserveModal(cids){
+  if(!perm.editCircles){ toast('لا تملك صلاحية تعديل الحلقات — راجع الإعدادات'); return; }
+  const list = cids ? cids.map(id=>circles.find(c=>c.id===id)).filter(Boolean)
+    : circlesOrdered(circles.filter(c=>c.id!==0 && !isResCircle(c) && !c.assigned.length));
+  if(!list.length){ toast('لا توجد حلقات فارغة من الطلاب'); return; }
+  openModal(cids&&cids.length===1 ? 'حذف الحلقة وتحويل المعلم إلى الاحتياط' : `حذف الحلقات الفارغة (${list.length}) وتحويل معلميها إلى الاحتياط`, `
+    <p style="margin-top:0">تُحذف الحلقات المحددة، ويصبح معلم كل حلقة <b>معلم احتياط</b> (غير مرتبط بحلقة، ولا يُربط تلقائياً). أي طالب فيها يعود إلى قائمة المؤكدين بانتظار التوزيع.</p>
+    <div style="max-height:46vh;overflow:auto"><table class="dq-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk" id="drAll" checked aria-label="الكل"></th><th>الحلقة</th><th>اليوم</th><th>المعلم</th><th>الطلاب</th></tr></thead><tbody>
+    ${list.map(c=>`<tr><td><input type="checkbox" class="chk" data-drc="${c.id}" checked aria-label="${H(circleShort(c))}"></td><td><b>${H(circleShort(c))}</b></td><td>${H(circleDayText(c))}</td><td>${hasTeacher(c)?H(c.teacher):'<span class="muted">بدون معلم</span>'}</td><td class="tnum">${c.assigned.length}</td></tr>`).join('')}
+    </tbody></table></div>`,
+    `<button class="pill-btn ghost" type="button" id="drNo">إلغاء</button><button class="pill-btn gold" type="button" id="drGo" style="background:var(--rose)">حذف وتحويل إلى الاحتياط</button>`, 760);
+  document.getElementById('drNo').onclick = closeModal;
+  document.getElementById('drAll').onchange = e=>document.querySelectorAll('[data-drc]').forEach(x=>x.checked=e.target.checked);
+  document.getElementById('drGo').onclick = ()=>{
+    const ids = [...document.querySelectorAll('[data-drc]:checked')].map(x=>+x.dataset.drc); if(!ids.length){ toast('حدّد حلقة واحدة على الأقل'); return; }
+    const res = ids.map(id=>circles.find(c=>c.id===id)).filter(Boolean).map(deleteCircleToReserve);
+    const tn = res.filter(r=>r.tn).length; if(ids.includes(mapSel)) mapSel = null;
+    closeModal(); toast(`حُذفت ${ids.length} حلقة${tn?` وحُوّل ${tn} معلم إلى الاحتياط`:''}`); render(currentView);
+  };
+}
+/* طلب طلاب للحلقات الفارغة: يبحث عن طلاب بنفس المسار واليوم والأسبوع، ثم يؤكدهم ويرحّلهم */
+const REQ_POOL_ST = ['reserve-c','reserve','new','contacted','awaiting-confirm','noreply'];
+function reqStudentsPlan(cids, week, includePartial){
+  const targets = cids ? cids.map(id=>circles.find(c=>c.id===id)).filter(Boolean)
+    : circlesOrdered(circles.filter(c=>c.id!==0 && !isResCircle(c) && hasTeacher(c) && !c.conflict && (includePartial ? !isFull(c, week) : circleLoad(c, week)===0)));
+  const used = new Set(); const rank = s=> ['confirmed','awaiting-distribution'].includes(s.status) ? 0 : s.status==='reserve-c' ? 1 : s.status==='reserve' ? 2 : 3;
+  const free = s=>{ const cc = circleOf(s.id); return !cc || cc.id===0; };
+  return targets.map(c=>{
+    const need = Math.max(0, circleCapacity(c) - circleLoad(c, week));
+    const cand = students.filter(s=>!used.has(s.id) && s.week===week && !s.blocked && free(s) && s.track===c.track
+        && (['confirmed','awaiting-distribution'].includes(s.status) || REQ_POOL_ST.includes(s.status))
+        && (!parseDays(s.day).length || !circleDays(c).length || circleDays(c).some(d=>parseDays(s.day).includes(d))))
+      .sort((a,b)=>rank(a)-rank(b));
+    const pick = cand.slice(0, need); pick.forEach(s=>used.add(s.id));
+    return {c, need, pick, more:cand.length-pick.length};
+  });
+}
+function openRequestStudentsModal(cids, week){
+  week = week || distWeek; let inc = false;
+  const draw = ()=>{
+    const plan = reqStudentsPlan(cids, week, inc), tot = plan.reduce((a,p)=>a+p.pick.length,0);
+    openModal('طلب طلاب للحلقات الفارغة', `
+      <p style="margin-top:0">يبحث النظام في الأسبوع «${H(week)}» عن طلاب من <b>نفس مسار الحلقة ونفس يومها</b>: المؤكدون بلا حلقة أولاً، ثم الاحتياط، ثم الجدد ومن لم يرد. عند التنفيذ <b>يُؤكَّد</b> الطالب و<b>يُرحَّل</b> إلى الحلقة.</p>
+      ${cids?'':`<label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" class="chk" id="rqInc" ${inc?'checked':''}> تشمل الحلقات التي بها مقاعد شاغرة (ليست فارغة تماماً)</label>`}
+      ${plan.length?`<div style="max-height:50vh;overflow:auto"><table class="dq-table"><thead><tr><th>الحلقة</th><th>اليوم</th><th>المطلوب</th><th>الطلاب المقترحون</th></tr></thead><tbody>
+      ${plan.map(p=>`<tr><td><b>${H(circleShort(p.c))}</b><div class="muted" style="font-size:12px">${H(p.c.teacher)}</div></td><td>${H(circleDayText(p.c))}</td><td class="tnum">${p.need}</td>
+        <td>${p.pick.length?p.pick.map(s=>`<label style="display:inline-flex;gap:4px;align-items:center;margin:2px 6px 2px 0" title="${H(stuTip(s))}"><input type="checkbox" class="chk" data-rq="${p.c.id}|${s.id}" checked> ${H(s.name)} <span class="pill ${(statusMap[s.status]||{}).c||''}" style="font-size:11px">${(statusMap[s.status]||{l:s.status}).l}</span></label>`).join(''):'<span class="muted">لا يوجد طلاب مناسبون</span>'}${p.more>0?` <span class="muted" style="font-size:12px">(+${p.more} آخرون)</span>`:''}</td></tr>`).join('')}
+      </tbody></table></div>`:'<div class="empty">لا توجد حلقات فارغة بمعلم في هذا الأسبوع</div>'}`,
+      `<button class="pill-btn ghost" type="button" id="rqNo">إغلاق</button>${tot?`<button class="pill-btn gold" type="button" id="rqGo">تأكيد وترحيل (${tot})</button>`:''}`, 900);
+    document.getElementById('rqNo').onclick = closeModal;
+    const ri = document.getElementById('rqInc'); if(ri) ri.onchange = e=>{ inc = e.target.checked; draw(); };
+    const g = document.getElementById('rqGo'); if(g) g.onclick = ()=>{
+      if(!perm.moveStudents){ toast('لا تملك صلاحية نقل الطلاب — راجع الإعدادات'); return; }
+      let n = 0;
+      document.querySelectorAll('[data-rq]:checked').forEach(x=>{ const [cid, sid] = x.dataset.rq.split('|').map(Number); const c = circles.find(y=>y.id===cid), s = students.find(y=>y.id===sid); if(!c||!s) return;
+        if(isFull(c, s.week)) return; const cur = circleOf(s.id); if(cur) cur.assigned = cur.assigned.filter(i=>i!==s.id);
+        const prev = (statusMap[s.status]||{l:s.status}).l; c.assigned.push(s.id); s.status = 'distributed'; n++;
+        logActivity('confirm', s, `طلب طلاب: تأكيد (كان: ${prev}) وترحيل إلى ${circleShort(c)}`); });
+      closeModal(); toast(`تم تأكيد وترحيل ${n} طالب إلى الحلقات`); render(currentView);
+    };
+  };
+  draw();
+}
+/* حضور المعلم تلقائياً عند إدخال نتيجة طالب في حلقته */
+let _aam = null, _aamAt = 0;
+function autoAttMap(){
+  if(_aam && Date.now()-_aamAt < 400) return _aam;
+  const m = {};
+  students.forEach(s=>{ if(!(s.grade || s.week1Grade)) return; const c = circleOf(s.id); if(!c || c.id===0) return;
+    const sd = parseDays(s.day), days = circleDays(c).filter(d=>!sd.length || sd.includes(d));
+    programDays.forEach(dt=>{ if(weekOf(dt)!==s.week || !days.includes(dowName(dt))) return;
+      const sb = (c.subs||[]).find(x=>x.date===dt); const tn = sb ? sb.sub : (hasTeacher(c) ? c.teacher : ''); if(tn) m[dt+'|'+tn] = true; }); });
+  _aam = m; _aamAt = Date.now(); return m;
+}
+function autoPresent(id, date){ const t = teachers.find(x=>x.id===id); return !!(t && t.role==='معلم' && autoAttMap()[date+'|'+t.name]); }
+
 /* ================= v10.5.20 — عرض الخريطة لصفحة الحلقات والتوزيع ================= */
 let distMode = 'map', mapSel = null, mapHi = '', mapQ = '';
 const mapReal = ()=> circles.filter(c=>c.id!==0);
@@ -2689,7 +2789,7 @@ function mapMatchQ(c, week){
 }
 function mapChip(c, week){
   const st = mapStatus(c, week), ld = circleLoad(c, week), cap = circleCapacity(c);
-  const dim = (mapHi==='nt' && st!=='nt') || (mapHi==='free' && st!=='part' && st!=='empty') || (mapHi==='full' && st!=='full') || !mapMatchQ(c, week);
+  const dim = (mapHi==='nolo' && ld>0) || (mapHi==='nt' && st!=='nt') || (mapHi==='free' && st!=='part' && st!=='empty') || (mapHi==='full' && st!=='full') || !mapMatchQ(c, week);
   const tip = `${circleShort(c)} — ${hasTeacher(c)?'المعلم: '+c.teacher:'بدون معلم'} — ${ld}/${cap}`;
   return `<button type="button" class="mchip m-${st}${dim?' dim':''}${mapSel===c.id?' sel':''}" data-mapc="${c.id}" title="${H(tip)}" aria-label="${H(tip)}">${circleNo(c)}<span>${ld}/${cap===Infinity?'∞':cap}</span></button>`;
 }
@@ -2722,13 +2822,13 @@ function mapPanel(week){
   }
   const studs = ids.map(id=>{ const s = students.find(x=>x.id===id); if(!s) return '';
     const tg = c.id===0 ? [] : mapTargetsFor(s, c, week);
-    return `<div class="mp-stu"><div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><b>${H(s.name)}</b><span class="muted tnum" dir="ltr" style="font-size:12px">${H(s.phone||'')}</span></div>
+    return `<div class="mp-stu"><div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><b title="${H(stuTip(s))}" style="cursor:help">${H(s.name)}</b><span class="muted tnum" dir="ltr" style="font-size:12px">${H(s.phone||'')}</span></div>
       <div class="muted" style="font-size:12px">${H(s.track)}${s.day?' · '+H(parseDays(s.day).join('/')||s.day):''}${s.isMoved||s.regWeek?' · <span style="color:var(--warn)">مرحّل</span>':''}</div>
       ${c.id!==0?`<div class="mp-row">${tg.length?`<select class="sel" data-mapmvsel="${s.id}" style="flex:1;min-width:0">${tg.map(t=>`<option value="${t.id}">${H(circleShort(t))} · ${H(circleDayText(t))} · ${circleLoad(t,week)}/${circleCapacity(t)}${hasTeacher(t)?'':' · بلا معلم'}</option>`).join('')}</select><button type="button" class="pill-btn gold" data-mapmv="${s.id}" style="min-height:36px">نقل</button>`:'<span class="muted" style="font-size:12px">لا توجد حلقة مناسبة فيها مقعد</span>'}</div>`:''}
       <div class="mp-row"><button type="button" class="qbtn" data-move="${s.id}" data-from="${c.id}">نقل متقدم…</button><button type="button" class="qbtn" data-sact="${s.id}">غياب / ملاحظة</button><button type="button" class="qbtn" data-edit="${s.id}">اليوم/الأسبوع</button><button type="button" class="qbtn" style="color:var(--err)" data-apo="${s.id}" data-from="${c.id}">اعتذار</button></div></div>`;
   }).join('');
   const cand = c.id===0 ? [] : unassignedConfirmed(week).filter(s=>sameCategory(c.track, s.track) && (!parseDays(s.day).length || !circleDays(c).length || circleDays(c).some(d=>parseDays(s.day).includes(d))));
-  const addBox = c.id===0 || isFull(c, week) ? '' : `<div class="mp-box"><label class="muted" style="font-size:12px">إضافة طالب مؤكد بلا حلقة (${cand.length})</label>
+  const addBox = c.id===0 || isFull(c, week) ? '' : `<div class="mp-box"><div class="mp-row" style="justify-content:space-between"><label class="muted" style="font-size:12px">إضافة طالب مؤكد بلا حلقة (${cand.length})</label>${hasTeacher(c)?`<button type="button" class="qbtn" data-reqstu="${c.id}">طلب طلاب للحلقة</button>`:''}</div>
     ${cand.length?`<div class="mp-row"><select class="sel" id="mapAddSel" style="flex:1;min-width:0">${cand.map(s=>`<option value="${s.id}">${H(s.name)} — ${H(s.track)}</option>`).join('')}</select><button type="button" class="pill-btn gold" id="mapAddGo" style="min-height:36px">إضافة</button></div>`:`<div class="mp-row"><button type="button" class="qbtn" data-addstud="${c.id}">بحث عن طالب…</button></div>`}</div>`;
   return `<aside class="map-panel">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div style="font-weight:700;font-size:17px">${H(circleShort(c))}</div><div class="muted" style="font-size:12.5px">${H(c.track)} · ${H(circleDayText(c))} · ${H(week)}</div></div><button type="button" class="icon-btn" id="mapClose" aria-label="إغلاق التفاصيل">✕</button></div>
@@ -2737,7 +2837,7 @@ function mapPanel(week){
     <div style="font-weight:700;font-size:14px">الطلاب (${ids.length})</div>
     ${studs || '<div class="muted" style="font-size:13px">لا يوجد طلاب في هذا الأسبوع.</div>'}
     ${addBox}
-    ${c.id!==0?`<div class="mp-row" style="border-top:1px solid var(--border);padding-top:10px"><button type="button" class="qbtn" data-cforms="${c.id}">طباعة الاستمارة</button><button type="button" class="qbtn" data-editcircle="${c.id}">تعديل الحلقة</button><button type="button" class="qbtn" style="color:var(--err)" data-alert-del="${c.id}">حذف</button></div>`:''}
+    ${c.id!==0?`<div class="mp-row" style="border-top:1px solid var(--border);padding-top:10px"><button type="button" class="qbtn" data-cforms="${c.id}">طباعة الاستمارة</button><button type="button" class="qbtn" data-editcircle="${c.id}">تعديل الحلقة</button><button type="button" class="qbtn" style="color:var(--err)" data-alert-del="${c.id}">حذف</button><button type="button" class="qbtn" style="color:var(--err)" data-delres="${c.id}">حذف وتحويل المعلم للاحتياط</button></div>`:''}
   </aside>`;
 }
 function renderDistMap(week, alertsN){
@@ -2764,6 +2864,7 @@ function renderDistMap(week, alertsN){
   <div class="map-head">
     <div class="map-cards">
       <button type="button" class="map-card mc-err${mapHi==='nt'?' on':''}" data-maphi="nt"><span>حلقات بلا معلم</span><b>${noT}</b></button>
+      <button type="button" class="map-card${mapHi==='nolo'?' on':''}" data-maphi="nolo"><span>حلقات بلا طلاب</span><b>${real.filter(c=>!circleLoad(c,week)).length}</b></button>
       <button type="button" class="map-card mc-warn${mapHi==='free'?' on':''}" data-maphi="free"><span>مقاعد فارغة</span><b>${freeSeats}</b></button>
       <button type="button" class="map-card mc-info" data-mapwait="1"><span>بانتظار الترحيل</span><b>${waiting}</b></button>
       <button type="button" class="map-card" data-mapfreet="1"><span>معلمون غير مرتبطين</span><b>${tFree}</b></button>
@@ -2823,7 +2924,8 @@ function renderDistribution(){
     const okT = !cFilters.teacher || (cFilters.teacher==='__none' ? (c.id!==0 && !hasTeacher(c)) : c.teacher===cFilters.teacher);
     const okD = !cFilters.day || circleDays(c).includes(cFilters.day);
     const okTr = !cFilters.track || categoryOf(c.track)===cFilters.track || c.track===cFilters.track;
-    const okS = !cFilters.status || circleStatusOf(c,distWeek)===cFilters.status || (cFilters.status==='all_real' && c.id!==0);
+    const okQF = !cFilters.qf || c.id!==0 && (cFilters.qf==='nolo' ? !circleLoad(c,distWeek) : !hasTeacher(c));
+    const okS = okQF && (!cFilters.status || circleStatusOf(c,distWeek)===cFilters.status || (cFilters.status==='all_real' && c.id!==0));
     return okQ && okT && okD && okTr && okS;
   });
   if(cFilters.q){ // البحث بالاسم: تُظهر الحلقات المطابقة فقط، وداخل الحلقة الطلاب المطابقون فقط
@@ -2850,12 +2952,16 @@ function renderDistribution(){
   const modeBar = `<div class="toolbar" style="margin-bottom:10px">
     <div class="dist-modes" role="tablist"><button type="button" role="tab" class="${distMode==='map'?'on':''}" data-distmode="map">الخريطة</button><button type="button" role="tab" class="${distMode==='list'?'on':''}" data-distmode="list">القائمة</button></div>
     <select class="sel" id="distWeekSel">${weekOptions.map(w=>`<option value="${w}" ${distWeek===w?'selected':''}>${w}${weekDates[w]?` — ${weekDates[w]}`:''}</option>`).join('')}</select>
+    <button type="button" class="pill-btn ghost${(distMode==='map'?mapHi:cFilters.qf)==='nolo'?' on-f':''}" data-qf="nolo">∅ بلا طلاب</button>
+    <button type="button" class="pill-btn ghost${(distMode==='map'?mapHi:cFilters.qf)==='nt'?' on-f':''}" data-qf="nt">👤 بلا معلم</button>
     <span style="margin-inline-start:auto"></span>
     <button class="pill-btn gold" id="openCircleBtn">+ فتح حلقة</button>
     <button class="pill-btn ghost" id="linkAllBtn" type="button">🔗 ربط جميع المعلمين</button>
     <button class="pill-btn ghost" id="migrateStudentsBtn">➜ ترحيل الطلاب</button>
     <div class="ov-wrap"><button class="pill-btn ghost" type="button" data-ovtoggle="distmore">⋮ أدوات</button>
       <div class="ov-menu" id="ovmenu-distmore">
+        <button type="button" id="reqStuBtn">🎯 طلب طلاب للحلقات الفارغة</button>
+        <button type="button" id="delEmptyBtn" class="danger">🗑 حذف الحلقات الفارغة وتحويل معلميها للاحتياط</button>
         <button type="button" id="distPlanBtn">${ICON('sparkle')} خطة توزيع ذكية</button>
         <button type="button" id="openResCircleBtn">🟠 فتح حلقة احتياط</button>
         <button type="button" id="distSwapTeachersBtn">⇄ نقل / تبديل المعلمين</button>
@@ -2914,7 +3020,7 @@ function circleRow(c, week){
     if(!hit) shownIds = shownIds.filter(id=>{ const s=students.find(x=>x.id===id); return s && (s.name.includes(cFilters.q)||(s.phone||'').includes(cFilters.q)); }); }
   const studs = shownIds.map(id=>{
     const s = students.find(x=>x.id===id); if(!s) return '';
-    return `<div class="cs-row"><span class="nm">${H(s.name)}${trackNoteBadge(s)}${isReserve?` <span class="muted">— ${H(s.originalTrack||s.track)}</span>`:''}</span><span class="muted tnum" dir="ltr">${H(s.phone||'')}</span><span class="icons">
+    return `<div class="cs-row"><span class="nm" title="${H(stuTip(s))}" style="cursor:help">${H(s.name)}${trackNoteBadge(s)}${isReserve?` <span class="muted">— ${H(s.originalTrack||s.track)}</span>`:''}</span><span class="muted tnum" dir="ltr">${H(s.phone||'')}</span><span class="icons">
       <button type="button" class="icon-btn" title="غياب / ملاحظة / لم يرد" aria-label="إجراءات ${H(s.name)}" data-sact="${s.id}">📝</button>
       <button type="button" class="icon-btn" title="نقل" aria-label="نقل ${H(s.name)}" data-move="${s.id}" data-from="${c.id}">🔄</button>
       ${isReserve?'':`<button type="button" class="icon-btn" title="ترحيل إلى الأسبوع التالي" aria-label="ترحيل للأسبوع التالي" data-nextwk="${s.id}">⏭</button>`}
@@ -3205,8 +3311,8 @@ function openTeacherBoardModal(focusCircleId, preset){
   const st = {}; // circleId -> teacher name ('' = بدون)
   const fin = c=> st[c.id]!==undefined ? st[c.id] : (hasTeacher(c)?c.teacher:'');
   const q = {text: focusCircleId ? String(circleNo(circles.find(c=>c.id===focusCircleId))) : '', day:''};
-  const tchs = teachers.filter(t=>t.role==='معلم');
-  let pend = null; // معلم أُزيح من حلقته وينتظر قرار ترحيله: {name, from, free, step:'ask'|'pick'}
+  const tchs = teachers.filter(t=>t.role==='معلم' && !t.dismissed);
+  let pend = null; const pendActs = []; // معلم أُزيح من حلقته وينتظر قرار ترحيله: {name, from, free, step:'ask'|'pick'}
   const cLabel = id=>{ const c=circles.find(x=>x.id===id); return c?`الحلقة ${circleNo(c)}`:'—'; };
   function assign(c, name, freeSlot){
     const prev = fin(c);
@@ -3223,8 +3329,13 @@ function openTeacherBoardModal(focusCircleId, preset){
     const base = `<div class="card" style="background:#FFF8E8;border:1px solid #EBD6A6;margin-bottom:8px"><b>«${pend.name}»</b> أُزيح من ${cLabel(pend.from)}. `;
     if(pend.step==='ask') return base + `هل تريد ترحيله إلى ${cLabel(pend.free)} (الشاغرة)؟ <button class="pill-btn gold" id="pdYes1" type="button">نعم</button> <button class="pill-btn ghost" id="pdNo1" type="button">لا</button></div>`;
     return base + `إلى أي حلقة تريد ترحيله؟ <input type="number" min="1" id="pkNo" placeholder="رقم الحلقة" style="width:110px"> <span id="pkInfo" class="muted"></span>
-      <button class="pill-btn gold" id="pkGo" type="button">ترحيل</button> <button class="pill-btn ghost" id="pkNone" type="button">تركه بدون حلقة</button></div>`;
+      <button class="pill-btn gold" id="pkGo" type="button">ترحيل</button> <button class="pill-btn ghost" id="pkNone" type="button">تركه بدون حلقة (احتياط)</button>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #EBD6A6">
+        <select class="sel" id="pkAbsD" aria-label="يوم الغياب">${pAbsDates(pend.from).map(d=>`<option value="${d}">${H(dayLabel(d))}</option>`).join('') || '<option value="">لا توجد أيام مرصودة</option>'}</select>
+        <button class="pill-btn ghost" id="pkAbs" type="button" style="color:var(--warn);border-color:var(--warn-bd)">تسجيله غائباً</button>
+        <button class="pill-btn ghost" id="pkDis" type="button" style="color:var(--err);border-color:var(--err-bd)">الاستغناء عن خدماته</button></div></div>`;
   }
+  function pAbsDates(cid){ const c = circles.find(x=>x.id===cid); const cd = c ? circleDays(c) : []; const ds = [...programDays].sort().filter(d=>!cd.length || cd.includes(dowName(d))); const td = todayIso(); return ds.sort((a,b)=>(b===td)-(a===td)); }
   function problems(){
     const errs=[]; const by = {};
     real.forEach(c=>{ const n=fin(c); if(!n) return; const t=tchs.find(x=>x.name===n); if(!t) return;
@@ -3259,6 +3370,8 @@ function openTeacherBoardModal(focusCircleId, preset){
       pk.oninput=info; pk.onkeydown=e=>{ if(e.key==='Enter') document.getElementById('pkGo').click(); }; pk.focus();
       document.getElementById('pkGo').onclick=()=>{ const c=real.find(x=>circleNo(x)===+pk.value); if(!c){ toast('أدخل رقم حلقة صحيحاً'); return; } const nm=pend.name, fr=pend.free; assign(c, nm, fr); draw(); };
       document.getElementById('pkNone').onclick=()=>{ pend=null; draw(); };
+      document.getElementById('pkAbs').onclick=()=>{ const d=document.getElementById('pkAbsD').value; if(!d){ toast('لا توجد أيام مرصودة للبرنامج — أضفها من التحضير'); return; } pendActs.push({type:'absent', name:pend.name, date:d}); toast(`سيُسجَّل «${pend.name}» غائباً يوم ${dayLabel(d)} عند الحفظ`); pend=null; draw(); };
+      document.getElementById('pkDis').onclick=()=>{ if(!confirm(`الاستغناء عن خدمات «${pend.name}»؟ لن يظهر في قوائم الربط، ويمكن إعادته لاحقاً من «معلمون بلا حلقات».`)) return; pendActs.push({type:'dismiss', name:pend.name}); toast(`سيُستغنى عن «${pend.name}» عند الحفظ`); pend=null; draw(); };
     }
   }
   if(preset){ const pc=real.find(x=>x.id===preset.circleId); if(pc) assign(pc, preset.teacher); }
@@ -3269,12 +3382,15 @@ function openTeacherBoardModal(focusCircleId, preset){
     if(pend){ toast(`حدّد وجهة «${pend.name}» أولاً (نعم / لا / تركه بدون حلقة)`); return; }
     const errs = problems(); if(errs.length){ toast('عالج التنبيهات الظاهرة أولاً'); return; }
     let n=0; real.forEach(c=>{ if(st[c.id]===undefined) return; const nw=st[c.id]||'— بدون معلم'; if(nw!==c.teacher){ c.teacher=nw; c.conflict=false; n++; } });
-    closeModal(); toast(n?`تم تحديث معلمي ${n} حلقة`:'لا توجد تغييرات'); render(currentView);
+    pendActs.forEach(a=>{ const t = teachers.find(x=>x.name===a.name); if(!t) return;
+      if(a.type==='absent'){ setAtt(t.id, a.date, 0, 'a'); logActivity('teacher', null, `تسجيل «${t.name}» غائباً يوم ${a.date} (من نقل وتبديل المعلمين)`); }
+      if(a.type==='dismiss'){ t.dismissed = true; t.dismissedAt = Date.now(); circles.forEach(c=>{ if(c.teacher===t.name) c.teacher='— بدون معلم'; }); logActivity('teacher', null, `الاستغناء عن خدمات «${t.name}»`); } });
+    closeModal(); toast((n?`تم تحديث معلمي ${n} حلقة`:'لا توجد تغييرات في الحلقات')+(pendActs.length?` — و${pendActs.length} إجراء على المعلمين`:'')); render(currentView);
   };
 }
 function openLinkTeacherModal(circleId){
   const c = circles.find(x=>x.id===circleId);
-  const eligible = teachers.filter(t=>t.role==='معلم');
+  const eligible = teachers.filter(t=>t.role==='معلم' && !t.dismissed);
   const body = `
     <div class="field"><label>🔍 بحث باسم المعلم أو جزء منه</label><input id="ltQ" placeholder="اكتب جزءاً من الاسم..."></div>
     <div class="field"><label>اختر المعلم لحلقة «${c.name}» (${daysLabel(circleDays(c))})</label><select id="ltSel">${eligible.map(t=>`<option value="${t.name}" ${t.name===c.teacher?'selected':''}>${t.name}${teacherDays(t).length?` — أيامه: ${teacherDays(t).join('/')}`:''}${teacherFits(t,c)||t.name===c.teacher?'':' ⚠ لا يناسب'}</option>`).join('')}</select></div>
@@ -3715,10 +3831,10 @@ const dayLabel = date=>`${dowName(date)} ${date}`;
 const subsOf = (t, date)=> circles.reduce((a,c)=>a+(c.subs||[]).filter(x=>x.sub===t.name && (!date || x.date===date)).length, 0);
 function scheduledOn(t, date){ if(t.role!=='معلم') return true; if(subsOf(t, date)) return true;
   { const dn = dowName(date), mine = circles.filter(c=>c.id!==0 && c.teacher===t.name && circleDays(c).includes(dn)); if(mine.length && mine.every(c=>(c.subs||[]).some(x=>x.date===date && x.swap && x.sub!==t.name))) return false; } const okD=!teacherDays(t).length || teacherDays(t).includes(dowName(date)); const okW=!teacherWeeks(t).length || teacherWeeks(t).includes(weekOf(date)); return okD && okW; }
-function recordedDays(){ return programDays.filter(d=>Object.keys(attendance).some(k=>k.startsWith('D|'+d+'|'))).sort(); }
+function recordedDays(){ const am = Object.keys(autoAttMap()); return programDays.filter(d=>Object.keys(attendance).some(k=>k.startsWith('D|'+d+'|')) || am.some(k=>k.startsWith(d+'|'))).sort(); }
 function dayStatus(id, date){
   const vals = attPeriods.map((_,p)=>getAtt(id,date,p)).filter(Boolean);
-  if(!vals.length) return 'none';
+  if(!vals.length) return autoPresent(id, date) ? 'present' : 'none';
   if(vals.some(v=>v==='p'||v==='l')) return 'present';
   if(vals.every(v=>v==='e')) return 'excused';
   return 'absent';
@@ -3799,7 +3915,7 @@ function renderTeacherAttendance(){
         <td style="font-weight:700">${t.name}</td><td><span class="pill ${roleClass[t.role]}">${t.role}</span></td>
         <td>${scheduledOn(t,attState.date)?'<span class="muted">مجدول</span>':'<span class="muted">خارج أيامه/أسابيعه</span>'}${t.role==='معلم'&&(teacherDays(t).length||teacherWeeks(t).length)?`<div class="muted" style="font-size:11px">${teacherDays(t).join('/')||'كل الأيام'} · ${teacherWeeks(t).length?'أسبوع '+teacherWeeks(t).join('/'):'كل الأسابيع'}</div>`:''}</td>
         ${periods.map(p=>{ const v=getAtt(t.id,attState.date,p); return `<td><select data-attsel="${t.id}|${p}" class="grade" style="min-width:110px;${v==='a'?'color:var(--rose)':v==='p'||v==='l'?'color:var(--moss)':''}">
-          <option value="">— لم يُرصد —</option>${Object.keys(ST_NAME).map(k=>`<option value="${k}" ${v===k?'selected':''}>${ST_NAME[k]}</option>`).join('')}</select></td>`; }).join('')}
+          <option value="">${!v&&autoPresent(t.id,attState.date)?'حاضر تلقائياً (نتيجة طالب)':'— لم يُرصد —'}</option>${Object.keys(ST_NAME).map(k=>`<option value="${k}" ${v===k?'selected':''}>${ST_NAME[k]}</option>`).join('')}</select>${!v&&autoPresent(t.id,attState.date)?'<div style="font-size:11px;color:var(--ok)" title="أُدخلت نتيجة لطالب في حلقته هذا اليوم — يُحتسب حاضراً ويُصرف له الأجر المعتمد">✓ حاضر تلقائياً</div>':''}</td>`; }).join('')}
       </tr>`).join('') || `<tr><td colspan="4"><div class="empty">لا يوجد طاقم في هذه المجموعة</div></td></tr>`}
     </table>
   </div>` : `<div class="card"><div class="empty">أضف أيام البرنامج المرصودة أولاً (زر «إضافة أيام») ثم سجّل التحضير لكل يوم وفترة.</div></div>`}`;
@@ -8742,7 +8858,7 @@ function pastFlagWarn(ids, title, go){
   document.getElementById('pfwAll').onclick = ()=>{ closeModal(); bad.forEach(o=>logActivity('confirm', o.s, `${title} رغم الملاحظات: ${o.why.join('، ')}`)); go([]); };
 }
 /* ---- ربط جميع المعلمين بالحلقات (عدا الاحتياط والمشرفين) + من بقي بلا حلقة ---- */
-const linkableTeacher = t=> t.role==='معلم' && !t.reserve && !/احتياط|مشرف/.test((t.role||'')+' '+(t.task||''));
+const linkableTeacher = t=> t.role==='معلم' && !t.reserve && !t.dismissed && !/احتياط|مشرف/.test((t.role||'')+' '+(t.task||''));
 const teachersWithoutCircle = ()=> teachers.filter(t=>linkableTeacher(t) && !circlesOfTeacherName(t.name).some(c=>c.id!==0));
 /* الحلقات الناقصة حسب خطة البرنامج (حلقات/يوم لكل مسار × أيام السرد) */
 function planMissingCircles(){
@@ -8811,9 +8927,11 @@ function openUnassignedTeachersModal(head){
     ${L.length?`<p style="margin-top:0">لديك <b>${L.length}</b> معلم بلا حلقة — يمكن الاستعانة بهم في الحلقات الجديدة أو بديلاً عند الغياب:</p>
     <div style="max-height:46vh;overflow:auto"><table class="dq-table"><thead><tr><th>المعلم</th><th>الجوال</th><th>الأيام المتاحة</th><th></th></tr></thead><tbody>
     ${L.map(t=>`<tr><td><b>${H(t.name)}</b></td><td class="tnum">${H(t.phone||'—')}</td><td style="font-size:12px">${H(daysLabel(teacherDays(t)))}</td><td>${waPhone(t.phone)?`<a class="qa wa" target="_blank" rel="noopener" href="https://wa.me/${waPhone(t.phone)}">${ICON('wa')} تواصل</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="padding:16px">كل المعلمين مرتبطون بحلقات ✓</div>'}
-    ${R.length?`<p class="muted" style="margin-bottom:0">ولديك ${R.length} معلم احتياط أو مشرف غير محسوبين هنا.</p>`:''}`,
+    ${R.length?`<p class="muted" style="margin-bottom:0">ولديك ${R.length} معلم احتياط أو مشرف أو مستغنى عنه غير محسوبين هنا.</p>`:''}
+    ${(l=>l.length?`<div class="note-box" style="margin-top:8px"><b>معلمو الاحتياط والمستغنى عنهم:</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${l.map(t=>`<span class="pill">${H(t.name)} · ${t.dismissed?'مستغنى عنه':'احتياط'} <button type="button" class="qbtn" data-tback="${t.id}" style="min-height:26px;padding:0 8px">إعادة للربط</button></span>`).join('')}</div></div>`:'')(teachers.filter(t=>t.role==='معلم' && (t.dismissed||t.reserve)))}`,
     `<button class="pill-btn ghost" type="button" id="uaNo">إغلاق</button>`, 760);
   document.getElementById('uaNo').onclick = closeModal; bindReserveAdvice(distWeek);
+  document.querySelectorAll('[data-tback]').forEach(b=>b.onclick=()=>{ const t = teachers.find(x=>x.id===+b.dataset.tback); if(!t) return; t.dismissed=false; t.reserve=false; logActivity('teacher', null, `إعادة «${t.name}» إلى قائمة الربط`); closeModal(); openUnassignedTeachersModal(`أُعيد «${t.name}» إلى قائمة المعلمين المتاحين للربط.`); });
 }
 /* ---- مشرف الحلقة عند الضرورة ---- */
 function openCircleSupModal(cid){
@@ -9608,6 +9726,11 @@ function bind(view){
   if(view==='distribution'){
     const $o=id=>document.getElementById(id)||{};
     if(distMode==='map') bindDistMap();
+    document.querySelectorAll('[data-qf]').forEach(b=>b.onclick=()=>{ const k=b.dataset.qf; if(distMode==='map') mapHi = mapHi===k?'':k; else cFilters.qf = cFilters.qf===k?'':k; render('distribution'); });
+    $o('reqStuBtn').onclick = ()=>openRequestStudentsModal(null, distWeek);
+    $o('delEmptyBtn').onclick = ()=>openDelToReserveModal();
+    document.querySelectorAll('[data-reqstu]').forEach(b=>b.onclick=()=>openRequestStudentsModal([+b.dataset.reqstu], distWeek));
+    document.querySelectorAll('[data-delres]').forEach(b=>b.onclick=()=>openDelToReserveModal([+b.dataset.delres]));
     document.querySelectorAll('[data-distmode]').forEach(b=>b.onclick=()=>{ distMode=b.dataset.distmode; render('distribution'); });
     $o('distWeekSel').onchange = e=>{ distWeek = e.target.value; render('distribution'); };
     $o('openCircleBtn').onclick = openOpenCircleModal;
