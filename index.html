@@ -889,7 +889,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.30</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.31</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -10992,7 +10992,8 @@ async function tamkeenGate(box){
       <input id="lgEmail" type="text" dir="ltr" value="${H(prevEmail||'')}" autocomplete="username" autocapitalize="off" spellcheck="false" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px;font:inherit;margin-bottom:8px" placeholder="اسم المستخدم أو البريد الإلكتروني">
       <input id="lgPass" type="password" dir="ltr" autocomplete="current-password" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px;font:inherit" placeholder="كلمة المرور">
       <button id="lgGo" class="pill-btn gold" style="margin-top:14px;width:100%;justify-content:center">دخول</button>
-      <button id="lgForgot" class="pill-btn ghost" type="button" style="margin-top:8px;width:100%;justify-content:center;font-size:12.5px">نسيت كلمة المرور</button>`);
+      <button id="lgForgot" class="pill-btn ghost" type="button" style="margin-top:8px;width:100%;justify-content:center;font-size:12.5px">نسيت كلمة المرور</button>
+      <div id="lgMsg" role="status" aria-live="polite" style="display:none;margin-top:10px;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.8"></div>`);
     const em = document.getElementById('lgEmail'), pw = document.getElementById('lgPass'), go = document.getElementById('lgGo');
     const submit = async ()=>{
       if(!em.value.trim()){ em.focus(); return; } if(!pw.value){ pw.focus(); return; }
@@ -11008,11 +11009,18 @@ async function tamkeenGate(box){
       }
     };
     go.onclick = submit; pw.onkeydown = e=>{ if(e.key==='Enter') submit(); }; em.onkeydown = e=>{ if(e.key==='Enter') pw.focus(); };
+    // الرسالة تظهر داخل صندوق الدخول (الإشعار العائم يختفي خلف شاشة الدخول)
+    const lgMsg = (t, ok)=>{ const m = document.getElementById('lgMsg'); if(!m) return; m.style.display = 'block';
+      m.style.background = ok ? '#E7F4EC' : '#FDECEC'; m.style.color = ok ? '#1F6B3A' : '#A33'; m.innerHTML = t; };
     document.getElementById('lgForgot').onclick = async ()=>{
-      if(!em.value.trim()){ em.focus(); toast('اكتب اسم المستخدم أولاً (المدير: admin)'); return; }
+      const fb = document.getElementById('lgForgot');
+      if(!em.value.trim()){ em.focus(); lgMsg('اكتب اسم المستخدم أولاً ثم اضغط «نسيت كلمة المرور» (المدير: <b dir="ltr">admin</b>)'); return; }
+      fb.disabled = true; fb.textContent = 'جارٍ الإرسال…';
       try{ const to = await TAuth.resetPassword(em.value);
-        toast(TAuth.toRecovery(to) ? `أُرسل رابط تغيير كلمة المرور إلى بريد الاسترجاع ${TAuth.RECOVERY_EMAIL}` : `أُرسل رابط تغيير كلمة المرور إلى ${to}`); }
-      catch(e){ toast(/EMAIL_NOT_FOUND/.test(e.code||e.message||'') ? 'لا يوجد حساب بهذا الاسم' : e.message); }
+        lgMsg(`✓ أُرسل رابط تغيير كلمة المرور إلى <b dir="ltr">${H(TAuth.toRecovery(to) ? TAuth.RECOVERY_EMAIL : to)}</b><br>افتح البريد (وتحقق من مجلد الرسائل غير المرغوب فيها)، ضع كلمة جديدة، ثم ادخل بها هنا.<br><span style="opacity:.75">الحساب المرسَل إليه: <span dir="ltr">${H(to)}</span></span>`, true); }
+      catch(e){ const c = e.code||e.message||'';
+        lgMsg(/EMAIL_NOT_FOUND/.test(c) ? `لا يوجد حساب باسم <b dir="ltr">${H(em.value.trim())}</b> — جرّب <b dir="ltr">admin</b> أو بريدك كاملاً` : /TOO_MANY/.test(c) ? 'محاولات كثيرة — انتظر بضع دقائق ثم أعد المحاولة' : H(e.message||String(e))); }
+      finally{ fb.disabled = false; fb.textContent = 'نسيت كلمة المرور'; }
     };
     setTimeout(()=>(prevEmail?pw:em).focus(), 50);
   });
