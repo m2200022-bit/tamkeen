@@ -899,7 +899,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.41</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.42</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -2811,6 +2811,8 @@ function distAlerts(week){
   const real = circles.filter(c=>c.id!==0);
   circles.filter(c=>c.conflict).forEach(c=>out.push({cid:c.id, text:`تعارض ربط معلمين في «${circleShort(c)}» — الحلقة غير معتمدة حتى تتم إزالة التعارض.`}));
   circles.filter(c=>isOverCapacity(c,week)).forEach(c=>out.push({cid:c.id, text:`«${circleShort(c)}» تجاوزت الحد الأقصى لمسار «${c.track}» في الأسبوع «${week}» (${circleLoad(c,week)}/${circleCapacity(c)}).`}));
+  dupReserveDays().forEach(([d,L])=>out.push({text:`يوم ${d} فيه ${L.length} حلقات احتياط (${L.map(c=>circleShort(c)).join('، ')}) — يكفي حلقة احتياط واحدة لكل يوم.`, act:'mergeres:'+d}));
+  narrDays().slice(1).forEach(d=>{ const n = alignPlan(d).length; if(n) out.push({text:`${n} من حلقات ${d} بأرقام أو معلمين يختلفون عن حلقات ${prevDayOf(d)} — حلقات الأيام تكون بنفس الأرقام والمعلمين.`, act:'align:'+d}); });
   { const lo = staleStudents(week);
     if(lo.length) out.push({text:`يوجد ${lo.length} طالب من أيام سابقة ما زالوا في الحلقات دون إدخال نتائجهم — أدخل نتائجهم أو أرجعهم إلى التنسيق المباشر أو سجّل اعتذارهم.`, act:'leftover'}); }
   const un = unassignedConfirmed(week);
@@ -3088,7 +3090,7 @@ function renderDistribution(){
   const stats = distributionStats(distWeek);
   const cs = circleStats(distWeek);
   const alerts = distAlerts(distWeek);
-  const btn = (a,cid)=>({
+  const btn = (a,cid)=> /^mergeres:/.test(a||'') ? `<button class="mini-btn" data-alert-mres="${H(a.slice(9))}">دمج في حلقة احتياط واحدة</button>` : /^align:/.test(a||'') ? `<button class="mini-btn" data-alert-align="${H(a.slice(6))}">مطابقة الأرقام والمعلمين</button>` : ({
     delete:`<button class="mini-btn" data-alert-del="${cid}">🗑 حذف الحلقة</button>`,
     nextweek:`<button class="mini-btn" data-alert-next="${cid}">⏭ ترحيل طالب إلى الأسبوع الثاني</button>`,
     link:`<button class="mini-btn" data-linkteacher="${cid}">👤 ربط معلم</button>`,
@@ -3124,6 +3126,7 @@ function renderDistribution(){
         <button type="button" id="distMigTeachersBtn">👥 ترحيل المعلمين حسب الأيام</button>
         <button type="button" id="distSwapBtn">⇄ تبديل ربع القرآن مع 5 أجزاء</button>
         <div class="ov-sep"></div>
+        <button type="button" id="alignDayBtn">مطابقة حلقات اليوم مع اليوم السابق (الأرقام والمعلمون)</button>
         <button type="button" id="daySheetBtn2">🖨 كشف اليوم والأسبوع (المعلم · الحلقة · الطالب)</button>
         <button type="button" id="formsBtn">🖨 استمارات المتابعة</button>
         <button type="button" id="printRosterBtn">🖨 طباعة كشف الحلقات</button>
@@ -10010,6 +10013,9 @@ function openReserveCircleModal(cid, prefill){
     if(!Object.keys(quota).length){ toast('حدّد عدد الطلاب لمسار واحد على الأقل'); return; }
     const d = [...document.querySelectorAll('.rqDay:checked')].map(x=>x.value).join('/') || '—', t = document.getElementById('rqT').value;
     if(c){ c.quota = quota; c.days = d; c.teacher = t || '— بدون معلم'; logActivity('edit', {name:'—'}, `تعديل قوانين ${circleShort(c)}`); closeModal(); toast('حُفظت قوانين حلقة الاحتياط'); render(currentView); return; }
+    const ex = circles.find(x=>isResCircle(x) && x.id!==0 && circleDays(x).some(dd=>d.split('/').includes(dd)));
+    if(ex){ Object.entries(quota).forEach(([tn,n])=>{ ex.quota = ex.quota||{}; ex.quota[tn] = (+ex.quota[tn]||0) + n; }); logActivity('edit', {name:'—'}, `زيادة سعة ${circleShort(ex)} بدل فتح حلقة احتياط ثانية لنفس اليوم`);
+      closeModal(); toast(`يوجد ${circleShort(ex)} لنفس اليوم — زِيدت سعتها بدل فتح حلقة احتياط ثانية`); render(currentView); return; }
     const nc = {id:genId(circles), no:nextCircleNo(), name:'', track:'احتياط', kind:'reserve', quota, teacher:t||'— بدون معلم', sup:'—', days:d, assigned:[], conflict:false};
     nc.name = circleBaseName(nc); circles.push(nc);
     logActivity('edit', {name:'—'}, `فتح ${circleShort(nc)} بسعة ${resQuotaTotal(nc)} طالب`);
@@ -10089,15 +10095,61 @@ function openLeftoverModal(week, day, onContinue, listFn){
   draw();
 }
 /* ما يلزم ليوم الترحيل: حلقات الخطة الناقصة + حلقة احتياط لليوم + ربط المعلمين */
+
+/* ===== v10.5.42: حلقات اليوم التالي = حلقات اليوم السابق بأرقامها ومعلميها ===== */
+function prevDayOf(day){ const days = narrDays(), di = days.indexOf(day); return di>0 ? days[di-1] : ''; }
+const regularOn = d=> circlesOrdered(circles.filter(c=>c.id!==0 && !isResCircle(c) && circleDays(c).includes(d)));
+/* نسخ حلقات اليوم السابق إلى اليوم: نفس الرقم والمسار والمعلم */
+function mirrorPrevDay(day){
+  const pd = prevDayOf(day); if(!pd || regularOn(day).length) return 0;
+  let made = 0;
+  regularOn(pd).forEach(c=>{ const nc = {id:genId(circles), no:circleNo(c), name:'', track:c.track, teacher:c.teacher, sup:c.sup||'—', days:day, assigned:[], conflict:false, mirrorOf:c.id};
+    nc.name = circleBaseName(nc); circles.push(nc); made++; });
+  if(made) logActivity('circle', null, `فتح ${made} حلقة ليوم ${day} بنفس أرقام ومعلمي حلقات ${pd}`);
+  return made;
+}
+/* مطابقة حلقات يوم مفتوح مسبقاً مع اليوم السابق (للحلقات التي فُتحت بأرقام أو معلمين مختلفين) */
+function alignPlan(day){
+  const pd = prevDayOf(day); if(!pd) return [];
+  const P = regularOn(pd), D = regularOn(day), used = new Set(), out = [];
+  P.forEach(pc=>{ const dc = D.find(x=>!used.has(x.id) && x.track===pc.track && circleNo(x)===circleNo(pc)) || D.find(x=>!used.has(x.id) && x.track===pc.track && !P.some(y=>circleNo(y)===circleNo(x) && y.track===x.track));
+    if(dc){ used.add(dc.id); if(circleNo(dc)!==circleNo(pc) || dc.teacher!==pc.teacher) out.push({dc, pc}); } });
+  return out;
+}
+function openAlignDayModal(day){
+  day = day || cFilters.day || narrDays()[1] || '';
+  const pd = prevDayOf(day);
+  if(!pd){ toast('اختر يوماً بعد اليوم الأول من شريط الأيام'); return; }
+  const L = alignPlan(day);
+  if(!L.length){ toast(`حلقات ${day} مطابقة لحلقات ${pd} (الأرقام والمعلمون)`); return; }
+  openModal(`مطابقة حلقات ${H(day)} مع ${H(pd)}`, `<div class="note-box" style="margin-bottom:10px">تأخذ حلقات <b>${H(day)}</b> نفس <b>أرقام ومعلمي</b> حلقات <b>${H(pd)}</b> للمسار نفسه. الطلاب يبقون في حلقاتهم.</div>
+    <table class="dq-table"><thead><tr><th>حلقة ${H(day)} الآن</th><th>تصبح</th></tr></thead><tbody>
+    ${L.map(({dc,pc})=>`<tr><td>حلقة ${circleNo(dc)} · ${H(dc.track)} · ${H(hasTeacher(dc)?dc.teacher:'بدون معلم')}</td><td><b>حلقة ${circleNo(pc)}</b> · ${H(pc.track)} · <b>${H(hasTeacher(pc)?pc.teacher:'بدون معلم')}</b></td></tr>`).join('')}</tbody></table>`,
+    `<button class="pill-btn ghost" type="button" id="alNo">إلغاء</button><button class="pill-btn gold" type="button" id="alGo">مطابقة ${L.length} حلقة</button>`, 760);
+  document.getElementById('alNo').onclick = closeModal;
+  document.getElementById('alGo').onclick = ()=>{ L.forEach(({dc,pc})=>{ dc.no = circleNo(pc); dc.teacher = pc.teacher; dc.mirrorOf = pc.id; dc.name = circleBaseName(dc); });
+    logActivity('circle', null, `مطابقة ${L.length} حلقة يوم ${day} مع أرقام ومعلمي ${pd}`); closeModal(); toast(`طُوبقت ${L.length} حلقة يوم ${day} مع ${pd}`); render(currentView); };
+}
+/* حلقات احتياط مكررة لنفس اليوم */
+function dupReserveDays(){ const m = {}; circles.filter(c=>isResCircle(c) && c.id!==0).forEach(c=>circleDays(c).forEach(d=>{ (m[d]=m[d]||[]).push(c); })); return Object.entries(m).filter(([,L])=>L.length>1); }
+function mergeReserveDay(day){
+  const L = circlesOrdered(circles.filter(c=>isResCircle(c) && c.id!==0 && circleDays(c).includes(day))); if(L.length<2) return;
+  const keep = L[0]; L.slice(1).forEach(c=>{ keep.assigned.push(...c.assigned.filter(id=>!keep.assigned.includes(id)));
+    Object.entries(c.quota||{}).forEach(([t,n])=>{ keep.quota = keep.quota||{}; keep.quota[t] = Math.max(+keep.quota[t]||0, +n||0); });
+    const i = circles.indexOf(c); if(i>=0) circles.splice(i,1); });
+  logActivity('circle', null, `دمج ${L.length} حلقات احتياط يوم ${day} في ${circleShort(keep)}`); toast(`دُمجت حلقات الاحتياط يوم ${day} في ${circleShort(keep)}`);
+}
 function dayPrepNeeds(week, day){
-  const miss = planMissingCircles(day) || [];
+  const mir = (prevDayOf(day) && !regularOn(day).length) ? regularOn(prevDayOf(day)) : [];
+  let miss = planMissingCircles(day) || [];
+  if(mir.length){ const byT = {}; mir.forEach(c=>byT[c.track]=(byT[c.track]||0)+1); miss = miss.map(m=>Object.assign({}, m, {n:Math.max(0, m.n-(byT[m.track]||0))})).filter(m=>m.n>0); }
   const hasRes = circles.some(c=>isResCircle(c) && circleDays(c).includes(day));
   const quota = {}; trackDefs.forEach(t=>{ const n = resPerDay(t.name); if(n>0) quota[t.name] = n; });
   students.filter(s=>s.week===week && parseDays(s.day).includes(day) && s.status==='reserve-c' && !(circleOf(s.id) && circleOf(s.id).id!==0))
     .forEach(s=>{ quota[s.track] = Math.max(quota[s.track]||0, students.filter(x=>x.week===week && parseDays(x.day).includes(day) && x.status==='reserve-c' && x.track===s.track).length); });
   const needRes = !hasRes && Object.keys(quota).length>0;
   const noT = circles.filter(c=>c.id!==0 && circleDays(c).includes(day) && !hasTeacher(c));
-  return {miss, needRes, quota, noT, nMiss: miss.reduce((a,m)=>a+m.n,0)};
+  return {miss, mir, needRes, quota, noT, nMiss: miss.reduce((a,m)=>a+m.n,0)};
 }
 function autoLinkDay(day, week){
   const pairs = [], pending = {}, used = new Set();
@@ -10118,10 +10170,11 @@ function autoLinkDay(day, week){
 }
 function openDayPrepModal(week, day, onContinue){
   const N = dayPrepNeeds(week, day);
-  if(!N.nMiss && !N.needRes && !N.noT.length) return false;
+  if(!N.nMiss && !N.mir.length && !N.needRes && !N.noT.length) return false;
   openModal(`تجهيز يوم ${H(day)} قبل الترحيل`, `
     <div class="note-box" style="margin-bottom:10px;background:var(--info-bg);border-color:var(--info-bd);line-height:1.9">انتهى التنسيق المباشر لطلاب <b>${H(week)} · ${H(day)}</b>. قبل ترحيلهم تُفتح حلقات هذا اليوم وحلقة الاحتياط ويُربط بها المعلمون:</div>
     <ul style="line-height:2.1;margin:0;padding-inline-start:20px">
+      ${N.mir.length?`<li>فتح <b>${N.mir.length}</b> حلقة يوم ${H(day)} <b>بنفس أرقام ومعلمي حلقات ${H(prevDayOf(day))}</b>: ${N.mir.map(c=>`${circleNo(c)} (${H(hasTeacher(c)?c.teacher:'بدون معلم')})`).join('، ')}<br><span class="muted" style="font-size:12.5px">حلقات القرآن كاملاً تبقى محجوزة لطلاب السرد الأول حتى تُدخل نتيجتهم.</span></li>`:''}
       ${N.nMiss?`<li>فتح <b>${N.nMiss}</b> حلقة حسب خطة البرنامج: ${N.miss.map(m=>`${H(m.track)} ×${m.n}`).join('، ')}</li>`:''}
       ${N.needRes?`<li>فتح <b>حلقة احتياط</b> ليوم ${H(day)} — ${Object.entries(N.quota).map(([t,n])=>`${H(t)} ${n}`).join('، ')}</li>`:''}
       <li>ربط المعلمين بحلقات اليوم بلا معلم${N.noT.length?` (الموجودة الآن ${N.noT.length})`:''}، ومعلم احتياط لحلقة الاحتياط إن وُجد</li>
@@ -10131,8 +10184,9 @@ function openDayPrepModal(week, day, onContinue){
   document.getElementById('dpSkip').onclick = ()=>{ closeModal(); setTimeout(onContinue, 60); };
   document.getElementById('dpGo').onclick = ()=>{
     if(!perm.editCircles){ toast('لا تملك صلاحية فتح الحلقات'); return; }
-    const made = N.nMiss ? openPlanCircles(N.miss) : 0;
-    let res = 0; if(N.needRes){ const nc = {id:genId(circles), no:nextCircleNo(), name:'', track:'احتياط', kind:'reserve', quota:N.quota, teacher:'— بدون معلم', sup:'—', days:day, assigned:[], conflict:false};
+    const go = document.getElementById('dpGo'); if(go.disabled) return; go.disabled = true;
+    const made = mirrorPrevDay(day) + (N.nMiss ? openPlanCircles(N.miss) : 0);
+    let res = 0; if(N.needRes && !circles.some(c=>isResCircle(c) && c.id!==0 && circleDays(c).includes(day))){ const nc = {id:genId(circles), no:nextCircleNo(), name:'', track:'احتياط', kind:'reserve', quota:N.quota, teacher:'— بدون معلم', sup:'—', days:day, assigned:[], conflict:false};
       nc.name = circleBaseName(nc); circles.push(nc); res = 1; logActivity('edit', {name:'—'}, `فتح ${circleShort(nc)} ليوم ${day} بسعة ${resQuotaTotal(nc)} طالب`); }
     const linked = autoLinkDay(day, week);
     closeModal(); toast(`يوم ${day}: فُتحت ${made} حلقة${res?' وحلقة احتياط':''} ورُبط ${linked} معلم`); render(currentView);
@@ -10733,6 +10787,7 @@ function bind(view){
     document.querySelectorAll('[data-qf]').forEach(b=>b.onclick=()=>{ cFilters.qf = b.dataset.qf; render('distribution'); });
     $o('reqStuBtn').onclick = ()=>openRequestStudentsModal(null, distWeek);
     $o('delEmptyBtn').onclick = ()=>openDelToReserveModal();
+    $o('alignDayBtn').onclick = ()=>openAlignDayModal(cFilters.day||'');
     $o('daySheetBtn').onclick = $o('daySheetBtn2').onclick = ()=>openDaySheet(distWeek, cFilters.day||'');
     $o('delNoTBtn').onclick = $o('delNoTBtn2').onclick = ()=>{ const ids = circlesOrdered(circles.filter(c=>c.id!==0 && !hasTeacher(c))).map(c=>c.id); if(!ids.length){ toast('لا توجد حلقات بدون معلم'); return; } openDelToReserveModal(ids, `حذف الحلقات المفتوحة بدون معلم (${ids.length})`); };
     document.querySelectorAll('[data-reqstu]').forEach(b=>b.onclick=()=>openRequestStudentsModal([+b.dataset.reqstu], distWeek));
@@ -10845,6 +10900,8 @@ function bind(view){
       render('distribution'); offerReplacement(s, from, 'distribution');
     });
     document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditDayWeekModal(+b.dataset.edit, 'distribution'));
+    document.querySelectorAll('[data-alert-mres]').forEach(b=>b.onclick=()=>{ mergeReserveDay(b.dataset.alertMres); render('distribution'); });
+    document.querySelectorAll('[data-alert-align]').forEach(b=>b.onclick=()=>openAlignDayModal(b.dataset.alertAlign));
     document.querySelectorAll('[data-alert-lo]').forEach(b=>b.onclick=()=>openLeftoverModal(distWeek, '', null, ()=>staleStudents(distWeek)));
     document.querySelectorAll('[data-tocoord]').forEach(b=>b.onclick=()=>{ const st = students.find(x=>x.id===+b.dataset.tocoord); if(st){ backToCoord(st); toast(`أُعيد «${st.name}» إلى التنسيق المباشر`); render('distribution'); } });
     document.querySelectorAll('[data-trsub2]').forEach(b=>b.onclick=()=>openTrackSubstituteModal(+b.dataset.trsub2, 'distribution'));
