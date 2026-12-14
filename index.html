@@ -893,7 +893,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.35</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.36</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -3315,14 +3315,22 @@ function themeSettingsCard(){
 const DS_GROUPS = [['قرآن كامل','القرآن الكريم كاملاً'],['نصف','نصف القرآن'],['ربع','ربع القرآن'],['أجزاء','5 أجزاء']];
 function dsGroupOf(track){ const t = String(track||''); const i = /كامل/.test(t) ? 0 : /نصف/.test(t) ? 1 : /ربع/.test(t) ? 2 : /أجزاء/.test(t) ? 3 : 4; return i; }
 const dsGroupLabel = (i, track)=> i<4 ? DS_GROUPS[i][1] : (track||'أخرى');
-const dsIsRes = c=> c.id===0 || c.kind==='reserve' || !hasTeacher(c);
+const dsIsRes = c=> c.id===0 || c.kind==='reserve'; // حلقة الاحتياط حسب تصنيفها في النظام
+const DS_COL = [['#7A1F2B','#F5E3E5'],['#8A6414','#FBF0D6'],['#4E5D2F','#EAEFE3'],['#6B4F35','#F1EAE2'],['#475467','#EEF0F3']];
+const DS_SVG = {
+  phone:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  globe:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  book:c=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/></svg>`};
+function dsTel(ph){ const d = String(ph||'').replace(/\D/g,''); if(!d) return '<span class="dash">—</span>';
+  const full = d.length===8 ? '+974'+d : (d.startsWith('974') ? '+'+d : (d.startsWith('00') ? '+'+d.slice(2) : '+'+d));
+  return `<a class="tel" href="tel:${full}">${DS_SVG.phone}<span dir="ltr">${H(String(ph).trim())}</span></a>`; }
 function daySheetModel(week, day){
-  const rows = daySheetRows(week, day);
-  const byName = (a,b)=> String(a.s?a.s.name:'').localeCompare(String(b.s?b.s.name:''),'ar');
-  const trk = r=> r.s ? r.s.track : r.c.track;
-  const main = rows.filter(r=>!dsIsRes(r.c)), res = rows.filter(r=>dsIsRes(r.c) && r.s);
-  const sortF = (a,b)=> dsGroupOf(trk(a))-dsGroupOf(trk(b)) || (dsGroupOf(trk(a))===4 ? String(trk(a)).localeCompare(trk(b),'ar') : 0) || circleNo(a.c)-circleNo(b.c) || byName(a,b);
-  main.sort(sortF); res.sort((a,b)=> dsGroupOf(trk(a))-dsGroupOf(trk(b)) || circleNo(a.c)-circleNo(b.c) || byName(a,b));
+  const rows = daySheetRows(week, day).filter(r=>r.s);
+  const byName = (a,b)=> String(a.s.name).localeCompare(String(b.s.name),'ar');
+  const trk = r=> r.s.track;
+  const g = r=> dsGroupOf(trk(r));
+  const main = rows.filter(r=>!dsIsRes(r.c)).sort((a,b)=> g(a)-g(b) || (g(a)===4 ? String(trk(a)).localeCompare(trk(b),'ar') : 0) || circleNo(a.c)-circleNo(b.c) || byName(a,b));
+  const res = rows.filter(r=>dsIsRes(r.c)).sort((a,b)=> g(a)-g(b) || byName(a,b));
   return {main, res, trk};
 }
 function hijriOf(d){ try{ return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(d); }catch(e){ return ''; } }
@@ -3331,54 +3339,60 @@ function daySheetDoc(week, day, preview){
   const iso = day ? programDays.find(x=>weekOf(x)===week && dowName(x)===day) : '';
   const dt = iso ? new Date(iso+'T12:00:00') : new Date();
   const greg = dt.toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}), hij = hijriOf(dt);
-  const flag = n=>{ const f = (typeof FLAGS!=='undefined') && (FLAGS[n] || FLAGS[String(n||'').replace(/ة$/,'')]); return f ? f+' ' : ''; };
-  let n = 0;
-  const row = (r, isRes)=>{ const t = hasTeacher(r.c) ? teachers.find(x=>x.name===r.c.teacher) : null;
-    return `<tr><td>${++n}</td><td>${isRes && !hasTeacher(r.c) ? '<span class="nt">بدون معلم</span>' : H(r.teacher)}</td><td dir="ltr">${H(t&&t.phone||'—')}</td><td><span class="no ${isRes?'r':''}">${circleNo(r.c)}</span></td>
-      <td class="nm">${r.s?H(r.s.name):'<span style="color:#999">لا يوجد طلاب</span>'}</td><td>${r.s&&r.s.nat?flag(r.s.nat)+H(r.s.nat):'—'}</td><td dir="ltr">${r.s?H(r.s.phone||'—'):'—'}</td><td>${H(trk(r))}</td></tr>`; };
-  let body = '', lastG = null;
-  main.forEach(r=>{ const g = dsGroupOf(trk(r)), lab = dsGroupLabel(g, trk(r)); if(lab!==lastG){ lastG = lab; body += `<tr class="gh"><td colspan="8">${H(lab)}</td></tr>`; } body += row(r, false); });
-  if(res.length){ body += `<tr class="rh"><td colspan="8">حلقة الاحتياط</td></tr>`; res.forEach(r=>body += row(r, true)); }
-  // ملخص المسارات
-  const all = [...main.filter(r=>r.s), ...res], tot = all.length;
+  const stuCell = st=> `<div class="stu"><span class="av">${H(String(st.name||'؟').trim().charAt(0))}</span><div><b>${H(st.name)}</b>
+    <div class="sub">${dsTel(st.phone)}${st.nat?`<i class="dot">•</i><span class="nat">${DS_SVG.globe}${H(st.nat)}</span>`:''}</div></div></div>`;
+  const trkCell = t=>{ const c = DS_COL[dsGroupOf(t)]; return `<div class="trk"><span class="tb" style="background:${c[1]}">${DS_SVG.book(c[0])}</span>${H(t)}</div>`; };
+  const mainRows = main.map((r,i)=>{ const t = hasTeacher(r.c) ? teachers.find(x=>x.name===r.c.teacher) : null;
+    return `<tr><td class="n">${i+1}</td><td><div class="ct"><span class="cno">حلقة ${circleNo(r.c)}</span><b>${hasTeacher(r.c)?H(r.c.teacher):'—'}</b></div><div class="sub">${dsTel(t&&t.phone)}</div></td><td>${stuCell(r.s)}</td><td>${trkCell(trk(r))}</td></tr>`; }).join('');
+  const resRows = res.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${stuCell(r.s)}</td><td>${trkCell(trk(r))}</td></tr>`).join('');
+  // الملخص — يشمل الجدولين
+  const all = [...main, ...res], tot = all.length;
   const sum = {}; all.forEach(r=>{ const g = dsGroupOf(trk(r)), lab = dsGroupLabel(g, trk(r)); const o = sum[lab] = sum[lab]||{g, n:0, r:0}; o.n++; if(dsIsRes(r.c)) o.r++; });
-  const sumRows = Object.entries(sum).sort((a,b)=>a[1].g-b[1].g || a[0].localeCompare(b[0],'ar'));
+  const cards = Object.entries(sum).sort((a,b)=>a[1].g-b[1].g || a[0].localeCompare(b[0],'ar'));
   const pct = x=> tot ? (Math.round(x*1000/tot)/10)+'%' : '0%';
-  const circs = new Set([...main, ...res].map(r=>r.c.id)), tchs = new Set([...main, ...res].filter(r=>hasTeacher(r.c)).map(r=>r.c.teacher));
+  const circs = new Set(main.map(r=>r.c.id)), tchs = new Set(main.filter(r=>hasTeacher(r.c)).map(r=>r.c.teacher));
   const title = `كشف الحلقات — ${week}${day?' · يوم '+day:''}`;
   const css = `@page{size:A4 landscape;margin:9mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{margin:0;background:${preview?'#fff':'#eee'};font-family:'Sakkal Majalla','Lusail','Tajawal',Arial,sans-serif;color:#222;direction:rtl}
-  .pg{background:#fff;border:3px double #7A1F2B;outline:1px solid #7A1F2B;outline-offset:3px;padding:14px 16px;margin:${preview?'6px':'10px auto'};max-width:1120px}
+  .pg{background:#fff;padding:14px 16px;margin:${preview?'4px':'10px auto'};max-width:1120px}
   .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #C9A24A;padding-bottom:8px}
   .hd img{height:66px;max-width:150px;object-fit:contain}.hd .c{text-align:center;flex:1}
-  .hd .c b{display:block;font-family:'Tajawal',sans-serif;font-size:20px;color:#7A1F2B}.hd .c .t{display:block;font-family:'Tajawal',sans-serif;font-weight:800;font-size:17px;color:#222;margin:2px 0}
+  .hd .c b{display:block;font-family:'Tajawal',sans-serif;font-size:20px;color:#7A1F2B}.hd .c .t{display:block;font-family:'Tajawal',sans-serif;font-weight:800;font-size:17px;margin:2px 0}
   .hd .c span{font-size:14px;color:#555}
-  .meta{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:#555;padding:6px 2px;border-bottom:1px solid #C9A24A;margin-bottom:8px}
-  table{width:100%;border-collapse:collapse;font-size:14.5px}thead{display:table-header-group}tr{page-break-inside:avoid;break-inside:avoid}
-  th{background:#7A1F2B;color:#fff;font-family:'Tajawal',sans-serif;font-size:13px;padding:6px;border:1px solid #5E1620}
-  td{border:1px solid #D9C9A8;padding:4px 6px;text-align:center}td.nm{text-align:right;font-weight:700}
-  tbody tr:nth-child(even) td{background:#FBF6EE}
-  tr.gh td{background:#F3E6C4!important;color:#7A1F2B;font-weight:800;text-align:right;font-family:'Tajawal',sans-serif;font-size:14px;border-color:#C9A24A}
-  tr.rh td{background:#FDE7C2!important;color:#8A4B00;font-weight:800;text-align:right;font-family:'Tajawal',sans-serif;font-size:14px;border-color:#E0A040}
-  .no{display:inline-block;width:30px;height:24px;line-height:22px;border:1.5px solid #C9A24A;background:#7A1F2B;color:#fff;border-radius:5px;font-weight:800;font-size:13px}
-  .no.r{background:#D97706;border-color:#B45309}.nt{color:#B42318;font-weight:800}
-  h4{font-family:'Tajawal',sans-serif;color:#7A1F2B;margin:14px 0 6px;font-size:15px}
-  .sum{width:auto;min-width:520px}.sum td,.sum th{padding:5px 14px}.sum tr.tot td{background:#7A1F2B!important;color:#fff;font-weight:800}
-  .sline{font-size:13.5px;color:#444;margin-top:6px}
-  .sign{display:flex;justify-content:space-around;margin:22px 0 10px;text-align:center;font-weight:700;font-size:14px}.sign div{width:28%;border-top:1px dashed #999;padding-top:6px}
-  .ft{display:flex;justify-content:space-between;background:#7A1F2B;color:#C9A24A;padding:6px 14px;font-family:'Tajawal',sans-serif;font-weight:700;font-size:13px;border-radius:4px}
+  .meta{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:#555;padding:6px 2px 10px}
+  .box{border:1px solid #E3D3AE;border-radius:14px;box-shadow:0 3px 10px rgba(122,31,43,.07);overflow:hidden;margin-bottom:14px;background:#fff}
+  .box-h{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-family:'Tajawal',sans-serif;font-weight:800;color:#7A1F2B;font-size:15px}
+  table{width:100%;border-collapse:collapse;font-size:15px}thead{display:table-header-group}tr{page-break-inside:avoid;break-inside:avoid}
+  th{background:#7A1F2B;color:#fff;font-family:'Tajawal',sans-serif;font-size:13px;padding:7px 10px;text-align:right;white-space:nowrap}
+  td{padding:6px 10px;border-top:1px solid #F0E6CF;white-space:nowrap;vertical-align:middle}
+  tbody tr:nth-child(even) td{background:#FDFAF4}td.n,th.n{text-align:center;width:42px;font-weight:800}td.n{color:#7A1F2B}
+  .ct{display:flex;align-items:center;gap:8px}.cno{border:1px solid #C9A24A;background:#FBF3E0;color:#7A1F2B;border-radius:6px;padding:0 7px;font-weight:800;font-size:13px}
+  .sub{display:flex;align-items:center;gap:6px;font-size:13px;color:#555;margin-top:2px}
+  .tel{display:inline-flex;align-items:center;gap:4px;color:#333;text-decoration:none}.tel span{direction:ltr}.dash{color:#999}
+  .dot{font-style:normal;color:#C9A24A;font-weight:900}.nat{display:inline-flex;align-items:center;gap:4px}
+  .stu{display:flex;align-items:center;gap:9px}.av{width:34px;height:34px;flex:none;border-radius:50%;background:#7A1F2B;border:2px solid #C9A24A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+  .trk{display:flex;align-items:center;gap:7px;font-weight:700}.tb{width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+  .res{page-break-inside:avoid;break-inside:avoid}.res .box-h{background:#FDEBD6;color:#B4690E}.res th{background:#FDEBD6;color:#B4690E}.res .av{background:#D9822B}.res td.n{color:#B4690E}
+  .res .cnt{background:#B4690E;color:#fff;border-radius:999px;padding:0 10px;font-size:13px}
+  .sum{background:#FDFAF4;padding:0 14px 12px;page-break-inside:avoid;break-inside:avoid}.sum .box-h{padding:9px 0}
+  .cards{display:flex;gap:10px;flex-wrap:nowrap}.cd{flex:1;background:#fff;border:1px solid #E3D3AE;border-radius:10px;padding:8px 10px;border-top:4px solid #ccc;min-width:0}
+  .cd .k{font-family:'Tajawal',sans-serif;font-size:26px;font-weight:800;line-height:1.1}.cd .l{font-size:14px;font-weight:700}.cd .p{font-size:12.5px;color:#666}.cd .r{font-size:12.5px;color:#B4690E;font-weight:700}
+  .cd.tot{background:#7A1F2B;border-color:#7A1F2B;border-top-color:#C9A24A}.cd.tot .k{color:#fff}.cd.tot .l,.cd.tot .p,.cd.tot .r{color:#C9A24A}
+  .sline{font-size:13.5px;color:#444;margin-top:8px}
+  .sign{display:flex;justify-content:space-around;margin:22px 0 10px;text-align:center;font-weight:700;font-size:14px;page-break-inside:avoid}.sign div{width:28%;border-top:1px dashed #999;padding-top:6px}
+  .ft{display:flex;justify-content:space-between;background:#7A1F2B;color:#C9A24A;padding:6px 14px;font-family:'Tajawal',sans-serif;font-weight:700;font-size:13px;border-radius:6px}
   .noprint{margin:10px auto;display:block;padding:8px 18px;background:#7A1F2B;color:#fff;border:0;border-radius:6px;cursor:pointer;font-family:inherit}
   @media print{.noprint{display:none}body{background:#fff}.pg{margin:0;max-width:none}}`;
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${H(title)}</title><style>${css}</style></head><body>
   ${preview?'':'<button class="noprint" onclick="window.print()">🖨 طباعة / حفظ PDF</button>'}
-  <div class="pg"><div class="hd"><img src="${branding.ministryLogo || MIN_LOGO}" alt="شعار الوزارة"><div class="c"><b>${H(brandProgramName())}</b><span class="t">كشف الحلقات — ${H(week)}</span><span>${day?'يوم '+H(day)+' · ':''}${H(greg)}${hij?' م · '+H(hij):''}</span></div><img src="${branding.programLogo || TMK_LOGO}" alt="شعار تمكين"></div>
+  <div class="pg"><div class="hd"><img src="${branding.ministryLogo || MIN_LOGO}" alt="شعار الوزارة"><div class="c"><b>${H(brandProgramName())}</b><span class="t">كشف الحلقات — ${H(week)}</span><span>${day?'يوم '+H(day)+' · ':''}${H(greg)} م${hij?' · '+H(hij):''}</span></div><img src="${branding.programLogo || TMK_LOGO}" alt="شعار تمكين"></div>
   <div class="meta"><span>تاريخ الإصدار: ${new Date().toLocaleDateString('ar-u-nu-latn')}</span><span>عدد الطلاب: <b>${tot}</b></span><span>أعدّ الكشف: ${H(currentUser())}</span></div>
-  <table><thead><tr><th>م</th><th>اسم المعلم</th><th>هاتف المعلم</th><th>رقم الحلقة</th><th>اسم الطالب</th><th>الجنسية</th><th>هاتف الطالب</th><th>المسار</th></tr></thead><tbody>${body||'<tr><td colspan="8">لا توجد حلقات لهذا اليوم</td></tr>'}</tbody></table>
-  <h4>ملخص أعداد الطلاب حسب المسار</h4>
-  <table class="sum"><thead><tr><th>المسار</th><th>عدد الطلاب</th><th>منهم في حلقة الاحتياط</th><th>النسبة من الإجمالي</th></tr></thead><tbody>
-  ${sumRows.map(([lab,o])=>`<tr><td style="text-align:right;font-weight:700">${H(lab)}</td><td>${o.n}</td><td>${o.r}</td><td>${pct(o.n)}</td></tr>`).join('')}
-  <tr class="tot"><td style="text-align:right">الإجمالي</td><td>${tot}</td><td>${res.length}</td><td>${tot?'100%':'0%'}</td></tr></tbody></table>
-  <div class="sline">عدد الحلقات: <b>${circs.size}</b> · عدد المعلمين: <b>${tchs.size}</b> · طلاب حلقة الاحتياط: <b>${res.length}</b></div>
+  <div class="box"><table><thead><tr><th class="n">م</th><th>الحلقة والمعلم</th><th>الطالب</th><th>المسار</th></tr></thead><tbody>${mainRows||'<tr><td colspan="4" style="text-align:center;color:#999">لا يوجد طلاب في الحلقات لهذا اليوم</td></tr>'}</tbody></table></div>
+  ${res.length?`<div class="box res"><div class="box-h"><span>حلقة الاحتياط</span><span class="cnt">${res.length} طالب</span></div><table><thead><tr><th class="n">م</th><th>الطالب</th><th>المسار</th></tr></thead><tbody>${resRows}</tbody></table></div>`:''}
+  <div class="box sum"><div class="box-h"><span>ملخص الطلاب حسب المسار</span><span>الإجمالي: ${tot} طالباً</span></div>
+    <div class="cards">${cards.map(([lab,o])=>`<div class="cd" style="border-top-color:${DS_COL[o.g][0]}"><div class="k" style="color:${DS_COL[o.g][0]}">${o.n}</div><div class="l">${H(lab)}</div><div class="p">${pct(o.n)} من الإجمالي</div>${o.r?`<div class="r">منهم ${o.r} احتياط</div>`:''}</div>`).join('')}
+    <div class="cd tot"><div class="k">${tot}</div><div class="l">الإجمالي</div><div class="r">احتياط ${res.length}</div></div></div>
+    <div class="sline">عدد الحلقات: <b>${circs.size}</b> · عدد المعلمين: <b>${tchs.size}</b> · طلاب حلقة الاحتياط: <b>${res.length}</b></div></div>
   <div class="sign"><div>إعداد</div><div>مراجعة</div><div>اعتماد مدير البرنامج</div></div>
   <div class="ft"><span>${H(brandProgramName())}</span><span>تمكين لسرد القرآن المبين</span></div></div></body></html>`;
 }
