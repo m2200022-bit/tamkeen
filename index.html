@@ -311,6 +311,10 @@
   select.sel{background:var(--surface); border:1px solid var(--border-input); border-radius:var(--r-ctl); height:40px; padding:0 10px; font-size:13.5px; min-width:130px; color:var(--text); box-shadow:var(--shadow-xs)}
   .filter-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px; border-radius:6px; border:1px solid transparent; background:none; font-size:13.5px; cursor:pointer; font-weight:500; color:var(--muted); white-space:nowrap}
   .filter-chip:hover{color:var(--text);background:var(--surface)}
+  .filter-chip.tab-green{background:#ECFDF3;color:#067647;border-color:#ABEFC6;font-weight:700}.filter-chip.tab-green .muted{color:#067647}
+  .filter-chip.tab-green.active{background:#067647;color:#fff;border-color:#067647}.filter-chip.tab-green.active .muted{color:#D1FADF}
+  .unmig-banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #F5D9A8;background:#FEF6E7;border-inline-start:5px solid #DC6803;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
+  .unmig-banner b.h{color:#93591A;font-size:14.5px}.unmig-banner .chips{display:flex;gap:6px;flex-wrap:wrap}
   .filter-chip.active{background:var(--surface); color:var(--text); border-color:var(--border); box-shadow:0 1px 3px rgba(16,24,40,.1),0 1px 2px rgba(16,24,40,.06); font-weight:600}
   .chip-row, .toolbar:has(> .filter-chip){background:var(--sub);border-radius:10px;padding:4px;gap:2px;display:inline-flex;flex-wrap:wrap;max-width:100%}
   .tabs-main{display:flex;gap:20px;border-bottom:1px solid var(--border);margin-bottom:18px;overflow-x:auto}
@@ -889,7 +893,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.34</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.35</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1102,7 +1106,9 @@ function syncCircleNames(){
   });
 }
 function circlesOrdered(list){
-  return [...(list||circles)].sort((a,b)=> (a.id===0)-(b.id===0) || circleNo(a)-circleNo(b));
+  // حلقات الاحتياط دائماً في الأخير، ثم احتياط البرنامج العام
+  const rk = c=> c.id===0 ? 2 : (c.kind==='reserve' ? 1 : 0);
+  return [...(list||circles)].sort((a,b)=> rk(a)-rk(b) || circleNo(a)-circleNo(b));
 }
 function reserveAvailability(week){
   return reserveCascadeOrder.map(cat=>{
@@ -3126,7 +3132,7 @@ function renderDistribution(){
   <div class="tabs-main" role="tablist" aria-label="حالة الحلقة" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
     ${chip('','الكل')}${chip('nt','بلا معلم')}${chip('nolo','بلا طلاب')}${chip('free','بها مقاعد')}${chip('full','مكتملة')}
     <span style="margin-inline-start:auto"></span>
-    <div class="dist-modes" role="tablist" aria-label="طريقة العرض"><button type="button" class="${distMode==='list'?'on':''}" data-distmode="list">القائمة</button><button type="button" class="${distMode==='map'?'on':''}" data-distmode="map">الخريطة</button></div>
+
   </div>
   <div class="toolbar">
     <select class="sel" id="distWeekSel">${weekOptions.map(w=>`<option value="${w}" ${distWeek===w?'selected':''}>${w}${weekDates[w]?` — ${weekDates[w]}`:''}</option>`).join('')}</select>
@@ -3144,7 +3150,7 @@ function renderDistribution(){
   </div>
   <details class="card dist-cap" style="margin-bottom:12px;padding:10px 16px"><summary style="cursor:pointer;font-weight:600">الاستيعاب حسب المسار</summary>${distCapacityBox(distWeek)}</details>
   ${banner}`;
-  if(distMode==='map') return head + renderDistMap(distWeek, alerts.length);
+  distMode = 'list';
   return `${head}
   ${list.length ? `<div class="cl-head"><span class="muted">اضغط على أي حلقة لعرض طلابها وإجراءاتهم</span><span style="flex:1"></span><button type="button" class="qbtn" id="clOpenAll">فتح الكل</button><button type="button" class="qbtn" id="clCloseAll">طي الكل</button></div>
   <div class="cl-list">${list.map(c=>circleLine(c, distWeek, !!(cFilters.q && cFilters.q.trim()) || list.length<=3)).join('')}</div>` : '<div class="empty">لا توجد حلقات مطابقة</div>'}`;
@@ -3272,6 +3278,110 @@ function daySheetRows(week, day){
   });
   return rows;
 }
+
+/* ===== v10.5.35: تحذير المؤكدين غير المرحَّلين ===== */
+function unmigratedGroups(){
+  const L = students.filter(s=>['confirmed','awaiting-distribution','reserve-c'].includes(s.status) && (!circleOf(s.id) || circleOf(s.id).id===0) && s.week);
+  const g = {}; L.forEach(s=>{ const d = parseDays(s.day)[0]||''; const k = s.week+'|'+d; (g[k] = g[k]||{week:s.week, day:d, n:0, res:0}).n++; if(s.status==='reserve-c') g[k].res++; });
+  return Object.values(g).sort((a,b)=> weekOptions.indexOf(a.week)-weekOptions.indexOf(b.week) || narrDays().indexOf(a.day)-narrDays().indexOf(b.day));
+}
+function unmigratedBanner(){
+  if(!currentProgram() || typeof perm==='undefined') return '';
+  const G = unmigratedGroups(); if(!G.length) return '';
+  const tot = G.reduce((a,x)=>a+x.n,0);
+  return `<div class="unmig-banner" role="alert"><span style="font-size:20px">⚠</span><div style="flex:1;min-width:240px"><b class="h">${tot} طالب مؤكد لم يُرحَّلوا إلى الحلقات بعد</b>
+    <div class="muted" style="font-size:12.5px">اضغط على الأسبوع واليوم لترحيل طلابه وفتح حلقاته.</div></div>
+    <div class="chips">${G.map(x=>`<button type="button" class="pill-btn gold" style="padding:5px 12px;font-size:12.5px" data-unmig="${H(x.week)}|${H(x.day)}">${H(x.week)}${x.day?' · '+H(x.day):''}: ${x.n}${x.res?` (منهم ${x.res} احتياط)`:''} ← ترحيل</button>`).join('')}</div></div>`;
+}
+/* ===== v10.5.35: ألوان النظام ===== */
+const THEMES = {
+  teal:  {l:'تركوازي وأخضر', p:'#0F3B37', h:'#0B2E2B', t:'#EEF4F3'},
+  maroon:{l:'عنابي وأبيض',   p:'#7A1F2B', h:'#5E1620', t:'#F8EDEE'},
+  blue:  {l:'أزرق وأبيض',    p:'#1D4E89', h:'#163C69', t:'#EDF3FA'},
+  green: {l:'أخضر وأبيض',    p:'#1E6B3A', h:'#16532C', t:'#EDF6F0'}};
+function applyTheme(){
+  const t = THEMES[(typeof branding!=='undefined' && branding.theme) || 'teal'] || THEMES.teal, r = document.documentElement.style;
+  r.setProperty('--primary', t.p); r.setProperty('--primary-h', t.h); r.setProperty('--primary-tint', t.t);
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = t.p;
+}
+function themeSettingsCard(){
+  const cur = branding.theme || 'teal', admin = typeof TAuth!=='undefined' && TAuth.isAdmin && TAuth.isAdmin();
+  return `<div class="card" style="margin-bottom:16px"><h3>${ICON('palette')} ألوان النظام — الهوية</h3>
+    <p class="muted" style="margin-top:0">اختر لون النظام — يُطبَّق على كل الأجهزة والمستخدمين.${admin?'':' <b>التغيير للمدير فقط.</b>'}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="theme-opt" data-theme="${k}" ${admin?'':'disabled'} aria-pressed="${cur===k}" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:2px solid ${cur===k?t.p:'var(--border)'};background:#fff;cursor:${admin?'pointer':'default'};font-weight:${cur===k?800:500}">
+      <span style="display:flex;border-radius:6px;overflow:hidden;border:1px solid #ddd"><i style="width:22px;height:22px;background:${t.p}"></i><i style="width:22px;height:22px;background:#fff"></i><i style="width:22px;height:22px;background:#C9A24E"></i></span>${t.l}${cur===k?' ✓':''}</button>`).join('')}</div></div>`;
+}
+/* ===== v10.5.35: كشف الحلقات — عنابي وذهبي ===== */
+const DS_GROUPS = [['قرآن كامل','القرآن الكريم كاملاً'],['نصف','نصف القرآن'],['ربع','ربع القرآن'],['أجزاء','5 أجزاء']];
+function dsGroupOf(track){ const t = String(track||''); const i = /كامل/.test(t) ? 0 : /نصف/.test(t) ? 1 : /ربع/.test(t) ? 2 : /أجزاء/.test(t) ? 3 : 4; return i; }
+const dsGroupLabel = (i, track)=> i<4 ? DS_GROUPS[i][1] : (track||'أخرى');
+const dsIsRes = c=> c.id===0 || c.kind==='reserve' || !hasTeacher(c);
+function daySheetModel(week, day){
+  const rows = daySheetRows(week, day);
+  const byName = (a,b)=> String(a.s?a.s.name:'').localeCompare(String(b.s?b.s.name:''),'ar');
+  const trk = r=> r.s ? r.s.track : r.c.track;
+  const main = rows.filter(r=>!dsIsRes(r.c)), res = rows.filter(r=>dsIsRes(r.c) && r.s);
+  const sortF = (a,b)=> dsGroupOf(trk(a))-dsGroupOf(trk(b)) || (dsGroupOf(trk(a))===4 ? String(trk(a)).localeCompare(trk(b),'ar') : 0) || circleNo(a.c)-circleNo(b.c) || byName(a,b);
+  main.sort(sortF); res.sort((a,b)=> dsGroupOf(trk(a))-dsGroupOf(trk(b)) || circleNo(a.c)-circleNo(b.c) || byName(a,b));
+  return {main, res, trk};
+}
+function hijriOf(d){ try{ return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(d); }catch(e){ return ''; } }
+function daySheetDoc(week, day, preview){
+  const {main, res, trk} = daySheetModel(week, day);
+  const iso = day ? programDays.find(x=>weekOf(x)===week && dowName(x)===day) : '';
+  const dt = iso ? new Date(iso+'T12:00:00') : new Date();
+  const greg = dt.toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}), hij = hijriOf(dt);
+  const flag = n=>{ const f = (typeof FLAGS!=='undefined') && (FLAGS[n] || FLAGS[String(n||'').replace(/ة$/,'')]); return f ? f+' ' : ''; };
+  let n = 0;
+  const row = (r, isRes)=>{ const t = hasTeacher(r.c) ? teachers.find(x=>x.name===r.c.teacher) : null;
+    return `<tr><td>${++n}</td><td>${isRes && !hasTeacher(r.c) ? '<span class="nt">بدون معلم</span>' : H(r.teacher)}</td><td dir="ltr">${H(t&&t.phone||'—')}</td><td><span class="no ${isRes?'r':''}">${circleNo(r.c)}</span></td>
+      <td class="nm">${r.s?H(r.s.name):'<span style="color:#999">لا يوجد طلاب</span>'}</td><td>${r.s&&r.s.nat?flag(r.s.nat)+H(r.s.nat):'—'}</td><td dir="ltr">${r.s?H(r.s.phone||'—'):'—'}</td><td>${H(trk(r))}</td></tr>`; };
+  let body = '', lastG = null;
+  main.forEach(r=>{ const g = dsGroupOf(trk(r)), lab = dsGroupLabel(g, trk(r)); if(lab!==lastG){ lastG = lab; body += `<tr class="gh"><td colspan="8">${H(lab)}</td></tr>`; } body += row(r, false); });
+  if(res.length){ body += `<tr class="rh"><td colspan="8">حلقة الاحتياط</td></tr>`; res.forEach(r=>body += row(r, true)); }
+  // ملخص المسارات
+  const all = [...main.filter(r=>r.s), ...res], tot = all.length;
+  const sum = {}; all.forEach(r=>{ const g = dsGroupOf(trk(r)), lab = dsGroupLabel(g, trk(r)); const o = sum[lab] = sum[lab]||{g, n:0, r:0}; o.n++; if(dsIsRes(r.c)) o.r++; });
+  const sumRows = Object.entries(sum).sort((a,b)=>a[1].g-b[1].g || a[0].localeCompare(b[0],'ar'));
+  const pct = x=> tot ? (Math.round(x*1000/tot)/10)+'%' : '0%';
+  const circs = new Set([...main, ...res].map(r=>r.c.id)), tchs = new Set([...main, ...res].filter(r=>hasTeacher(r.c)).map(r=>r.c.teacher));
+  const title = `كشف الحلقات — ${week}${day?' · يوم '+day:''}`;
+  const css = `@page{size:A4 landscape;margin:9mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:0;background:${preview?'#fff':'#eee'};font-family:'Sakkal Majalla','Lusail','Tajawal',Arial,sans-serif;color:#222;direction:rtl}
+  .pg{background:#fff;border:3px double #7A1F2B;outline:1px solid #7A1F2B;outline-offset:3px;padding:14px 16px;margin:${preview?'6px':'10px auto'};max-width:1120px}
+  .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #C9A24A;padding-bottom:8px}
+  .hd img{height:66px;max-width:150px;object-fit:contain}.hd .c{text-align:center;flex:1}
+  .hd .c b{display:block;font-family:'Tajawal',sans-serif;font-size:20px;color:#7A1F2B}.hd .c .t{display:block;font-family:'Tajawal',sans-serif;font-weight:800;font-size:17px;color:#222;margin:2px 0}
+  .hd .c span{font-size:14px;color:#555}
+  .meta{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:#555;padding:6px 2px;border-bottom:1px solid #C9A24A;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}thead{display:table-header-group}tr{page-break-inside:avoid;break-inside:avoid}
+  th{background:#7A1F2B;color:#fff;font-family:'Tajawal',sans-serif;font-size:13px;padding:6px;border:1px solid #5E1620}
+  td{border:1px solid #D9C9A8;padding:4px 6px;text-align:center}td.nm{text-align:right;font-weight:700}
+  tbody tr:nth-child(even) td{background:#FBF6EE}
+  tr.gh td{background:#F3E6C4!important;color:#7A1F2B;font-weight:800;text-align:right;font-family:'Tajawal',sans-serif;font-size:14px;border-color:#C9A24A}
+  tr.rh td{background:#FDE7C2!important;color:#8A4B00;font-weight:800;text-align:right;font-family:'Tajawal',sans-serif;font-size:14px;border-color:#E0A040}
+  .no{display:inline-block;width:30px;height:24px;line-height:22px;border:1.5px solid #C9A24A;background:#7A1F2B;color:#fff;border-radius:5px;font-weight:800;font-size:13px}
+  .no.r{background:#D97706;border-color:#B45309}.nt{color:#B42318;font-weight:800}
+  h4{font-family:'Tajawal',sans-serif;color:#7A1F2B;margin:14px 0 6px;font-size:15px}
+  .sum{width:auto;min-width:520px}.sum td,.sum th{padding:5px 14px}.sum tr.tot td{background:#7A1F2B!important;color:#fff;font-weight:800}
+  .sline{font-size:13.5px;color:#444;margin-top:6px}
+  .sign{display:flex;justify-content:space-around;margin:22px 0 10px;text-align:center;font-weight:700;font-size:14px}.sign div{width:28%;border-top:1px dashed #999;padding-top:6px}
+  .ft{display:flex;justify-content:space-between;background:#7A1F2B;color:#C9A24A;padding:6px 14px;font-family:'Tajawal',sans-serif;font-weight:700;font-size:13px;border-radius:4px}
+  .noprint{margin:10px auto;display:block;padding:8px 18px;background:#7A1F2B;color:#fff;border:0;border-radius:6px;cursor:pointer;font-family:inherit}
+  @media print{.noprint{display:none}body{background:#fff}.pg{margin:0;max-width:none}}`;
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${H(title)}</title><style>${css}</style></head><body>
+  ${preview?'':'<button class="noprint" onclick="window.print()">🖨 طباعة / حفظ PDF</button>'}
+  <div class="pg"><div class="hd"><img src="${branding.ministryLogo || MIN_LOGO}" alt="شعار الوزارة"><div class="c"><b>${H(brandProgramName())}</b><span class="t">كشف الحلقات — ${H(week)}</span><span>${day?'يوم '+H(day)+' · ':''}${H(greg)}${hij?' م · '+H(hij):''}</span></div><img src="${branding.programLogo || TMK_LOGO}" alt="شعار تمكين"></div>
+  <div class="meta"><span>تاريخ الإصدار: ${new Date().toLocaleDateString('ar-u-nu-latn')}</span><span>عدد الطلاب: <b>${tot}</b></span><span>أعدّ الكشف: ${H(currentUser())}</span></div>
+  <table><thead><tr><th>م</th><th>اسم المعلم</th><th>هاتف المعلم</th><th>رقم الحلقة</th><th>اسم الطالب</th><th>الجنسية</th><th>هاتف الطالب</th><th>المسار</th></tr></thead><tbody>${body||'<tr><td colspan="8">لا توجد حلقات لهذا اليوم</td></tr>'}</tbody></table>
+  <h4>ملخص أعداد الطلاب حسب المسار</h4>
+  <table class="sum"><thead><tr><th>المسار</th><th>عدد الطلاب</th><th>منهم في حلقة الاحتياط</th><th>النسبة من الإجمالي</th></tr></thead><tbody>
+  ${sumRows.map(([lab,o])=>`<tr><td style="text-align:right;font-weight:700">${H(lab)}</td><td>${o.n}</td><td>${o.r}</td><td>${pct(o.n)}</td></tr>`).join('')}
+  <tr class="tot"><td style="text-align:right">الإجمالي</td><td>${tot}</td><td>${res.length}</td><td>${tot?'100%':'0%'}</td></tr></tbody></table>
+  <div class="sline">عدد الحلقات: <b>${circs.size}</b> · عدد المعلمين: <b>${tchs.size}</b> · طلاب حلقة الاحتياط: <b>${res.length}</b></div>
+  <div class="sign"><div>إعداد</div><div>مراجعة</div><div>اعتماد مدير البرنامج</div></div>
+  <div class="ft"><span>${H(brandProgramName())}</span><span>تمكين لسرد القرآن المبين</span></div></div></body></html>`;
+}
 function daySheetTable(rows){
   const flag = n=>{ const f = (typeof FLAGS!=='undefined') && (FLAGS[n] || FLAGS[String(n||'').replace(/ة$/,'')]); return f ? f+' ' : ''; };
   return `<table class="ds-tbl"><thead><tr><th>م</th><th>اسم المعلم</th><th>هاتف المعلم</th><th>رقم الحلقة</th><th>اسم الطالب</th><th>الجنسية</th><th>هاتف الطالب</th><th>المسار</th></tr></thead><tbody>
@@ -3284,15 +3394,14 @@ function openDaySheet(week, day){
     openModal('كشف اليوم والأسبوع', `
       <div class="field-row"><div class="field"><label>الأسبوع</label><select id="dsW">${weekOptions.map(w=>`<option ${w===week?'selected':''}>${H(w)}</option>`).join('')}</select></div>
       <div class="field"><label>اليوم</label><select id="dsD"><option value="">كل الأيام</option>${narrDays().map(d=>`<option ${d===day?'selected':''}>${H(d)}</option>`).join('')}</select></div></div>
-      <div class="ds-head"><img src="${branding.ministryLogo || MIN_LOGO}" alt="شعار الوزارة"><div><b>${H(brandProgramName())}</b><span>كشف الحلقات — ${H(week)}${day?' · '+H(day):''}</span></div><img src="${branding.programLogo || TMK_LOGO}" alt="شعار تمكين"></div>
-      <div style="max-height:52vh;overflow:auto">${rows.length?daySheetTable(rows):'<div class="empty">لا توجد حلقات لهذا اليوم</div>'}</div>`,
+      <iframe id="dsFrame" title="معاينة كشف الحلقات" style="width:100%;height:58vh;border:1px solid var(--border);border-radius:8px;background:#fff"></iframe>`,
       `<button class="pill-btn ghost" type="button" id="dsNo">إغلاق</button><button class="pill-btn gold" type="button" id="dsPrint">🖨 طباعة / PDF</button>`, 1100);
+    document.getElementById('dsFrame').srcdoc = daySheetDoc(week, day, true);
     document.getElementById('dsNo').onclick = closeModal;
     document.getElementById('dsW').onchange = e=>{ week = e.target.value; draw(); };
     document.getElementById('dsD').onchange = e=>{ day = e.target.value; draw(); };
     document.getElementById('dsPrint').onclick = ()=>{
-      const title = `كشف الحلقات — ${week}${day?' · يوم '+day:''}`;
-      const html = govReportDoc(title, `<style>.ds-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.ds-tbl th,.ds-tbl td{border:1px solid #999;padding:5px 6px;text-align:center}.ds-tbl th{background:#0E5C52;color:#fff}.ds-tbl tr:nth-child(even) td{background:#F6F8F7}</style>${daySheetTable(daySheetRows(week, day))}`, `${daySheetRows(week, day).filter(r=>r.s).length} طالب`);
+      const html = daySheetDoc(week, day, false);
       const w = openGovWindow(html); if(w) setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} }, 500);
     };
   };
@@ -4397,7 +4506,7 @@ function renderCoordination(){
   const tabCounts = Object.entries(COORD_TABS).map(([k,v])=>[k, v, k==='done' ? students.filter(s=>s.week===workWeek && s.status==='done' && (!coordDay || parseDays(s.day).includes(coordDay))).length : k==='noCircle' ? weekStudents.filter(isNoCircleStudent).length : k==='stage2' ? weekStudents.filter(isStage2).length : weekStudents.filter(s=>v.statuses.includes(s.status)).length]);
   const tabShow = tabCounts.filter(([k,,n],i)=>i===0 || n>0 || coordTab===k || coordAllTabs), tabHid = tabCounts.length - tabShow.length;
   const tabBar = `<div class="toolbar">
-    ${tabShow.map(([k,v,count])=>`<div class="filter-chip ${coordTab===k?'active':''}" data-ctab="${k}">${v.label} <span class="muted">(${count})</span></div>`).join('')}
+    ${tabShow.map(([k,v,count])=>`<div class="filter-chip ${coordTab===k?'active':''} ${k==='confirmedres'?'tab-green':''}" data-ctab="${k}">${v.label} <span class="muted">(${count})</span></div>`).join('')}
     ${tabHid?`<button type="button" class="qbtn" id="coordAllTabs" title="تبويبات ليس فيها طلاب حالياً">+ ${tabHid} تبويبات فارغة</button>`:(coordAllTabs?`<button type="button" class="qbtn" id="coordAllTabs">إخفاء الفارغة</button>`:'')}
   </div>`;
 
@@ -6333,6 +6442,7 @@ function renderSettings(){
   return `
   ${accountsSettingsCard()}
   ${AutoBackup.settingsCard()}
+  ${themeSettingsCard()}
   ${linksSettingsCard()}
   ${payRulesCard()}
   ${smartCfgCard()}
@@ -10326,7 +10436,11 @@ function render(view){
   else if(view==='settings') c.innerHTML = renderSettings();
   else if(view==='tportal') c.innerHTML = renderTeacherPortal();
   else c.innerHTML = renderPlaceholder(titles[view]);
+  if(['dashboard','coordination','distribution'].includes(view)) c.insertAdjacentHTML('afterbegin', unmigratedBanner());
   bind(view);
+  applyTheme();
+  document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{ if(!(TAuth.isAdmin && TAuth.isAdmin())){ toast('تغيير ألوان النظام للمدير فقط'); return; } branding.theme = b.dataset.theme; logActivity('edit', {name:'—'}, `تغيير ألوان النظام إلى «${THEMES[b.dataset.theme].l}»`); applyTheme(); render(view); toast(`ألوان النظام: ${THEMES[b.dataset.theme].l}`); });
+  document.querySelectorAll('[data-unmig]').forEach(b=>b.onclick=()=>{ const [w,d] = b.dataset.unmig.split('|'); openMigratePlan(w, view, null, d||undefined); });
   bindExtra(view);
   if(view==='reports' && reportsTab==='programs') bind('programs');
   updateNavBadges();
