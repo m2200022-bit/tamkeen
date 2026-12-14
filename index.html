@@ -889,7 +889,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.33</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.34</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -1508,6 +1508,12 @@ function askSheet(statusEl, wb, multi){
 }
 
 /* ---- program creation modal ---- */
+function openTrackPlanSettings(track){
+  const i = programs.indexOf(currentProgram()); if(i<0){ toast('لا يوجد برنامج مفتوح'); return; }
+  openProgramModal(i);
+  setTimeout(()=>{ const t = document.getElementById('pfTchTotal'); if(t){ t.closest('.m-section').scrollIntoView({block:'start'});
+    const k = track ? trackDefs.findIndex(x=>x.name===track) : -1; const e = k>=0 ? document.querySelector(`[data-track-tchin="${k}"]`) : t; if(e) e.focus(); } }, 80);
+}
 function openProgramModal(editIndex){
   const EP = (editIndex!==undefined && editIndex!==null && programs[editIndex]) ? programs[editIndex] : null;
   const tpOf = n=> EP && Array.isArray(EP.trackPlan) ? EP.trackPlan.find(x=>x.track===n) : null;
@@ -10038,7 +10044,9 @@ function openMigratePlan(week, view, ex, day, stage){
       const prev = p.s.status; p.s.status = 'distributed'; p.s.distributionAttempts = 0; delete p.s.migNote;
       logActivity('distribute', p.s, p.upgrade ? `نقل من حلقة الاحتياط إلى ${circleShort(p.c)} (المعلم ${p.c.teacher})` : `ترحيل: ${(statusMap[prev]||{}).l||prev} → موزّع — ${circleShort(p.c)}${p.type==='reserve'?' (حلقة احتياط)':''}`); });
     let toRes = 0; S.forEach(p=>{ p.s.migNote = p.why; if(['confirmed','awaiting-distribution'].includes(p.s.status)){ p.s.status = 'reserve-c'; toRes++; logActivity('confirm', p.s, `لا يوجد مقعد عند الترحيل (${p.why}) — صار «مؤكد احتياط»`); } });
-    closeModal(); toast(`رُحّل ${T.length} طالب لحلقات مساراتهم${R.length?` و${R.length} لحلقات الاحتياط`:''}${S.length?` — وبقي ${S.length} في التنسيق المباشر${toRes?` (${toRes} صاروا «مؤكد احتياط»)`:''}`:''}`); render(view||currentView);
+    closeModal(); toast(`${week}${day?` · ${day}`:''}: رُحّل ${T.length} طالب لحلقات مساراتهم${R.length?` و${R.length} لحلقات الاحتياط`:''}${S.length?` — وبقي ${S.length} في التنسيق المباشر${toRes?` (${toRes} صاروا «مؤكد احتياط»)`:''}`:''}`);
+    // تُفتح الحلقات والتوزيع على نفس الأسبوع واليوم فقط
+    distWeek = week; cFilters.week = week; cFilters.day = day || ''; cFilters.q = ''; cFilters.track = ''; cFilters.qf = ''; cFilters.status = ''; render('distribution');
   };
 }
 
@@ -10244,10 +10252,10 @@ function trackCapacity(t, week, day){
   return {t, circles:cs.length, teachersN, cap, taken, left:Math.max(0, cap-taken), over:Math.max(0, taken-cap), src, plan};
 }
 function coordCapacityStrip(week, day){
-  if(!day) return `<div class="cap-strip"><span class="cap-t">الاستيعاب — الأسبوع ${H(week)}</span><span class="muted" style="align-self:center;font-size:12.5px">اختر يوماً من شريط الأيام أعلاه لعرض استيعاب كل مسار في ذلك اليوم — الاستيعاب والتأكيد يُحسبان لكل يوم على حدة.</span></div>`;
+  if(!day) return `<div class="cap-strip"><span class="cap-t">الاستيعاب — الأسبوع ${H(week)}<button type="button" class="qbtn" data-capset="1" style="display:block;margin-top:4px;font-size:11.5px">⚙ إعدادات المسارات</button></span><span class="muted" style="align-self:center;font-size:12.5px">اختر يوماً من شريط الأيام أعلاه لعرض استيعاب كل مسار في ذلك اليوم — الاستيعاب والتأكيد يُحسبان لكل يوم على حدة.</span></div>`;
   const R = trackDefs.map(t=>trackCapacity(t.name, week, day)).filter(r=>r.cap || r.taken || r.circles);
   if(!R.length) return '';
-  return `<div class="cap-strip"><span class="cap-t">الاستيعاب — الأسبوع ${H(week)}${day?` · ${H(day)}`:''}</span>
+  return `<div class="cap-strip"><span class="cap-t">الاستيعاب — الأسبوع ${H(week)}${day?` · ${H(day)}`:''}<button type="button" class="qbtn" data-capset="1" style="display:block;margin-top:4px;font-size:11.5px" title="تعديل عدد المعلمين والطلاب لكل مسار في إعدادات البرنامج">⚙ إعدادات المسارات</button></span>
     ${R.map(r=>{ const rq = day ? resPerDay(r.t) : resPerDay(r.t)*Math.max(1,narrDays().length), ru = students.filter(s=>s.track===r.t && s.week===week && (!day || parseDays(s.day).includes(day)) && s.status==='reserve-c').length;
       return `<div class="cap-c ${r.left?'':'zero'} ${cFilters.track===r.t?'on':''}" data-captrack="${H(r.t)}" role="button" tabindex="0" title="اضغط لعرض طلاب هذا المسار فقط — ${r.src==='plan'?'محسوب من خطة البرنامج (لم تُربط حلقات بمعلمين بعد)':'من الحلقات المرتبطة بمعلمين'}"><b>${H(r.t)}</b>
       <span>${r.teachersN} معلم · استيعاب ${r.cap}</span><span>مؤكد ${r.taken}${rq?` · احتياط ${ru}/${rq}`:''}</span><em>${r.left?`متبقٍ ${r.left}`:(r.over?`تجاوز ${r.over}`:(rq>ru?`اكتمل — احتياط متاح ${rq-ru}`:'اكتمل — 0'))}</em></div>`; }).join('')}</div>`;
@@ -10609,10 +10617,14 @@ function bind(view){
     { const pt = document.getElementById('coPickToggle'); if(pt) pt.onclick = ()=>{ pickOpen = !pickOpen; render('coordination'); }; }
     document.getElementById('coordRisk').onclick = openRiskModal;
     document.getElementById('coordWaAll').onclick = ()=>openWaModal(lastCoordIds, `رسائل واتساب — ${lastCoordIds.length} طالب معروض`);
+    document.querySelectorAll('[data-capset]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openTrackPlanSettings(); });
+    // نقرة مزدوجة على بطاقة مسار ← إعداداته
+    document.querySelectorAll('.cap-c[data-captrack]').forEach(b=>b.ondblclick=()=>openTrackPlanSettings(b.dataset.captrack));
     const migBtn = document.getElementById('coordMigrateBtn');
     if(migBtn) migBtn.onclick = ()=>{
       const workWeek = cFilters.week || weekOptions[0];
-      return openMigratePlan(workWeek, 'coordination');
+      if(coordDay) toast(`سيتم ترحيل طلاب ${workWeek} يوم ${coordDay} فقط وفتح حلقاته`);
+      return openMigratePlan(workWeek, 'coordination', null, coordDay || undefined);
       const {moved, waiting, toReserve, reserveMoved} = migrateConfirmedToCircles(workWeek);
       let msg = (moved||waiting||toReserve||reserveMoved) ? `تم توزيع ${moved} طالب مؤكد أولاً` : `لا يوجد طلاب بانتظار الترحيل في أسبوع «${workWeek}»`;
       if(reserveMoved) msg += ` — ثم ${reserveMoved} من الاحتياط المؤكد عند توفر شواغر`;
@@ -10627,7 +10639,9 @@ function bind(view){
     document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{
       const id=+b.dataset.id, act=b.dataset.cs; const s = students.find(x=>x.id===id);
       const prevStatus = s.status;
-      if(act==='confirmed'){ confirmDespitePick(s, ()=>askConfirmApproval(s, workWeek, ()=>{ tryConfirmStudent(s, workWeek); render('coordination'); })); return; }
+      if(act==='confirmed'){ confirmDespitePick(s, ()=>{ const go = ()=>{ tryConfirmStudent(s, workWeek); render('coordination'); };
+        // ضمن المتاح: تأكيد مباشر — الموافقة تُطلب فقط عند الاحتياط أو اكتمال الاستيعاب
+        if(!wouldExceedCapacity(s)) go(); else askConfirmApproval(s, workWeek, go); }); return; }
       if(act==='reserve-c'){
         if(strictLimits && wouldExceedReserveQuota(s)){
           const rv = reserveAvailability(s.week).find(r=>r.cat===categoryOf(s.track));
@@ -10694,7 +10708,7 @@ function bind(view){
           <div style="overflow:auto"><table><tr><th>المسار</th><th>اليوم</th><th>الاستيعاب</th><th>المؤكدون حالياً</th><th>سيُؤكَّد</th><th>احتياط</th><th>لن يُؤكَّد</th></tr>${rows.join('')}</table></div>
           ${nX?`<p style="color:#A33">${nX} طالب لن يُؤكَّدوا لاكتمال الاستيعاب والاحتياط — افتح حلقات إضافية لذلك اليوم أو زد «احتياط في اليوم» للمسار.</p>`:''}
           ${noDay.length?`<p class="muted">${noDay.length} طالب بلا يوم سرد — تُركوا حتى تحديد اليوم.</p>`:''}${wrongWeek?`<p class="muted">تم تجاهل ${wrongWeek} من أسبوع آخر.</p>`:''}
-          ${nC+nR?`<label class="appr-box"><input type="checkbox" class="chk" id="bcOk"> أخذتُ موافقة الطلاب المحددين على الحضور${nR?` — ومن سيُسجَّل <b>مؤكد احتياط</b> يعلم أنه احتياط`:''}</label>`:''}`,
+          ${nR?`<label class="appr-box"><input type="checkbox" class="chk" id="bcOk"> أخذتُ موافقة الطلاب الذين سيُسجَّلون <b>مؤكد احتياط</b> (${nR}) — ويعلمون أنهم احتياط</label>`:''}`,
           `<button class="pill-btn ghost" id="bcNo" type="button">إلغاء</button>${nC+nR?`<button class="pill-btn gold" id="bcGo" type="button">تنفيذ (${nC} تأكيد${nR?` + ${nR} احتياط`:''})</button>`:''}`, 820);
         document.getElementById('bcNo').onclick = closeModal;
         const g = document.getElementById('bcGo'); if(g) g.onclick = ()=>{
