@@ -314,7 +314,10 @@
   .filter-chip.tab-green{background:#ECFDF3;color:#067647;border-color:#ABEFC6;font-weight:700}.filter-chip.tab-green .muted{color:#067647}
   .filter-chip.tab-green.active{background:#067647;color:#fff;border-color:#067647}.filter-chip.tab-green.active .muted{color:#D1FADF}
   .unmig-banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #F5D9A8;background:#FEF6E7;border-inline-start:5px solid #DC6803;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
-  .unmig-banner b.h{color:#93591A;font-size:14.5px}.unmig-banner .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .unmig-banner b.h{color:#93591A;font-size:14.5px}.unmig-banner.ok{background:#ECFDF3;border-color:#ABEFC6;border-inline-start-color:#067647}.unmig-banner.ok b.h{color:#067647}
+  .ms-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.ms-w{font-weight:800;font-size:12.5px;min-width:70px}
+  .ms-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 11px;font-size:12.5px;border:1px solid;font-family:inherit}
+  .ms-chip.ok{background:#ECFDF3;border-color:#ABEFC6;color:#067647}.ms-chip.warn{background:#FFFAEB;border-color:#FEC84B;color:#93591A;cursor:pointer}.ms-chip.warn:hover{background:#FEF0C7}.unmig-banner .chips{display:flex;gap:6px;flex-wrap:wrap}
   .filter-chip.active{background:var(--surface); color:var(--text); border-color:var(--border); box-shadow:0 1px 3px rgba(16,24,40,.1),0 1px 2px rgba(16,24,40,.06); font-weight:600}
   .chip-row, .toolbar:has(> .filter-chip){background:var(--sub);border-radius:10px;padding:4px;gap:2px;display:inline-flex;flex-wrap:wrap;max-width:100%}
   .tabs-main{display:flex;gap:20px;border-bottom:1px solid var(--border);margin-bottom:18px;overflow-x:auto}
@@ -893,7 +896,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.38</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.39</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -3285,13 +3288,35 @@ function unmigratedGroups(){
   const g = {}; L.forEach(s=>{ const d = parseDays(s.day)[0]||''; const k = s.week+'|'+d; (g[k] = g[k]||{week:s.week, day:d, n:0, res:0}).n++; if(s.status==='reserve-c') g[k].res++; });
   return Object.values(g).sort((a,b)=> weekOptions.indexOf(a.week)-weekOptions.indexOf(b.week) || narrDays().indexOf(a.day)-narrDays().indexOf(b.day));
 }
-function unmigratedBanner(){
+/* حالة الترحيل لكل أسبوع ويوم: كم مؤكد ذهب إلى الحلقات، وكم بقي */
+function migStatus(){
+  const out = [];
+  weekOptions.forEach(w=>narrDays().forEach(d=>{
+    const S = students.filter(s=>s.week===w && (parseDays(s.day)[0]||'')===d);
+    const inC = S.filter(s=>{ const c = circleOf(s.id); return c && c.id!==0 && s.status!=='apology'; });
+    const left = S.filter(s=>['confirmed','awaiting-distribution','reserve-c'].includes(s.status) && !(circleOf(s.id) && circleOf(s.id).id!==0));
+    if(!inC.length && !left.length) return;
+    out.push({week:w, day:d, inC:inC.length, inRes:inC.filter(s=>isResCircle(circleOf(s.id))).length, left:left.length, leftRes:left.filter(s=>s.status==='reserve-c').length});
+  }));
+  // مؤكدون بلا يوم محدد
+  const nod = students.filter(s=>s.week && !parseDays(s.day).length && ['confirmed','awaiting-distribution','reserve-c'].includes(s.status) && !(circleOf(s.id) && circleOf(s.id).id!==0));
+  if(nod.length) out.push({week:nod[0].week, day:'', inC:0, inRes:0, left:nod.length, leftRes:nod.filter(s=>s.status==='reserve-c').length});
+  return out;
+}
+let migQueue = [];
+function unmigratedBanner(view){
   if(!currentProgram() || typeof perm==='undefined') return '';
-  const G = unmigratedGroups(); if(!G.length) return '';
-  const tot = G.reduce((a,x)=>a+x.n,0);
-  return `<div class="unmig-banner" role="alert"><span style="font-size:20px">⚠</span><div style="flex:1;min-width:240px"><b class="h">${tot} طالب مؤكد لم يُرحَّلوا إلى الحلقات بعد</b>
-    <div class="muted" style="font-size:12.5px">اضغط على الأسبوع واليوم لترحيل طلابه وفتح حلقاته.</div></div>
-    <div class="chips">${G.map(x=>`<button type="button" class="pill-btn gold" style="padding:5px 12px;font-size:12.5px" data-unmig="${H(x.week)}|${H(x.day)}">${H(x.week)}${x.day?' · '+H(x.day):''}: ${x.n}${x.res?` (منهم ${x.res} احتياط)`:''} ← ترحيل</button>`).join('')}</div></div>`;
+  const M = migStatus(); if(!M.length) return '';
+  const left = M.filter(x=>x.left), totLeft = left.reduce((a,x)=>a+x.left,0);
+  if(view==='dashboard' && !totLeft) return '';
+  const weeks = [...new Set(M.map(x=>x.week))];
+  const chip = x=> x.left
+    ? `<button type="button" class="ms-chip warn" data-unmig="${H(x.week)}|${H(x.day)}" title="ترحيل طلاب ${H(x.week)} ${H(x.day)}">⚠ <b>${H(x.day||'بلا يوم')}</b>${x.inC?` · ${x.inC} في الحلقات`:''} · <b>بقي ${x.left}</b>${x.leftRes?` (منهم ${x.leftRes} احتياط)`:''} ← ترحيل</button>`
+    : `<span class="ms-chip ok">✓ <b>${H(x.day)}</b> · ${x.inC} طالب ذهبوا إلى الحلقات${x.inRes?` (منهم ${x.inRes} في الاحتياط)`:''}</span>`;
+  return `<div class="unmig-banner ${totLeft?'':'ok'}" role="${totLeft?'alert':'status'}"><span style="font-size:20px">${totLeft?'⚠':'✓'}</span>
+    <div style="flex:1;min-width:260px"><b class="h">${totLeft?`بقي ${totLeft} طالب مؤكد لم يُوزَّعوا على الحلقات`:'كل الطلاب المؤكدين رُحّلوا إلى الحلقات'}</b>
+    ${weeks.map(w=>`<div class="ms-row"><span class="ms-w">${H(w)}</span>${M.filter(x=>x.week===w).map(chip).join('')}</div>`).join('')}</div>
+    ${left.length>1?`<button type="button" class="pill-btn gold" id="unmigAll" style="align-self:center">ترحيل الكل (${left.map(x=>H(x.day||'بلا يوم')).join(' ثم ')})</button>`:''}</div>`;
 }
 /* ===== v10.5.35: ألوان النظام ===== */
 const THEMES = {
@@ -10005,8 +10030,11 @@ function apologizeOut(s){ const c = circleOf(s.id); if(c) c.assigned = c.assigne
 function leftoverStudents(week, day){
   const wi = weekOptions.indexOf(week), days = narrDays(), di = days.indexOf(day);
   return students.filter(s=>{ const c = circleOf(s.id); if(!c || c.id===0 || s.status==='done') return false;
-    const sw = weekOptions.indexOf(s.week), sdi = days.indexOf(circleDays(c)[0] || parseDays(s.day)[0]);
-    return sw>=0 && (sw<wi || (sw===wi && di>=0 && sdi>=0 && sdi<di)); });
+    const sw = weekOptions.indexOf(s.week), cd = circleDays(c)[0] || parseDays(s.day)[0], sdi = days.indexOf(cd);
+    const earlier = sw>=0 && (sw<wi || (sw===wi && di>=0 && sdi>=0 && sdi<di));
+    // يوم سابق لم يحِن تاريخه بعد (تنسيق الخميس والجمعة معاً) لا يُعدّ متبقياً
+    const dt = programDays.find(x=>weekOf(x)===s.week && dowName(x)===cd);
+    return earlier && (!dt || dt < todayIso()); });
 }
 function staleStudents(week){
   const wi = weekOptions.indexOf(week);
@@ -10186,6 +10214,8 @@ function openMigratePlan(week, view, ex, day, stage){
     closeModal(); toast(`${week}${day?` · ${day}`:''}: رُحّل ${T.length} طالب لحلقات مساراتهم${R.length?` و${R.length} لحلقات الاحتياط`:''}${S.length?` — وبقي ${S.length} في التنسيق المباشر${toRes?` (${toRes} صاروا «مؤكد احتياط»)`:''}`:''}`);
     // تُفتح الحلقات والتوزيع على نفس الأسبوع واليوم فقط
     distWeek = week; cFilters.week = week; cFilters.day = day || ''; cFilters.q = ''; cFilters.track = ''; cFilters.qf = ''; cFilters.status = ''; render('distribution');
+    // ترحيل عدة أيام متتالية (مثل الخميس ثم الجمعة)
+    if(migQueue.length){ const [nw, nd] = migQueue.shift(); setTimeout(()=>{ toast(`التالي: ترحيل ${nw} · ${nd||'بلا يوم'}`); openMigratePlan(nw, 'distribution', null, nd||undefined); }, 700); }
   };
 }
 
@@ -10512,11 +10542,12 @@ function render(view){
   else if(view==='settings') c.innerHTML = renderSettings();
   else if(view==='tportal') c.innerHTML = renderTeacherPortal();
   else c.innerHTML = renderPlaceholder(titles[view]);
-  if(['dashboard','coordination','distribution'].includes(view)) c.insertAdjacentHTML('afterbegin', unmigratedBanner());
+  if(['dashboard','coordination','distribution'].includes(view)) c.insertAdjacentHTML('afterbegin', unmigratedBanner(view));
   bind(view);
   applyTheme();
   document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{ if(!(TAuth.isAdmin && TAuth.isAdmin())){ toast('تغيير ألوان النظام للمدير فقط'); return; } branding.theme = b.dataset.theme; logActivity('edit', {name:'—'}, `تغيير ألوان النظام إلى «${THEMES[b.dataset.theme].l}»`); applyTheme(); render(view); toast(`ألوان النظام: ${THEMES[b.dataset.theme].l}`); });
-  document.querySelectorAll('[data-unmig]').forEach(b=>b.onclick=()=>{ const [w,d] = b.dataset.unmig.split('|'); openMigratePlan(w, view, null, d||undefined); });
+  document.querySelectorAll('[data-unmig]').forEach(b=>b.onclick=()=>{ migQueue = []; const [w,d] = b.dataset.unmig.split('|'); openMigratePlan(w, view, null, d||undefined); });
+  { const ua = document.getElementById('unmigAll'); if(ua) ua.onclick = ()=>{ migQueue = migStatus().filter(x=>x.left).map(x=>[x.week, x.day]); const [w,d] = migQueue.shift(); toast(`ترحيل ${w} · ${d||'بلا يوم'} أولاً${migQueue.length?` ثم ${migQueue.map(x=>x[1]).join(' ثم ')}`:''}`); openMigratePlan(w, view, null, d||undefined); }; }
   bindExtra(view);
   if(view==='reports' && reportsTab==='programs') bind('programs');
   updateNavBadges();
