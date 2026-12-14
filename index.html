@@ -314,6 +314,9 @@
   .filter-chip.tab-green{background:#ECFDF3;color:#067647;border-color:#ABEFC6;font-weight:700}.filter-chip.tab-green .muted{color:#067647}
   .filter-chip.tab-green.active{background:#067647;color:#fff;border-color:#067647}.filter-chip.tab-green.active .muted{color:#D1FADF}
   .unmig-banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #F5D9A8;background:#FEF6E7;border-inline-start:5px solid #DC6803;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
+  .vm-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#EFF4FF;border:1px solid #B2CCFF;border-inline-start:5px solid #1D4E89;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;position:sticky;top:64px;z-index:20}
+  .vm-bar b{display:block;color:#1D4E89;font-size:14.5px}.vm-bar span{color:#475467}
+  body.view-mode #progDot{background:#1D4E89}
   .unmig-banner b.h{color:#93591A;font-size:14.5px}.unmig-banner.ok{background:#ECFDF3;border-color:#ABEFC6;border-inline-start-color:#067647}.unmig-banner.ok b.h{color:#067647}
   .ms-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.ms-w{font-weight:800;font-size:12.5px;min-width:70px}
   .ms-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 11px;font-size:12.5px;border:1px solid;font-family:inherit}
@@ -896,7 +899,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.40</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.41</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -3304,6 +3307,15 @@ function migStatus(){
   return out;
 }
 let migQueue = [];
+/* حلقات تحررت لأن طالب السرد الأول لم يحقق المطلوب */
+function freedCircles(){ return circles.filter(c=>c.freedNote && c.id!==0 && circleLoad(c, c.freedNote.week)===0); }
+function freedBanner(){
+  const F = freedCircles(); if(!F.length) return '';
+  return `<div class="unmig-banner" role="alert" style="border-inline-start-color:#B42318;background:#FEF3F2;border-color:#FECDCA"><span style="font-size:20px">⚠</span><div style="flex:1;min-width:260px">
+    <b class="h" style="color:#B42318">${F.length===1?'حلقة فارغة':F.length+' حلقات فارغة'} — طالب السرد الأول لم يحقق المطلوب</b>
+    ${F.map(c=>{ const n = c.freedNote; return `<div class="ms-row"><span>حلقة الأستاذ <b>${H(c.teacher)}</b> يوم <b>${H(n.day)}</b> (${H(n.week)} · ${H(circleShort(c))}) فارغة — طالبها «${H(n.student)}» لم يحقق المطلوب في السرد الأول.</span>
+      <button type="button" class="ms-chip warn" data-freedmig="${H(n.week)}|${H(n.day)}">ترحيل طالب إليها</button><button type="button" class="ms-chip" style="background:#fff;border-color:var(--border);color:var(--muted);cursor:pointer" data-freedok="${c.id}">تجاهل</button></div>`; }).join('')}</div></div>`;
+}
 function unmigratedBanner(view){
   if(!currentProgram() || typeof perm==='undefined') return '';
   const M = migStatus(); if(!M.length) return '';
@@ -5089,6 +5101,7 @@ function doResNext(s, quiet){
     const cname = (circleOf(s.id)||{}).name; const num = circleOf(s.id) ? circleNo(circleOf(s.id)) : '';
     const c1t = (circleOf(s.id)||{}).teacher, ns = nextNarrSlot(s.week, (circleOf(s.id)&&circleDays(circleOf(s.id))[0]) || parseDays(s.day)[0] || '');
     const cN = c1t && isFullQ(s.track) && circles.find(x=>x.id!==0 && x.teacher===c1t && isFullQ(x.track) && circleDays(x).includes(ns.day));
+    if(cN) cN.freedNote = {student:s.name, teacher:c1t, week:ns.week, day:ns.day, at:Date.now()};
     endProgramNotCompleted(s, g); delete resDraft[s.id]; notifyResult(s,false,'لم يحقق المطلوب في السرد الأول — انتهى برنامجه');
     if(!quiet) toast(`«${s.name}» لم يحقق المطلوب في القرآن الكريم كاملاً — انتهى برنامجه${cN?` — حلقة الأستاذ «${c1t}» يوم ${ns.day} (${circleShort(cN)}) صارت فارغة ويمكن ترحيل طالب آخر إليها`:num?` — حلقة رقم ${num} فارغة`:''}`);
     return true;
@@ -7319,7 +7332,7 @@ function shellRefresh(view){
   const prog = currentProgram(), pname = brandProgramName() || (prog&&prog.name) || '';
   const cr = document.getElementById('viewCrumb'); if(cr) cr.textContent = [pname, VIEW_GROUP[view]].filter(Boolean).join(' · ');
   const pn = document.getElementById('progName'), ps = document.getElementById('progState'), pd = document.getElementById('progDot');
-  if(pn){ pn.textContent = pname || 'لا يوجد برنامج مفتوح'; ps.textContent = (prog ? 'مفتوح' : (programs.length ? 'مغلق' : 'ابدأ بفتح برنامج')) + (prog && prog.nameEn ? ' · ' + programCode(prog) : ''); pd.classList.toggle('off', !prog); }
+  if(pn){ pn.textContent = pname || 'لا يوجد برنامج مفتوح'; ps.textContent = (prog ? 'مفتوح' : (programs.length ? 'مغلق' : 'ابدأ بفتح برنامج')) + (prog && prog.nameEn ? ' · ' + programCode(prog) : ''); pd.classList.toggle('off', !prog); if(window.__viewMode){ pn.textContent = viewProg; ps.textContent = 'مغلق — للاطلاع فقط'; } }
   const me = (typeof TAuth!=='undefined' && TAuth.me && TAuth.me()) || {};
   const sn = document.getElementById('suName'), sr = document.getElementById('suRole');
   if(sn){ sn.textContent = me.name || Sync.userName() || '—'; sr.textContent = me.role==='teacher' ? 'معلم' : (me.role==='admin' ? 'مدير النظام' : 'عضو'); }
@@ -7407,12 +7420,15 @@ function buildSettingsLayout(){
   const sw = document.getElementById('progSwitch'), menu = document.getElementById('progMenu'); if(!sw) return;
   const draw = ()=>{
     menu.innerHTML = programs.map((p,i)=>`<button type="button" role="menuitem" data-pidx="${i}"><span class="pdot" style="width:8px;height:8px;border-radius:50%;background:${p.status==='مفتوح'?'#17B26A':'var(--faint)'}"></span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${H(p.name)}</span><span class="pill ${p.status==='مفتوح'?'st-confirmed':'st-noreply'}">${H(p.status)}</span></button>`).join('')
-      + `${programs.length?'<div class="pm-sep"></div>':''}<button type="button" role="menuitem" class="pm-new" data-pnew="1">${ICON('plus')} فتح برنامج جديد</button>`;
+      + (()=>{ const past = pastProgramNames().filter(p=>pastRecords.some(r=>r.program===p)); return past.length ? `<div class="pm-sep"></div><div style="font-size:11.5px;color:var(--muted);padding:4px 12px">اطّلاع على برنامج مغلق (عرض وطباعة فقط)</div>${past.map(p=>`<button type="button" role="menuitem" data-pview="${H(p)}">📂 <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${H(p)}</span></button>`).join('')}` : ''; })()
+      + `${programs.length?'<div class="pm-sep"></div>':''}${window.__viewMode?`<button type="button" role="menuitem" class="pm-new" data-pexit="1">↩ خروج من وضع الاطلاع</button>`:`<button type="button" role="menuitem" class="pm-new" data-pnew="1">${ICON('plus')} فتح برنامج جديد</button>`}`;
   };
   sw.onclick = e=>{ e.stopPropagation(); const show = !menu.classList.contains('show'); if(show) draw(); menu.classList.toggle('show', show); sw.setAttribute('aria-expanded', show); };
   menu.onclick = e=>{
     const b = e.target.closest('button'); if(!b) return; menu.classList.remove('show'); sw.setAttribute('aria-expanded', false); document.body.classList.remove('nav-open');
     if(b.dataset.pnew) return openProgramModal();
+    if(b.dataset.pview) return enterViewMode(b.dataset.pview);
+    if(b.dataset.pexit) return exitViewMode();
     reportsTab = 'programs'; render('reports');
   };
   document.addEventListener('click', e=>{ if(!e.target.closest('.prog-wrap')) menu.classList.remove('show'); });
@@ -7525,7 +7541,7 @@ const AutoBackup = (()=>{
   }
   /* reason: open | change | update | offline | manual */
   async function run(interactive, reason, extraName){
-    if(busy || !allowed()) return false; busy = true;
+    if(busy || !allowed() || window.__viewMode) return false; busy = true;
     try{
       reason = reason || (interactive ? 'manual' : 'open');
       const {st, json} = snap();
@@ -7599,7 +7615,7 @@ const AutoBackup = (()=>{
   function watch(){
     if(watching) return; watching = true;
     setInterval(()=>{
-      if(busy || !allowed() || Date.now()-lastWriteAt < 20000) return;
+      if(busy || !allowed() || window.__viewMode || Date.now()-lastWriteAt < 20000) return;
       let json; try{ json = JSON.stringify(Sync.exportState()); }catch(e){ return; }
       const g = sig(json); if(!lastSig){ lastSig = g; return; }
       if(g!==lastSig) run(false, 'change');
@@ -10294,10 +10310,12 @@ function repProgBar(){
     <span class="rp-t">📂 تقارير البرنامج:</span>
     <select class="sel" id="repProgSel"><option value="">${cur?`البرنامج الحالي — ${H(cur.name)} (${students.length} طالب)`:'البرنامج الحالي (لا يوجد برنامج مفتوح)'}</option>
       ${progs.map(p=>`<option value="${H(p)}" ${repProg===p?'selected':''}>${H(p)} — من الأرشيف (${n(p)} طالب)</option>`).join('')}</select>
+    ${repProg && !window.__viewMode?`<button type="button" class="pill-btn gold" id="repViewMode" style="padding:5px 12px">📂 فتح البرنامج كاملاً للاطلاع</button>`:''}
     ${repProg?`<span class="rp-note">تعرض كل التقارير أدناه بيانات نسخة «<b>${H(repProg)}</b>» المؤرشفة (الطلاب، النتائج، التقديرات، المعلمون). تقارير التحضير والرواتب والحلقات التفصيلية تعتمد على ما حُفظ في الأرشيف.</span><button type="button" class="linkish" id="repProgCur">↩ العودة للبرنامج الحالي</button>`:''}
   </div>`;
 }
 function bindRepProg(){
+  { const vb = document.getElementById('repViewMode'); if(vb) vb.onclick = ()=>enterViewMode(repProg); }
   const s = document.getElementById('repProgSel'); if(!s) return;
   s.onchange = ()=>{ repProg = s.value; render('reports'); };
   const b = document.getElementById('repProgCur'); if(b) b.onclick = ()=>{ repProg = ''; render('reports'); };
@@ -10535,6 +10553,47 @@ function renderStatsReport(){
   <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">${ICON('chart')} نتائج السرد حسب المسار</h3>${X.resT}<p class="muted" style="margin:4px 0 0;font-size:12.5px">مشارك = من دخل الحلقات (موزّع أو أنهى أو لم يحضر) · غ = لم يحضر · الإجمالي = من أُدخلت نتيجته أو سُجّل غيابه.</p></div>
   <div class="card"><h3 style="margin-top:0">${ICON('globe')} المسجلون حسب الجنسية</h3>${X.natT}<p class="muted" style="margin:4px 0 0;font-size:12.5px">تم التنسيق معهم = كل من تجاوز حالة «جديد» و«لم يرد».</p></div>`;
 }
+
+/* ===== v10.5.41: وضع الاطلاع على برنامج مغلق — عرض وطباعة فقط، دون أي حفظ ===== */
+let viewProg = '';
+function pastProgramDays(prog){
+  const toIso = d=>{ const t = String(d||'').trim(); let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`; m = t.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : ''; };
+  return [...new Set(pastRecords.filter(r=>r.program===prog && r.kind!=='teacher').flatMap(r=>String(r.date||'').split('|').map(toIso)).filter(Boolean))].sort();
+}
+function enterViewMode(prog){
+  if(!pastRecords.some(r=>r.program===prog)){ toast('لا توجد بيانات مؤرشفة لهذا البرنامج'); return; }
+  const D = pastAsLive(prog);
+  window.__viewMode = true; viewProg = prog; // يتوقف الحفظ والمزامنة فوراً
+  students.splice(0, students.length, ...D.st); teachers.splice(0, teachers.length, ...D.te); circles.splice(0, circles.length, ...D.cs);
+  Object.keys(attendance).forEach(k=>delete attendance[k]); programDays.splice(0, programDays.length, ...pastProgramDays(prog));
+  branding.programName = prog; repProg = ''; document.body.classList.add('view-mode');
+  toast(`📂 فُتح «${prog}» للاطلاع — للعرض والطباعة فقط`); render('reports');
+}
+function exitViewMode(){ toast('جارٍ العودة إلى البرنامج الحالي…'); setTimeout(()=>location.reload(), 300); }
+function viewModeBar(){ return `<div class="vm-bar" role="status"><span style="font-size:18px">📂</span><div style="flex:1"><b>وضع الاطلاع: «${H(viewProg)}» — برنامج مغلق</b>
+  <span>يمكنك التصفح واستخراج التقارير والكشوف وطباعة الشهادات. الإضافة والاستيراد والتعديل وإدخال النتائج متوقفة، ولا يُحفظ أي شيء.</span></div>
+  <button type="button" class="pill-btn gold" id="vmExit">خروج والعودة للبرنامج الحالي</button></div>`; }
+const VM_BLOCK = /حفظ|حذف|إضافة|أضف|استيراد|ترحيل|تأكيد|اعتذار|نقل|ربط|فتح برنامج|فتح حلقة|فتح الحلقات|تعديل|إدخال|رفع|مسح|تصفير|إرسال|تسجيل|استرجاع|دمج|توزيع|إنشاء|تغيير|استبدال|غياب|إلغاء الحظر|حظر|اختيار المجلد|نسخة الآن/;
+const VM_ALLOW = /طباعة|طبع|تنزيل|تصدير|PDF|Excel|إكسل|شهاد|كشف|تقرير|معاينة|عرض|إغلاق|إلغاء|رجوع|العودة|خروج|فتح الكل|طي الكل|نسخ الرابط|بحث|print|export|download/i;
+function vmAllowed(el){
+  if(el.closest('.sidebar,.side,#progMenu,.prog-wrap,.vm-bar,.set-nav,.dist-modes,.toolbar .filter-chip')) return true;
+  const d = el.dataset||{};
+  if(d.view||d.rtab||d.ctab||d.qf!==undefined||d.clopen||d.ovtoggle||d.captrack||d.bview||d.sec) return true;
+  if(el.classList.contains('filter-chip')||el.classList.contains('modal-close')||el.id==='mClose'||el.classList.contains('ov-dots')) return true;
+  if(el.matches('select,input[type=search],input[type=text]:not([data-res]),summary')) return true;
+  const t = ((el.textContent||'')+' '+(el.title||'')+' '+(el.getAttribute('aria-label')||'')+' '+(el.id||'')).replace(/\s+/g,' ');
+  const printy = /طباعة|طبع|تنزيل|تصدير|PDF|Excel|إكسل|شهاد|كشف|print|export|download/i.test(t);
+  const bad = VM_BLOCK.test(t);
+  if(printy && !/حفظ|حذف|استيراد|ترحيل|تأكيد|إدخال|إضافة|رفع|تصفير/.test(t)) return true;
+  if(bad) return false;
+  return VM_ALLOW.test(t);
+}
+document.addEventListener('click', e=>{
+  if(!window.__viewMode) return;
+  const el = e.target.closest('button,a,[role=button],[role=menuitem],label,.filter-chip,[data-cs],[data-act]'); if(!el) return;
+  if(vmAllowed(el)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); toast('🔒 البرنامج مغلق — وضع الاطلاع للعرض والطباعة فقط');
+}, true);
 let reportsTab = 'reports';
 let repQ = '';
 let repOpen = {};
@@ -10570,15 +10629,19 @@ function render(view){
   else if(view==='programs') c.innerHTML = renderPrograms();
   else if(view==='notes') c.innerHTML = renderNotes();
   else if(view==='archive') c.innerHTML = renderArchive();
-  else if(view==='reports'){ if(repProg && !pastRecords.some(r=>r.program===repProg)) repProg = ''; c.innerHTML = reportTabsHtml() + (reportsTab==='programs' ? renderPrograms() : repProgBar() + withProgramData(repProg, ()=> reportsTab==='stats' ? renderStatsReport() : reportsTab==='closing' ? renderClosingReport() : reportsTab==='detail' ? renderDetailReport() : renderReports())); }
+  else if(view==='reports'){ if(repProg && !pastRecords.some(r=>r.program===repProg)) repProg = ''; c.innerHTML = reportTabsHtml() + (reportsTab==='programs' ? renderPrograms() : (window.__viewMode?'':repProgBar()) + withProgramData(repProg, ()=> reportsTab==='stats' ? renderStatsReport() : reportsTab==='closing' ? renderClosingReport() : reportsTab==='detail' ? renderDetailReport() : renderReports())); }
   else if(view==='settings') c.innerHTML = renderSettings();
   else if(view==='tportal') c.innerHTML = renderTeacherPortal();
   else c.innerHTML = renderPlaceholder(titles[view]);
-  if(['dashboard','coordination','distribution'].includes(view)) c.insertAdjacentHTML('afterbegin', unmigratedBanner(view));
+  if(['dashboard','coordination','distribution'].includes(view) && !window.__viewMode) c.insertAdjacentHTML('afterbegin', freedBanner() + unmigratedBanner(view));
+  if(window.__viewMode) c.insertAdjacentHTML('afterbegin', viewModeBar());
   bind(view);
   applyTheme();
   document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{ if(!(TAuth.isAdmin && TAuth.isAdmin())){ toast('تغيير ألوان النظام للمدير فقط'); return; } branding.theme = b.dataset.theme; logActivity('edit', {name:'—'}, `تغيير ألوان النظام إلى «${THEMES[b.dataset.theme].l}»`); applyTheme(); render(view); toast(`ألوان النظام: ${THEMES[b.dataset.theme].l}`); });
   document.querySelectorAll('[data-unmig]').forEach(b=>b.onclick=()=>{ migQueue = []; const [w,d] = b.dataset.unmig.split('|'); openMigratePlan(w, view, null, d||undefined); });
+  document.querySelectorAll('[data-freedmig]').forEach(b=>b.onclick=()=>{ migQueue = []; const [w,d] = b.dataset.freedmig.split('|'); openMigratePlan(w, view, null, d||undefined); });
+  document.querySelectorAll('[data-freedok]').forEach(b=>b.onclick=()=>{ const c = circles.find(x=>x.id===+b.dataset.freedok); if(c) delete c.freedNote; render(view); });
+  { const vx = document.getElementById('vmExit'); if(vx) vx.onclick = exitViewMode; }
   { const ua = document.getElementById('unmigAll'); if(ua) ua.onclick = ()=>{ migQueue = migStatus().filter(x=>x.left).map(x=>[x.week, x.day]); const [w,d] = migQueue.shift(); toast(`ترحيل ${w} · ${d||'بلا يوم'} أولاً${migQueue.length?` ثم ${migQueue.map(x=>x[1]).join(' ثم ')}`:''}`); openMigratePlan(w, view, null, d||undefined); }; }
   bindExtra(view);
   if(view==='reports' && reportsTab==='programs') bind('programs');
@@ -11688,6 +11751,7 @@ const Sync = (()=>{
   // يكتشف ما تغيّر محلياً منذ آخر مزامنة ويختمه بوقت التعديل
   const undoStack = []; let undoing = false, lastBatchAt = Date.now();
   function scan(){
+    if(window.__viewMode) return false;
     const live = liveEntries(); let changed = false; const t = nowTs(); const prev = {};
     const rec = booted && !undoing;
     live.forEach((json,key)=>{ const k=known[key]; if(!k || k.d || k.v!==json){ if(rec && key[0]!=='L' && key[0]!=='T') prev[key] = k ? Object.assign({},k) : null; known[key]={v:json,t}; changed=true; } });
@@ -11882,7 +11946,7 @@ const Sync = (()=>{
 
   /* ---------- دورة المزامنة ---------- */
   async function cycle(manual){
-    if(busy || !store) return; busy = true;
+    if(busy || !store || window.__viewMode) return; busy = true;
     try{
       let rd; try{ rd = await store.ready(); }catch(e){ if(e&&e.needAuth) rd='needperm'; else throw e; }
       if(rd!=='ok'){ setStatus('needperm'); return; }
