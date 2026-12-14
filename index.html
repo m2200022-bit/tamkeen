@@ -896,7 +896,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.39</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.40</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -3184,7 +3184,7 @@ function circleLine(c, week, autoOpen){
     <span class="cl-track">${isReserve?'كل المسارات':c.kind==='reserve'?'حلقة احتياط':H(c.track)}</span>
     <span class="cl-day">${isReserve?'':(circleDays(c).length?dayChip(circleDays(c).join('/')):'<span class="muted">—</span>')}</span>
     <span class="cl-t ${!isReserve&&!hasTeacher(c)?'cl-nt':''}">${isReserve?'<span class="muted">—</span>':hasTeacher(c)?H(c.teacher):'بدون معلم'}${c.conflict?' <span class="pill st-apology">غير معتمدة</span>':''}</span>
-    <span class="cl-avs">${avs || '<span class="muted" style="font-size:12px">لا طلاب</span>'}</span>
+    <span class="cl-avs">${avs || (heldFor(c) ? `<span class="pill" style="background:#FEF6E7;color:#93591A;border:1px solid #F5D9A8;font-size:11.5px" title="محجوزة لطالب القرآن كاملاً حتى تُدخل نتيجة سرده الأول عند نفس المعلم">محجوزة للسرد الثاني (${heldFor(c)})</span>` : '<span class="muted" style="font-size:12px">لا طلاب</span>')}</span>
     <span class="cl-occ"><span class="mp-bar"><i style="width:${pct}%;background:${col}"></i></span><b class="tnum">${load}/${cap===Infinity?'∞':cap}</b></span>
     <span class="cl-acts">
       <button type="button" class="icon-btn" data-addstud="${c.id}" title="إضافة طالب" aria-label="إضافة طالب">${ICON('plus')}</button>
@@ -5087,8 +5087,10 @@ function doResNext(s, quiet){
   if(g===NO_CERT_GRADE){
     s.err = readNum('err',s); s.stut = readNum('stut',s); s.date = weekDates[s.week]||s.week;
     const cname = (circleOf(s.id)||{}).name; const num = circleOf(s.id) ? circleNo(circleOf(s.id)) : '';
+    const c1t = (circleOf(s.id)||{}).teacher, ns = nextNarrSlot(s.week, (circleOf(s.id)&&circleDays(circleOf(s.id))[0]) || parseDays(s.day)[0] || '');
+    const cN = c1t && isFullQ(s.track) && circles.find(x=>x.id!==0 && x.teacher===c1t && isFullQ(x.track) && circleDays(x).includes(ns.day));
     endProgramNotCompleted(s, g); delete resDraft[s.id]; notifyResult(s,false,'لم يحقق المطلوب في السرد الأول — انتهى برنامجه');
-    if(!quiet) toast(`«${s.name}» لم يحقق المطلوب في القرآن الكريم كاملاً — انتهى برنامجه ولم يُرحَّل للأسبوع التالي${num?` — ستظهر تنبيه: حلقة رقم ${num} فارغة بسبب ذلك`:''}`);
+    if(!quiet) toast(`«${s.name}» لم يحقق المطلوب في القرآن الكريم كاملاً — انتهى برنامجه${cN?` — حلقة الأستاذ «${c1t}» يوم ${ns.day} (${circleShort(cN)}) صارت فارغة ويمكن ترحيل طالب آخر إليها`:num?` — حلقة رقم ${num} فارغة`:''}`);
     return true;
   }
   s.week1Grade = g; s.err1 = readNum('err',s); s.stut1 = readNum('stut',s); s.date1 = weekDates[s.week]||s.week;
@@ -5099,9 +5101,13 @@ function doResNext(s, quiet){
   s.prefTeacher = c1 && hasTeacher(c1) ? c1.teacher : '';
   if(c1) c1.assigned = c1.assigned.filter(id=>id!==s.id);
   s.stage = 2; s.status = 'confirmed'; s.distributionAttempts = 0; delete s.migNote; delete resDraft[s.id];
+  // السرد الثاني مباشرة في حلقة نفس المعلم في اليوم التالي (إن كانت مفتوحة)
+  let c2 = null; if(s.prefTeacher){ c2 = circles.find(x=>x.id!==0 && !isResCircle(x) && x.teacher===s.prefTeacher && circleDays(x).includes(s.day) && (x.track===s.track || isFullQ(x.track)) && circleLoad(x, s.week) < circleCapacity(x));
+    if(c2){ c2.assigned.push(s.id); s.status = 'distributed'; } }
   notifyResult(s,true,`أتمّ السرد الأول بتقدير ${g} — رُحّل للسرد الثاني (${s.day} · ${s.week})`);
   logActivity('confirm', s, `السرد الأول ${g} — رُحّل إلى المؤكدين للسرد الثاني يوم ${s.day} (${s.week})${s.prefTeacher?` مع نفس المعلم «${s.prefTeacher}»`:''}`);
-  if(!quiet) toast(`حُفظ السرد الأول لـ «${s.name}» (${g}) — رُحّل إلى المؤكدين للسرد الثاني يوم ${s.day}${s.prefTeacher?` مع المعلم «${s.prefTeacher}»`:''}`);
+  if(c2) logActivity('distribute', s, `السرد الثاني: ${circleShort(c2)} يوم ${s.day} مع نفس المعلم «${c2.teacher}»`);
+  if(!quiet) toast(c2 ? `حُفظ السرد الأول لـ «${s.name}» (${g}) — وُضع مباشرة في ${circleShort(c2)} يوم ${s.day} عند نفس المعلم «${c2.teacher}»` : `حُفظ السرد الأول لـ «${s.name}» (${g}) — رُحّل إلى المؤكدين للسرد الثاني يوم ${s.day}${s.prefTeacher?` مع المعلم «${s.prefTeacher}»`:''}`);
   return true;
 }
 function doResFinal(s, quiet){
@@ -10077,11 +10083,16 @@ function dayPrepNeeds(week, day){
   const noT = circles.filter(c=>c.id!==0 && circleDays(c).includes(day) && !hasTeacher(c));
   return {miss, needRes, quota, noT, nMiss: miss.reduce((a,m)=>a+m.n,0)};
 }
-function autoLinkDay(day){
+function autoLinkDay(day, week){
   const pairs = [], pending = {}, used = new Set();
   const empty = circlesOrdered(circles.filter(c=>c.id!==0 && !isResCircle(c) && circleDays(c).includes(day) && !hasTeacher(c)));
+  // القرآن كاملاً: معلم السرد الأول يأخذ حلقة اليوم التالي لطالبه
+  { const pv = prevSlot(week||distWeek, day);
+    if(pv){ const firstT = [...new Set(students.filter(s=>{ const c = circleOf(s.id); return c && c.id!==0 && hasTeacher(c) && isFullQ(s.track) && (s.stage||1)===1 && s.status!=='done' && circleDays(c).includes(pv.day); }).map(s=>circleOf(s.id).teacher))];
+      firstT.forEach(tn=>{ if(circles.some(c=>c.teacher===tn && circleDays(c).includes(day))) return; const c = empty.find(c=>!pending[c.id] && isFullQ(c.track)); const t = teachers.find(x=>x.name===tn);
+        if(c && t){ used.add(tn); pending[c.id] = tn; pairs.push([c,t]); } }); } }
   const pool = teachersWithoutCircle();
-  empty.forEach(c=>{ const t = pool.find(t=>!used.has(t.name) && teacherFits(t, c, pending)); if(t){ used.add(t.name); pending[c.id] = t.name; pairs.push([c,t]); } });
+  empty.forEach(c=>{ if(pending[c.id]) return; const t = pool.find(t=>!used.has(t.name) && teacherFits(t, c, pending)); if(t){ used.add(t.name); pending[c.id] = t.name; pairs.push([c,t]); } });
   pairs.forEach(([c,t])=>{ c.teacher = t.name; c.conflict = false; logActivity('circle', null, `ربط المعلم ${t.name} بـ ${circleShort(c)} (تجهيز يوم ${day})`); });
   // معلم احتياط لحلقة الاحتياط
   circles.filter(c=>isResCircle(c) && circleDays(c).includes(day) && !hasTeacher(c)).forEach(c=>{
@@ -10107,13 +10118,33 @@ function openDayPrepModal(week, day, onContinue){
     const made = N.nMiss ? openPlanCircles(N.miss) : 0;
     let res = 0; if(N.needRes){ const nc = {id:genId(circles), no:nextCircleNo(), name:'', track:'احتياط', kind:'reserve', quota:N.quota, teacher:'— بدون معلم', sup:'—', days:day, assigned:[], conflict:false};
       nc.name = circleBaseName(nc); circles.push(nc); res = 1; logActivity('edit', {name:'—'}, `فتح ${circleShort(nc)} ليوم ${day} بسعة ${resQuotaTotal(nc)} طالب`); }
-    const linked = autoLinkDay(day);
+    const linked = autoLinkDay(day, week);
     closeModal(); toast(`يوم ${day}: فُتحت ${made} حلقة${res?' وحلقة احتياط':''} ورُبط ${linked} معلم`); render(currentView);
     setTimeout(onContinue, 120);
   };
   return true;
 }
 /* ---- (5) ترحيل مخطّط: لا ترحيل قبل ربط المعلمين، ولا يغادر الطالب التنسيق إلا لحلقة فعلية ---- */
+
+/* ===== v10.5.40: القرآن كاملاً — مجلسان (الخميس والجمعة) عند نفس المعلم ===== */
+const isFullQ = t=> categoryOf(t)==='قرآن كامل';
+function prevSlot(week, day){ const days = narrDays(), di = days.indexOf(day); if(di>0) return {week, day:days[di-1]};
+  const wi = weekOptions.indexOf(week); return (di===0 && wi>0 && days.length) ? {week:weekOptions[wi-1], day:days[days.length-1]} : null; }
+function nextNarrSlot(week, day){ const days = narrDays(), di = days.indexOf(day); if(di>=0 && di<days.length-1) return {week, day:days[di+1]}; return {week:nextWeekLabel(week), day:days[0]||''}; }
+/* طلاب السرد الأول (القرآن كاملاً) في اليوم السابق ولم تُدخل نتيجتهم: مقعدهم محجوز في حلقة نفس المعلم في اليوم التالي */
+function pendingFirstSitting(week, day){
+  const pv = prevSlot(week, day); if(!pv) return [];
+  return students.filter(s=>{ const c = circleOf(s.id); return c && c.id!==0 && !isResCircle(c) && hasTeacher(c) && isFullQ(s.track) && (s.stage||1)===1 && s.status!=='done' && s.week===pv.week && circleDays(c).includes(pv.day); });
+}
+function heldSeats(week, day){
+  const m = new Map(); if(!day) return m;
+  pendingFirstSitting(week, day).forEach(s=>{ const t = circleOf(s.id).teacher;
+    const c = circles.find(x=>x.id!==0 && !isResCircle(x) && x.teacher===t && isFullQ(x.track) && circleDays(x).includes(day));
+    if(c) m.set(c.id, (m.get(c.id)||0)+1); });
+  return m;
+}
+const heldFor = c=>{ const d = circleDays(c)[0]; if(!d || !isFullQ(c.track) || !hasTeacher(c)) return 0;
+  return pendingFirstSitting(distWeek, d).filter(s=>circleOf(s.id).teacher===c.teacher).length; };
 function migPlan(week, ex, day){
   ex = ex || new Set();
   const pri = s=> s.status==='reserve-c' ? 1 : 0;
@@ -10122,6 +10153,7 @@ function migPlan(week, ex, day){
   // طلاب موجودون في حلقات الاحتياط: يُنقلون لحلقة بمعلم إن وُجد لهم مقعد
   const upg = students.filter(s=>s.week===week && (!day || parseDays(s.day).includes(day)) && !ex.has(s.id) && s.status!=='done' && isResCircle(circleOf(s.id)));
   const load = new Map(circles.map(c=>[c.id, circleLoad(c, week)]));
+  heldSeats(week, day).forEach((n,id)=>load.set(id, (load.get(id)||0)+n)); // مقاعد السرد الثاني محجوزة
   const rl = new Map(); const rLeft = (c,t)=>{ const k = c.id+'|'+t; if(!rl.has(k)) rl.set(k, resLeft(c,t,week)); return rl.get(k); };
   const convTo = new Map();
   const dayOk = (c, sd)=> (!day || circleDays(c).includes(day)) && (!sd.length || !circleDays(c).length || circleDays(c).some(d=>sd.includes(d)));
