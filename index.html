@@ -317,6 +317,15 @@
   .vm-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#EFF4FF;border:1px solid #B2CCFF;border-inline-start:5px solid #1D4E89;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;position:sticky;top:64px;z-index:20}
   .vm-bar b{display:block;color:#1D4E89;font-size:14.5px}.vm-bar span{color:#475467}
   body.view-mode #progDot{background:#1D4E89}
+  .notice-bar{border:1px solid #FEDF89;background:#FFFAEB;border-radius:10px;margin-bottom:10px}
+  .notice-bar>summary{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;list-style:none;font-size:13px;color:#93591A}
+  .notice-bar>summary::-webkit-details-marker{display:none}.notice-bar .nb-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#B54708}
+  .notice-bar .nb-c{font-size:12px;color:#B54708}.notice-bar[open] .nb-c{display:none}.notice-bar .nb-body{padding:0 10px 10px}.notice-bar .nb-body>*{margin-bottom:8px!important}
+  .kpi-strip{display:flex!important;flex-wrap:wrap;gap:8px!important;margin-bottom:10px!important}
+  .kpi-strip>.kpi{flex:1 1 150px;display:flex;align-items:center;gap:8px;padding:6px 12px!important;min-height:0!important;border-radius:10px}
+  .kpi-strip>.kpi .k-top{display:none}.kpi-strip>.kpi .k-label{font-size:12.5px;margin:0;order:1;flex:1}.kpi-strip>.kpi .k-num{font-size:18px;margin:0;order:2}
+  .kpi-strip>.kpi>div[style*="margin-top"]{margin:0!important;order:3}.kpi-strip>.kpi .k-trend{font-size:11px;padding:1px 6px}
+  .toolbar{row-gap:8px}.filt-row[hidden]{display:none!important}.filt-btn.on{border-color:var(--primary);color:var(--primary)}
   .seg-tabs{display:inline-flex!important;flex-wrap:wrap;gap:3px!important;background:#F2F4F7;border:1px solid #EAECF0;border-radius:12px;padding:4px!important;width:auto!important}
   .seg-tabs .filter-chip{background:transparent;border-color:transparent;box-shadow:none;border-radius:9px}
   .seg-tabs .filter-chip.active{background:#fff;color:var(--primary);font-weight:800;border-color:transparent;box-shadow:0 1px 3px rgba(16,24,40,.1)}
@@ -924,7 +933,7 @@ body .rep-grp-t{color:#8C6A22}
       <div class="gsearch" role="search"><span data-ic="search"></span><input id="gSearch" type="search" autocomplete="off" placeholder="ابحث عن طالب أو معلم أو حلقة…" aria-label="بحث شامل"><kbd>Ctrl K</kbd><div class="gs-drop" id="gsDrop"></div></div>
       <div class="topbar-right">
         <button class="sync-chip off" id="syncChip" type="button"><span class="dot"></span><span class="txt">جارٍ الاتصال…</span></button>
-        <span class="ver-tag" id="verTag">الإصدار 10.5.43</span>
+        <span class="ver-tag" id="verTag">الإصدار 10.5.44</span>
         <button class="icon-only" id="undoBtn" type="button" aria-label="تراجع عن آخر عملية" disabled><span data-ic="undo"></span></button>
         <div style="position:relative" id="bellWrap"><button class="icon-only" id="bellBtn" type="button" aria-label="التنبيهات والمهام المعلّقة" aria-expanded="false"><span data-ic="bell"></span><span class="bell-dot" id="bellDot"></span></button><div class="pop" id="bellPop"></div></div>
         <button class="pill-btn ghost" id="backupBtn" type="button" aria-label="النسخ الاحتياطي"><span data-ic="download"></span><span class="lbl">نسخة احتياطية</span></button>
@@ -5024,16 +5033,15 @@ function renderResults(){
     <select class="sel" id="rTrack"><option value="" ${!resFilter.track?'selected':''}>كل المسارات</option>${tracks.map(t=>`<option ${resFilter.track===t?'selected':''}>${t}</option>`).join('')}</select>
     <select class="sel" id="rWeek" ${q?'disabled':''}>${weekOptions.map(w=>`<option value="${w}" ${resFilter.week===w?'selected':''}>الأسبوع ${weekNumber(w)} (${w})${weekDates[w]?` — ${weekDates[w]}`:''}</option>`).join('')}</select>
     <select class="sel" id="rDay" ${q?'disabled':''}><option value="">كل أيام السرد</option>${sortedDays.map(d=>`<option ${resFilter.day===d?'selected':''}>${d}</option>`).join('')}</select>
-    ${isQuranFull? `<span class="muted">القرآن الكريم كاملاً: سردان — من لم يحقق المطلوب في السرد الأول لا يُرحَّل للأسبوع التالي وينتهي برنامجه.</span>`:''}
+    ${list.length?`<button type="button" class="pill-btn res-save" data-res-saveall="" title="حفظ كل من أُدخل تقديره في الصفحة — التنقل بـ Tab من التلعثم إلى الأخطاء ثم الطالب التالي">${ICON('check')} حفظ الكل</button>`:''}
   </div>
   ${foundPanel}
-  <p class="muted">${q?'نتائج البحث تشمل كل الأسابيع والأيام.':'يظهر هنا فقط الطلاب الذين دخلوا حلقة مربوطة بمعلم فعلياً للأسبوع واليوم المحددين (قد يحتوي الأسبوع على أكثر من يوم سرد).'} · المعروض: <b>${list.length}</b></p>
+  <p class="muted" style="font-size:12.5px;margin:4px 0 10px" title="${q?'نتائج البحث تشمل كل الأسابيع والأيام.':'يظهر فقط من دخل حلقة مربوطة بمعلم للأسبوع واليوم المحددين.'}${isQuranFull?' القرآن الكريم كاملاً: سردان — من لم يحقق المطلوب في الأول ينتهي برنامجه.':''}">المعروض: <b>${list.length}</b> طالب · Tab للتنقل بين الخانات</p>
   <div class="bulk-bar ${resultsSelected.size?'show':''}">
     <span>${resultsSelected.size} طالب محدد للترحيل</span><div class="grow"></div>
     <button data-resbulk="migrate">➜ ترحيل المحدد</button>
     <button data-resbulk="clear">إلغاء التحديد</button>
   </div>
-  ${list.length?`<div class="toolbar" style="justify-content:flex-end"><span class="muted" style="font-size:12.5px">التنقل: Tab من التلعثم إلى الأخطاء ثم إلى الطالب التالي</span><button type="button" class="pill-btn res-save" data-res-saveall="" title="حفظ كل من أُدخل تقديره في الصفحة">${ICON('check')} حفظ النتائج للكل</button></div>`:''}
   ${resByTrack(list) || `<div class="card"><div class="empty">${q?'لا يوجد طالب جاهز لإدخال النتيجة بهذا الاسم (انظر حالته أعلاه)':'لا يوجد طلاب جاهزون بعد لهذا الأسبوع واليوم'}</div></div>`}
   <div class="card" style="padding:0;display:none">
     <table>
@@ -5091,7 +5099,7 @@ function resultRow(s, isQuranFull){
   const gradeSel = `<select class="grade" id="grade-${s.id}" aria-label="التقدير"><option value="" ${!curGrade?'selected':''}>— اختر التقدير —</option>${grades.map(g=>`<option ${curGrade===g?'selected':''}>${g}</option>`).join('')}</select>${rule?`<div class="gr-hint" title="ممتاز: خ≤${rule.e[0]} ت≤${rule.t[0]} · جيد جداً: خ≤${rule.e[1]} ت≤${rule.t[1]} · جيد: خ≤${rule.e[2]} ت≤${rule.t[2]}">تلقائي حسب ضوابط ${H(rule.k)}</div>`:''}`;
   let actionCell;
   if(isQuranFull && (s.stage||1)===1){
-    actionCell = `<button class="pill-btn gold res-act" data-res-next="${s.id}" title="حفظ والانتقال للسرد الثاني مع نفس المعلم في اليوم التالي">${ICON('arrow')} حفظ والانتقال للسرد الثاني</button>`;
+    actionCell = `<button class="pill-btn gold res-act" data-res-next="${s.id}" title="حفظ والانتقال للسرد الثاني مع نفس المعلم في اليوم التالي">${ICON('arrow')} حفظ ←</button>`;
   } else if(isQuranFull && s.stage===2){
     actionCell = `<button class="pill-btn gold res-act" data-res-final="${s.id}">${ICON('check')} حفظ النتيجة النهائية</button>
                   <button class="qbtn" data-res-apology="${s.id}" style="margin-top:5px">اعتذر → تحويل لمسار نصف القرآن</button>`;
@@ -5269,11 +5277,13 @@ function certCleanHtml(html){
   d.querySelectorAll('script,style,iframe,object,img,.cte-wh,.cte-mv').forEach(x=>x.remove());
   d.querySelectorAll('*').forEach(el=>{ const tag = el.tagName.toLowerCase();
     if(!['span','b','strong','i','em','u','font','br','div','p'].includes(tag)){ el.replaceWith(...el.childNodes); return; }
+    if(el.dataset && el.dataset.tok) el.textContent = (_certSampleMap && (el.dataset.tok in _certSampleMap)) ? String(_certSampleMap[el.dataset.tok]) : '{'+el.dataset.tok+'}';
     [...el.attributes].forEach(a=>{ if(!['style','color','face','size','class','data-tok','contenteditable','dir'].includes(a.name)) el.removeAttribute(a.name); });
     if(el.getAttribute('class') && el.getAttribute('class')!=='ctok') el.removeAttribute('class'); });
   return d.innerHTML;
 }
-const certTokSpan = k=> `<span class="ctok" contenteditable="false" data-tok="${k}">{${k}}</span>`;
+let _certSampleMap = null; // قيم طالب نموذجي تظهر داخل المحرر بدل {الرمز}
+const certTokSpan = k=> `<span class="ctok" contenteditable="false" data-tok="${k}" title="حقل: ${k}">${_certSampleMap && (k in _certSampleMap) ? escH(String(_certSampleMap[k])) : '{'+k+'}'}</span>`;
 /* تحويل نص قديم برموز {..} إلى HTML قابل للتحرير */
 const certTextToHtml = txt=> escH(String(txt||'')).replace(/\{([^}]+)\}/g, (m,k)=> CERT_TOKENS.some(t=>t[0]===k) ? certTokSpan(k) : m);
 /* تعبئة HTML المنسّق بقيم الطالب: يبقى تنسيق الحقل وتختفي الأقواس */
@@ -5317,7 +5327,7 @@ function certificateCardHtml(s, tpl, out, edit){
     ${tpl.bg?`<img src="${tpl.bg}" alt="" aria-hidden="true" style="position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; z-index:0">`:''}
     ${(tpl.stamp&&tpl.stamp.img&&tpl.stamp.show!==false)?`<img data-cf="stamp" src="${tpl.stamp.img}" alt="ختم الإدارة" style="position:absolute; left:${tpl.stamp.x}%; top:${tpl.stamp.y}%; width:${tpl.stamp.size}px; opacity:${tpl.stamp.opacity}; transform:translate(-50%,-50%); pointer-events:auto;">`:''}
     ${certQrHtml(s,tpl)}
-    ${Object.keys(f).filter(k=>f[k].show).map(k=>`<div data-cf="${k}" ${edit?'contenteditable="true" spellcheck="false"':''} dir="${f[k].dir||'rtl'}" style="position:absolute; z-index:1; left:${f[k].x}%; top:${f[k].y}%; transform:translate(-50%,-50%); width:${f[k].w||90}%; text-align:${f[k].align||'center'}; font-size:${f[k].size}px; color:${f[k].color}; font-weight:${f[k].bold?800:500}; line-height:${f[k].lh||1.5};">${edit ? (f[k].html ? certCleanHtml(f[k].html) : certTextToHtml(f[k].text)) : (f[k].html ? certFillHtml(f[k].html,s,tpl) : escH(certFill(f[k].text,s,tpl)))}</div>`).join('')}
+    ${Object.keys(f).filter(k=>f[k].show).map(k=>`<div data-cf="${k}" ${edit?'contenteditable="true" spellcheck="false"':''} dir="${f[k].dir||'rtl'}" style="position:absolute; z-index:1; left:${f[k].x}%; top:${f[k].y}%; transform:translate(-50%,-50%); width:${f[k].w||90}%; text-align:${f[k].align||'center'}; font-size:${f[k].size}px; color:${f[k].color}; font-weight:${f[k].bold?800:500}; line-height:${f[k].lh||1.5};${f[k].font?` font-family:'${String(f[k].font).replace(/'/g,'')}',sans-serif;`:''}${f[k].u?' text-decoration:underline;':''}">${edit ? (f[k].html ? certCleanHtml(f[k].html) : certTextToHtml(f[k].text)) : (f[k].html ? certFillHtml(f[k].html,s,tpl) : escH(certFill(f[k].text,s,tpl)))}</div>`).join('')}
   </div>`;
 }
 function readImageFile(file, maxW, asPng){
@@ -5455,6 +5465,7 @@ async function openCertTemplateEditor(){
       .cte{display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:14px; align-items:start}
       .cte.nopanel{grid-template-columns:1fr}.cte.nopanel .cte-side{display:none}
       .cte-tb{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#F2F4F7;border:1px solid #EAECF0;border-radius:10px;padding:6px 8px;margin-bottom:8px;position:sticky;top:0;z-index:5}
+      .tb-field{font-weight:800;color:var(--primary);background:#fff;border:1px solid #D0D5DD;border-radius:7px;padding:5px 10px;font-size:13px;min-width:150px}
       .cte-tb select{width:auto!important;min-width:0;flex:0 0 auto}.cte-tb button,.cte-tb select{height:32px;border:1px solid #D0D5DD;background:#fff;border-radius:7px;padding:0 9px;font:inherit;font-size:13px;cursor:pointer}
       .cte-tb button:hover{background:#F9FAFB}.cte-tb button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
       .cte-tb .tb-sep{width:1px;height:22px;background:#D0D5DD}
@@ -5479,18 +5490,17 @@ async function openCertTemplateEditor(){
       #ctePrev [data-cf]{cursor:move; outline:1px dashed rgba(0,0,0,.18)}
     </style>
     <div class="cte-tb" id="cteTb" role="toolbar" aria-label="تنسيق نص الشهادة">
+      <span class="tb-field" id="tbField">اضغط أي نص في الشهادة</span>
       <select id="tbFont" title="نوع الخط" style="max-width:170px"><option value="">نوع الخط</option></select>
       <select id="tbSize" title="حجم الخط"><option value="">الحجم</option>${[10,12,14,16,18,20,22,24,26,28,32,36,40,44,48,54,60,72].map(n=>`<option>${n}</option>`).join('')}</select>
       <label class="tb-col" title="لون النص"><input type="color" id="tbColor" value="#7A1F2B"><span>A</span></label>
       <button type="button" data-tb="bold" title="غامق (Ctrl+B)"><b>B</b></button><button type="button" data-tb="underline" title="تسطير (Ctrl+U)"><u>U</u></button>
       <i class="tb-sep"></i>
       <button type="button" data-tba="right" title="محاذاة لليمين">⇥</button><button type="button" data-tba="center" title="توسيط">≡</button><button type="button" data-tba="left" title="محاذاة لليسار">⇤</button>
-      <button type="button" data-tbd="rtl" title="فقرة من اليمين إلى اليسار">RTL</button><button type="button" data-tbd="ltr" title="فقرة من اليسار إلى اليمين">LTR</button>
       <select id="tbLh" title="تباعد الأسطر"><option value="">تباعد الأسطر</option>${[1,1.15,1.3,1.5,1.8,2].map(n=>`<option>${n}</option>`).join('')}</select>
       <i class="tb-sep"></i>
       <button type="button" data-tb="undo" title="تراجع (Ctrl+Z)">↶</button><button type="button" data-tb="redo" title="إعادة (Ctrl+Y)">↷</button>
       <span style="flex:1"></span>
-      <button type="button" id="tbPreview" title="معاينة ببيانات طالب">👁 معاينة ببيانات طالب</button>
       <button type="button" id="tbFit" title="ملاءمة الصفحة (العرض فقط)">⤢ ملاءمة الصفحة</button>
       <button type="button" id="tbPanel" title="طي/إظهار لوحة الحقول">⇥ لوحة الحقول</button>
     </div>
@@ -5536,6 +5546,7 @@ async function openCertTemplateEditor(){
     </div>`,
     `<button class="pill-btn ghost" id="cteReset" type="button">↺ الافتراضي</button><button class="pill-btn ghost" id="cteCancel" type="button">إلغاء</button><button class="pill-btn gold" id="cteSave" type="button">حفظ القالب</button>`, 1380);
   const prev = document.getElementById('ctePrev');
+  _certSampleMap = certMap(sample, draft);
   let selK = null; const hist = []; const snap = ()=>{ hist.push(JSON.stringify(draft)); if(hist.length>60) hist.shift(); };
   const selectK = k=>{ selK = k; document.querySelectorAll('.cte-f.sel').forEach(x=>x.classList.remove('sel')); const box = document.querySelector(`.cte-f[data-k="${k}"]`) || (k==='stamp'?document.querySelector('.cte-f[data-stamp]'):null); if(box){ box.classList.add('sel'); box.scrollIntoView({block:'nearest', behavior:'smooth'}); } prev.querySelectorAll('[data-cf]').forEach(e=>e.classList.toggle('sel', e.dataset.cf===k)); };
   const syncBox = k=>{ const f = draft.fields[k], box = document.querySelector(`.cte-f[data-k="${k}"]`); if(!f||!box) return; ['x','y','size','w'].forEach(p=>{ const e = box.querySelector(`[data-p="${p}"]`); if(e) e.value = f[p]||(p==='w'?90:0); }); const sh = box.querySelector('[data-p="show"]'); if(sh) sh.checked = f.show; };
@@ -5600,13 +5611,14 @@ async function openCertTemplateEditor(){
     root.querySelectorAll('[data-cf]').forEach(el=>{
       const k = el.dataset.cf;
       if(draft.fields[k] && !previewMode){
-        el.onfocus = ()=>{ if(selK!==k){ selectK(k); decorate(); } };
+        el.onfocus = ()=>{ if(selK!==k){ selectK(k); decorate(); } refreshTb(); };
+        el.onmousedown = ()=>{ if(selK!==k){ selectK(k); decorate(); refreshTb(); } };
         el.oninput = ()=>syncField(el);
         el.onpaste = e=>{ e.preventDefault(); const t = (e.clipboardData||window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t); };
         return;
       }
       el.onpointerdown = ev=>{
-        ev.preventDefault(); snap(); selectK(k); decorate(); const rect = root.getBoundingClientRect(); const tg = k==='stamp' ? draft.stamp : k==='qr' ? draft.qr : draft.fields[k]; if(!tg) return;
+        ev.preventDefault(); snap(); selectK(k); decorate(); refreshTb(); const rect = root.getBoundingClientRect(); const tg = k==='stamp' ? draft.stamp : k==='qr' ? draft.qr : draft.fields[k]; if(!tg) return;
         const mv = e=>{ tg.x = Math.max(0,Math.min(100,Math.round((e.clientX-rect.left)/rect.width*1000)/10)); tg.y = Math.max(0,Math.min(100,Math.round((e.clientY-rect.top)/rect.height*1000)/10));
           el.style.left = tg.x+'%'; el.style.top = tg.y+'%';
           if(k==='stamp'){ document.getElementById('cteStX').value = tg.x; document.getElementById('cteStY').value = tg.y; }
@@ -5625,23 +5637,39 @@ async function openCertTemplateEditor(){
   document.addEventListener('selectionchange', selH);
   const restore = ()=>{ if(!lastRange || !lastK) return null; const el = prev.querySelector(`[data-cf="${lastK}"]`); if(!el || !el.contains(lastRange.startContainer)) return null;
     el.focus(); const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(lastRange); return el; };
-  const fmt = (cmd, val)=>{ const el = restore(); if(!el){ toast('انقر داخل نص الشهادة أولاً أو حدّد جزءاً منه'); return; }
-    document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val); syncField(el); };
+  /* السهولة: إن حدّدت جزءاً من النص يُنسَّق الجزء فقط، وإلا يُنسَّق الحقل كله */
+  const curK = ()=> selK && draft.fields[selK] ? selK : (lastK && draft.fields[lastK] ? lastK : null);
+  const hasSel = ()=>{ const sl = window.getSelection(); if(!lastRange || lastRange.collapsed) return false; const el = prev.querySelector(`[data-cf="${lastK}"]`); return !!(el && el.contains(lastRange.startContainer) && lastK===curK()); };
+  const fieldEl = k=> prev.querySelector(`[data-cf="${k}"]`);
+  const refreshTb = ()=>{ const k = curK(), f = k && draft.fields[k]; const lb = document.getElementById('tbField'); if(!lb) return;
+    lb.textContent = f ? `✎ ${f.label}` : 'اضغط أي نص في الشهادة';
+    document.getElementById('tbSize').value = f ? String(f.size) : ''; if(document.getElementById('tbSize').value==='' && f){ const o = document.createElement('option'); o.textContent = f.size; document.getElementById('tbSize').appendChild(o); document.getElementById('tbSize').value = String(f.size); }
+    const fs = document.getElementById('tbFont'); const fam = f && (f.font || draft.fontFamily) || ''; if(fam && ![...fs.options].some(o=>o.value===fam)){ const o = document.createElement('option'); o.value = o.textContent = fam; fs.appendChild(o); } fs.value = fam;
+    if(f) document.getElementById('tbColor').value = /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#000000';
+    document.querySelectorAll('[data-tb="bold"]').forEach(b=>b.classList.toggle('on', !!(f&&f.bold))); document.querySelectorAll('[data-tb="underline"]').forEach(b=>b.classList.toggle('on', !!(f&&f.u)));
+    document.querySelectorAll('[data-tba]').forEach(b=>b.classList.toggle('on', !!(f && (f.align||'center')===b.dataset.tba))); };
+  const fieldSet = (prop, val, css)=>{ const k = curK(); if(!k){ toast('اضغط أولاً على النص الذي تريد تعديله في الشهادة'); return false; } snap(); draft.fields[k][prop] = val; const el = fieldEl(k); if(el && css) css(el); syncBox(k); refreshTb(); setTimeout(checkFit, 30); return true; };
+  const fmt = (cmd, val)=>{
+    if(hasSel()){ const el = restore(); document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val); syncField(el); return; }
+    if(cmd==='bold'){ const k = curK(); if(k) fieldSet('bold', !draft.fields[k].bold, el=>el.style.fontWeight = draft.fields[k].bold?800:500); else toast('اضغط أولاً على النص الذي تريد تعديله في الشهادة'); return; }
+    if(cmd==='underline'){ const k = curK(); if(k) fieldSet('u', !draft.fields[k].u, el=>el.style.textDecoration = draft.fields[k].u?'underline':'none'); else toast('اضغط أولاً على النص الذي تريد تعديله في الشهادة'); return; }
+    if(cmd==='foreColor') return fieldSet('color', val, el=>el.style.color = val);
+    if(cmd==='fontName') return fieldSet('font', val, el=>el.style.fontFamily = `'${val.replace(/'/g,'')}',sans-serif`);
+    const el = restore(); if(el){ document.execCommand(cmd, false, val); syncField(el); } };
   document.getElementById('cteTb').querySelectorAll('button').forEach(b=>b.onmousedown = e=>e.preventDefault()); // لا يضيع التحديد
   document.querySelectorAll('[data-tb]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.tb; if(c==='undo'||c==='redo'){ const el = restore(); if(el){ document.execCommand(c); syncField(el); } else if(c==='undo') keyH({key:'z', ctrlKey:true, target:document.body, preventDefault(){}}); return; } fmt(c); });
   document.getElementById('tbColor').oninput = e=>fmt('foreColor', e.target.value);
-  document.getElementById('tbFont').onchange = e=>{ if(e.target.value) fmt('fontName', e.target.value); e.target.value=''; };
-  document.getElementById('tbSize').onchange = e=>{ const px = +e.target.value; e.target.value=''; if(!px) return; const el = restore(); if(!el){ toast('انقر داخل نص الشهادة أولاً أو حدّد جزءاً منه'); return; }
-    const sl = window.getSelection(); if(sl.isCollapsed){ draft.fields[lastK].size = px; el.style.fontSize = px+'px'; syncBox(lastK); syncField(el); return; } // بلا تحديد: حجم الفقرة كاملة
-    document.execCommand('styleWithCSS', false, true); document.execCommand('fontSize', false, 7);
-    el.querySelectorAll('[style*="xxx-large"],font[size="7"]').forEach(x=>{ x.removeAttribute('size'); x.style.fontSize = px+'px'; }); syncField(el); };
-  const para = (prop, val)=>{ const k = lastK || selK; const f = draft.fields[k]; const el = k && prev.querySelector(`[data-cf="${k}"]`); if(!f||!el){ toast('انقر داخل الفقرة أولاً'); return; } snap(); f[prop] = val;
-    if(prop==='align') el.style.textAlign = val; if(prop==='dir') el.setAttribute('dir', val); if(prop==='lh') el.style.lineHeight = val; checkFit(); };
+  document.getElementById('tbFont').onchange = e=>{ if(e.target.value) fmt('fontName', e.target.value); };
+  document.getElementById('tbSize').onchange = e=>{ const px = +e.target.value; if(!px) return;
+    if(hasSel()){ const el = restore(); document.execCommand('styleWithCSS', false, true); document.execCommand('fontSize', false, 7);
+      el.querySelectorAll('[style*="xxx-large"],font[size="7"]').forEach(x=>{ x.removeAttribute('size'); x.style.fontSize = px+'px'; }); syncField(el); return; }
+    fieldSet('size', px, el=>el.style.fontSize = px+'px'); };
+  const para = (prop, val)=>{ const k = curK(); const f = draft.fields[k]; const el = k && prev.querySelector(`[data-cf="${k}"]`); if(!f||!el){ toast('انقر داخل الفقرة أولاً'); return; } snap(); f[prop] = val;
+    if(prop==='align') el.style.textAlign = val; if(prop==='dir') el.setAttribute('dir', val); if(prop==='lh') el.style.lineHeight = val; refreshTb(); checkFit(); };
   document.querySelectorAll('[data-tba]').forEach(b=>b.onclick = ()=>para('align', b.dataset.tba));
   document.querySelectorAll('[data-tbd]').forEach(b=>b.onclick = ()=>para('dir', b.dataset.tbd));
   document.getElementById('tbLh').onchange = e=>{ if(e.target.value) para('lh', +e.target.value); e.target.value=''; };
   document.getElementById('tbFit').onclick = e=>{ fitPage = !fitPage; e.currentTarget.classList.toggle('on', !fitPage); paint(); };
-  document.getElementById('tbPreview').onclick = e=>{ previewMode = !previewMode; e.currentTarget.classList.toggle('on', previewMode); e.currentTarget.textContent = previewMode ? '✎ العودة للتحرير' : '👁 معاينة ببيانات طالب'; paint(); };
   document.getElementById('tbPanel').onclick = ()=>{ document.getElementById('cteGrid').classList.toggle('nopanel'); setTimeout(paint, 30); };
   document.querySelectorAll('[data-instok]').forEach(b=>{ b.onmousedown = e=>e.preventDefault(); b.onclick = ()=>{ if(previewMode){ toast('ارجع إلى وضع التحرير أولاً'); return; }
     const el = restore(); if(!el){ toast('انقر داخل نص الشهادة حيث تريد إدراج الحقل'); return; }
@@ -5684,9 +5712,9 @@ async function openCertTemplateEditor(){
   [['cteStSize','size',1],['cteStOp','opacity',.01],['cteStX','x',1],['cteStY','y',1]].forEach(([id,k,m])=>{ document.getElementById(id).oninput = e=>{ draft.stamp[k] = (+e.target.value)*m; paint(); }; });
   document.getElementById('cteQrShow').onchange = e=>{ draft.qr.show = e.target.checked; paint(); };
   [['cteQrSize','size'],['cteQrX','x'],['cteQrY','y']].forEach(([id,k])=>{ document.getElementById(id).oninput = e=>{ draft.qr[k] = +e.target.value; paint(); }; });
-  document.getElementById('cteCancel').onclick = closeModal;
+  document.getElementById('cteCancel').onclick = ()=>{ _certSampleMap = null; closeModal(); };
   document.getElementById('cteReset').onclick = ()=>{ if(confirm('إعادة القالب إلى الوضع الافتراضي؟')){ certTemplate = defaultCertTemplate(); closeModal(); toast('أُعيد القالب الافتراضي'); render('certificates'); } };
-  document.getElementById('cteSave').onclick = ()=>{ certTemplate = draft; closeModal(); toast('تم حفظ قالب الشهادة وسيُطبّق على جميع الشهادات'); render('certificates'); };
+  document.getElementById('cteSave').onclick = ()=>{ _certSampleMap = null; Object.values(draft.fields).forEach(f=>{ if(f.html) f.html = certCleanHtml(f.html); }); certTemplate = draft; closeModal(); toast('تم حفظ قالب الشهادة وسيُطبّق على جميع الشهادات'); render('certificates'); };
   paint();
 }
 function renderCertificates(){
@@ -10824,6 +10852,47 @@ document.addEventListener('click', e=>{
   const id = +el.dataset[k]; const st = students.find(x=>x.id===id);
   if(st && st.status==='done'){ e.preventDefault(); e.stopImmediatePropagation(); toast(`🔒 «${st.name}» أنهى البرنامج — لا يمكن حذفه أو نقله أو تعديل بياناته`); }
 }, true);
+/* ===== v10.5.44: تقليل الضوضاء — التنبيهات في سطر واحد قابل للفتح، أوامر كل شريط في سطر واحد، بطاقات أرقام مختصرة ===== */
+window._noticeOpen = window._noticeOpen || {};
+const NOISE_RX = /^[\s←-⯿☀-➿️‍✎✕✖⇄⇧⤢↶↷➜→←↩⟳⏭⇩⬇⬆]+|^[\s]*[\u{1F300}-\u{1FAFF}]+\s*/u;
+function declutter(view, root){
+  // 1) التنبيهات: سطر واحد
+  const ns = [...root.querySelectorAll(':scope > .unmig-banner, :scope > .full-banner, :scope .full-banner, :scope > .soft-alerts')];
+  if(ns.length){ const d = document.createElement('details'); d.className = 'notice-bar'; if(window._noticeOpen[view]) d.open = true;
+    const titles = ns.map(n=>{ const h = n.querySelector('b.h,.fb-h,summary span'); return h ? h.textContent.replace(NOISE_RX,'').trim() : ''; }).filter(Boolean);
+    const sm = document.createElement('summary'); sm.innerHTML = `<span class="nb-ic">⚠</span><b>${ns.length===1?'تنبيه':ns.length+' تنبيهات'}</b><span class="nb-t">${H(titles.join(' · '))}</span><span class="nb-c">عرض ▾</span>`;
+    d.appendChild(sm); const body = document.createElement('div'); body.className = 'nb-body'; ns.forEach(n=>{ if(n.tagName==='DETAILS') n.open = true; body.appendChild(n); }); d.appendChild(body);
+    d.ontoggle = ()=>{ window._noticeOpen[view] = d.open; };
+    const anchor = root.querySelector(':scope > .vm-bar'); anchor ? anchor.after(d) : root.prepend(d); }
+  // 2) بطاقات الأرقام: شريط مختصر
+  root.querySelectorAll('.grid').forEach(g=>{ if(g.querySelector(':scope > .kpi')) g.classList.add('kpi-strip'); });
+  // 3) إزالة الرموز التعبيرية من أزرار الأوامر والقوائم (تبقى الأيقونات الخطية)
+  root.querySelectorAll('.toolbar .pill-btn, .toolbar .mini-btn, .ov-menu button, .notice-bar .mini-btn, .qbtn').forEach(b=>{
+    if(b.classList.contains('ov-dots')) return; const tn = [...b.childNodes].find(n=>n.nodeType===3 && n.textContent.trim()); if(tn) tn.textContent = tn.textContent.replace(NOISE_RX, ' '); });
+  // 3ب) صف التصفية الثاني يُطوى خلف زر «تصفية» في الشريط الأول
+  { const tbs = [...root.querySelectorAll(':scope > .toolbar, :scope > div > .toolbar')].filter(t=>!t.classList.contains('seg-tabs'));
+    const isFilt = t=>{ const k = [...t.children]; const f = k.filter(x=>x.matches('select')).length; return f>=2 && !t.querySelector('.pill-btn.gold'); };
+    const first = tbs[0], fr = tbs.find(t=>t!==first && isFilt(t));
+    if(first && fr){ window._filtOpen = window._filtOpen || {}; const act = [...fr.querySelectorAll('select')].filter(x=>x.selectedIndex>0 && !/الأسبوع|^الأول|^الثاني|^الثالث|^الرابع/.test(x.id+' '+(x.options[0]||{}).text) && !/Week|week/.test(x.id)).length;
+      fr.classList.add('filt-row'); if(!window._filtOpen[view] && !act) fr.hidden = true;
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'pill-btn ghost filt-btn' + (act?' on':''); bt.innerHTML = `${ICON('filter')} تصفية${act?` <b class="cnt-b">${act}</b>`:''}`;
+      bt.onclick = ()=>{ fr.hidden = !fr.hidden; window._filtOpen[view] = !fr.hidden; };
+      const srch = first.querySelector('input.search'); srch ? srch.after(bt) : first.prepend(bt); } }
+  // 4) كل شريط أوامر في سطر واحد: ما لا يتسع ينتقل إلى «المزيد»
+  root.querySelectorAll('.toolbar').forEach((tb,i)=>{
+    if(tb.classList.contains('seg-tabs') || tb.closest('.modal')) return;
+    const fits = ()=> tb.scrollHeight <= 58;
+    if(fits()) return;
+    const movable = ()=> [...tb.children].filter(x=>x.matches('button.pill-btn:not(.gold):not(.ov-dots), .ov-wrap') && !x.classList.contains('ovx'));
+    let wrap = tb.querySelector(':scope > .ov-wrap.ovx'), menu;
+    const mk = ()=>{ wrap = document.createElement('div'); wrap.className = 'ov-wrap ovx'; wrap.innerHTML = `<button type="button" class="pill-btn ghost" data-ovtoggle="ovx${view}${i}">⋮ المزيد</button><div class="ov-menu" id="ovmenu-ovx${view}${i}"></div>`;
+      const gold = tb.querySelector(':scope > .pill-btn.gold'); gold ? gold.before(wrap) : tb.appendChild(wrap); };
+    let guard = 0;
+    while(!fits() && guard++ < 12){ const m = movable(); if(!m.length) break; if(!wrap) mk(); menu = wrap.querySelector('.ov-menu');
+      const x = m[m.length-1]; if(x.classList.contains('ov-wrap')){ const inner = x.querySelector('.ov-menu'); if(inner){ const sep = document.createElement('div'); sep.className='ov-sep'; menu.prepend(sep); [...inner.children].reverse().forEach(c=>menu.prepend(c)); } x.remove(); }
+      else { x.classList.remove('pill-btn','ghost','gold'); menu.prepend(x); } }
+  });
+}
 /* تبويبات موحّدة: شريط رمادي وعدد في شارة دائرية */
 function segifyTabs(root){
   root.querySelectorAll('.filter-chip').forEach(ch=>{ const h = ch.innerHTML; const m = h.match(/\s*(?:<span class="muted"[^>]*>)?\s*\((\d+)\)\s*(?:<\/span>)?\s*$/);
@@ -10876,6 +10945,7 @@ function render(view){
   bind(view);
   applyTheme();
   if(['students','coordination','distribution','results','certificates'].includes(view)) segifyTabs(c);
+  if(['students','coordination','distribution','results','certificates','teachers','reports'].includes(view)) declutter(view, c);
   document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{ if(!(TAuth.isAdmin && TAuth.isAdmin())){ toast('تغيير ألوان النظام للمدير فقط'); return; } branding.theme = b.dataset.theme; logActivity('edit', {name:'—'}, `تغيير ألوان النظام إلى «${THEMES[b.dataset.theme].l}»`); applyTheme(); render(view); toast(`ألوان النظام: ${THEMES[b.dataset.theme].l}`); });
   document.querySelectorAll('[data-unmig]').forEach(b=>b.onclick=()=>{ migQueue = []; const [w,d] = b.dataset.unmig.split('|'); openMigratePlan(w, view, null, d||undefined); });
   document.querySelectorAll('[data-freedmig]').forEach(b=>b.onclick=()=>{ migQueue = []; const [w,d] = b.dataset.freedmig.split('|'); openMigratePlan(w, view, null, d||undefined); });
